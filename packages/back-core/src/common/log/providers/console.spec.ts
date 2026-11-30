@@ -65,6 +65,16 @@ describe('ConsoleLogProvider', () => {
     expect(written).not.toContain('client_secret=cs');
   });
 
+  it('masks jwt headers without any config', async () => {
+    const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const provider = new ConsoleLogProvider();
+
+    await provider.save(timestamp, 'test-type', { headers: { 'x-user-jwt': 'fake-jwt-value' } }, 'log-id', {}, 'info');
+
+    const written = writeSpy.mock.calls[0][0] as string;
+    expect(written).not.toContain('fake-jwt-value');
+  });
+
   it('keeps default sensitive fields when disableDefaultRedaction is set, still masking configured ones', async () => {
     const writeSpy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
     const provider = new ConsoleLogProvider('console', { disableDefaultRedaction: true, excludeParams: ['custom'] });
