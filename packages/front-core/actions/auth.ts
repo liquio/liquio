@@ -6,6 +6,7 @@ import * as Sentry from '@sentry/browser';
 
 import store from 'store';
 import { getConfig } from 'core/helpers/configLoader';
+import { clearPkceVerifier, takePkceVerifier } from 'core/helpers/pkce';
 import storage from 'helpers/storage';
 import getCookie from 'helpers/getCookie';
 import setCookie from 'helpers/setCookie';
@@ -52,6 +53,7 @@ export const logout = (redirect = false) => {
   storage.removeItem('token');
   storage.removeItem('debug-user-id');
   storage.removeItem('code');
+  clearPkceVerifier();
   storage.removeItem('residentData');
   storage.removeItem('enabled_mocks');
   storage.removeItem('activeTool');
@@ -176,9 +178,14 @@ export const requestTestCode = () => () => {
   });
 };
 
-export const loginByCode = (code: string, state?: string) => (dispatch: Dispatch) =>
+export const loginByCode = (code: string, state?: string, codeVerifier?: string) => (dispatch: Dispatch) =>
   api
-    .post(`${AUTH_URL}/login`, { code, state }, REQUEST_AUTH, dispatch)
+    .post(
+      `${AUTH_URL}/login`,
+      { code, state, ...(codeVerifier ? { code_verifier: codeVerifier } : {}) },
+      REQUEST_AUTH,
+      dispatch
+    )
     .then(parseLoginResponse)
     .catch((error) => {
       Sentry.captureException(error);
@@ -194,7 +201,8 @@ export const requestAuth = (code: string, state?: string) => async (dispatch: Di
 
   if (code && (state || getConfig().disableCabinetState)) {
     storage.removeItem('debug-user-id');
-    const loginResult = await loginByCode(code, state)(dispatch);
+    const codeVerifier = takePkceVerifier() ?? undefined;
+    const loginResult = await loginByCode(code, state, codeVerifier)(dispatch);
 
     if (loginResult instanceof Error || !loginResult || !loginResult.token) {
       storage.removeItem('token');
