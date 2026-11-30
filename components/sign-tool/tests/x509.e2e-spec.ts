@@ -102,6 +102,36 @@ describe('x509 (e2e)', () => {
       expect(res.body).toEqual({ result: false });
     });
 
+    it('returns false for the fixture with one content byte flipped and the hash recomputed', async () => {
+      const der = Buffer.from(sign1, 'base64');
+      const off = der.indexOf(sample1);
+      expect(off).toBeGreaterThan(0);
+      const k = Math.floor(sample1.length / 2);
+      der[off + k] ^= 0x01;
+      const tamperedContent = Buffer.from(sample1);
+      tamperedContent[k] ^= 0x01;
+      const hash = crypto.createHash('sha256').update(tamperedContent).digest('base64');
+      const res = await http()
+        .post('/x509/verify-hash')
+        .send({ hash, sign: der.toString('base64') })
+        .expect(201);
+      expect(res.body).toEqual({ result: false });
+    });
+
+    it('returns false for content replaced after signing', async () => {
+      const sign = await buildTestCms({ tamperContent: 'tampered-nonce' });
+      const hash = crypto.createHash('sha256').update('tampered-nonce').digest('base64');
+      const res = await http().post('/x509/verify-hash').send({ hash, sign }).expect(201);
+      expect(res.body).toEqual({ result: false });
+    });
+
+    it('returns false for a signature made with another key', async () => {
+      const sign = await buildTestCms({ signWithOtherKey: true });
+      const hash = crypto.createHash('sha256').update(CMS_CONTENT).digest('base64');
+      const res = await http().post('/x509/verify-hash').send({ hash, sign }).expect(201);
+      expect(res.body).toEqual({ result: false });
+    });
+
     it('returns false for a garbage signature', async () => {
       const res = await http().post('/x509/verify-hash').send({ hash: 'aGFzaA==', sign: 'garbage' }).expect(201);
       expect(res.body).toEqual({ result: false });
@@ -168,10 +198,21 @@ function toAb(buf: Buffer): ArrayBuffer {
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
 }
 
-async function buildTestCms(opts: { noSignature?: boolean; noSignerInfos?: boolean; tamperSigningTime?: boolean }): Promise<string> {
+async function buildTestCms(opts: {
+  noSignature?: boolean;
+  noSignerInfos?: boolean;
+  tamperSigningTime?: boolean;
+  tamperContent?: string;
+  signWithOtherKey?: boolean;
+}): Promise<string> {
   const certDer = Buffer.from(fs.readFileSync(path.join(mocks, 'test-person-1.cert.pem'), 'utf8').replace(/-----[^-]+-----|\s+/g, ''), 'base64');
   const cert = new pkijs.Certificate({ schema: asn1js.fromBER(toAb(certDer)).result });
-  const keyDer = Buffer.from(fs.readFileSync(path.join(mocks, 'test-person-1.key.pem'), 'utf8').replace(/-----[^-]+-----|\s+/g, ''), 'base64');
+  const keyDer = Buffer.from(
+    fs
+      .readFileSync(path.join(mocks, opts.signWithOtherKey ? 'test-person-2.key.pem' : 'test-person-1.key.pem'), 'utf8')
+      .replace(/-----[^-]+-----|\s+/g, ''),
+    'base64',
+  );
   const key = await pkijs.getCrypto(true).importKey('pkcs8', keyDer, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true, ['sign']);
 
   const content = Buffer.from(CMS_CONTENT);
@@ -212,6 +253,9 @@ async function buildTestCms(opts: { noSignature?: boolean; noSignerInfos?: boole
   }
   if (opts.noSignerInfos) {
     signedData.signerInfos = [];
+  }
+  if (opts.tamperContent) {
+    signedData.encapContentInfo.eContent = new asn1js.OctetString({ valueHex: toAb(Buffer.from(opts.tamperContent)) });
   }
   const contentInfo = new pkijs.ContentInfo({ contentType: '1.2.840.113549.1.7.2', content: signedData.toSchema(true) });
   return Buffer.from(contentInfo.toSchema().toBER(false)).toString('base64');
