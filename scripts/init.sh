@@ -244,7 +244,7 @@ export $(grep -v '^#' .env | xargs)
   file="config/id/config.json"
   echo "$file"
   jq --arg secret "$(generate_secret)" \
-    '.production.session.secret_key = $secret' \
+    '.production.session.secret_key = [$secret]' \
     $file > $file.tmp && mv $file.tmp $file
 }
 

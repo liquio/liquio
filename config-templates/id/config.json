@@ -17,7 +17,7 @@
       "setPhoneOnlyAsNotValid": true
     },
     "session": {
-      "secret_key": "<REDACTED>"
+      "secret_key": ["<REDACTED>"]
     },
     "domain": ".internal",
     "cookies": {
