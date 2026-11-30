@@ -1,5 +1,6 @@
 import _ from 'lodash';
 import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
 import { Sandbox } from '@liquio/back-core';
 
 import PropByPath from '../../lib/prop_by_path';
@@ -35,7 +36,8 @@ export class DocumentValidatorService {
    */
   constructor(jsonSchema, externalFunctions, userInfo) {
     // Init AJV.
-    this.ajv = new Ajv({ logger: false });
+    this.ajv = new Ajv({ logger: false, strict: false });
+    addFormats(this.ajv, { mode: 'fast' });
     this.jsonSchema = jsonSchema;
     this.userInfo = userInfo;
     this.externalFunctions = externalFunctions;
