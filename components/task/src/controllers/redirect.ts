@@ -37,8 +37,8 @@ export class RedirectController extends Controller {
    * @param {object} res HTTP response.
    */
   async auth(req, res) {
-    // Read state.
-    const { state } = req.query;
+    // Read state and PKCE parameters.
+    const { state, code_challenge: codeChallenge, code_challenge_method: codeChallengeMethod } = req.query;
 
     // Define params.
     const { front, server, routes, clientId } = this.idConfig;
@@ -47,6 +47,8 @@ export class RedirectController extends Controller {
       redirect_uri: getConfig().auth.authRedirectUrl,
       client_id: clientId,
       ...(state ? { state: String(state) } : {}),
+      ...(typeof codeChallenge === 'string' && codeChallenge ? { code_challenge: codeChallenge } : {}),
+      ...(typeof codeChallengeMethod === 'string' && codeChallengeMethod ? { code_challenge_method: codeChallengeMethod } : {}),
     }).toString()}`;
     const idAuthFullUrl = `${idAuthUrl}${idAuthQueryParams}`;
     const redirectUrl = idAuthFullUrl;

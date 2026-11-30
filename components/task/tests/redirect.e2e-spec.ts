@@ -28,6 +28,14 @@ describe('Redirect Controller', () => {
       expect(response.status).toBe(302);
       expect(response.headers.location).toContain(getConfig().auth.LiquioId.routes.getCode);
     });
+
+    it('passes PKCE parameters to the LiquioId auth endpoint', async () => {
+      const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+      const response = await app.request().get(`/redirect/auth?state=s&code_challenge=${challenge}&code_challenge_method=S256`);
+      expect(response.status).toBe(302);
+      expect(response.headers.location).toContain(`code_challenge=${challenge}`);
+      expect(response.headers.location).toContain('code_challenge_method=S256');
+    });
   });
 
   describe('GET /redirect/logout', () => {
