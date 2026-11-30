@@ -244,7 +244,7 @@ The id config keeps `basic_auth.allowLegacySharedSecret: true` by default, becau
 
 Notes for operators with a customised setup:
 
-- The pre-upgrade hook replaces `basicAuthToken` in the admin-api `auth.json` only when the id Secret has no `admin-api` client yet. `clientSecret` (the OAuth client secret) is not touched.
+- The pre-upgrade hook replaces `basicAuthToken` in the admin-api `auth.json` only when the id Secret has no `admin-api` client yet. The pre-upgrade hook sets `clientSecret` (the liquio-portal OAuth client secret) in task, cabinet-api and admin-api to id `oauth.defaults.client_secret` when it's missing, a placeholder or a copy of an `oauth.secret_key` entry. It never overwrites any other value, and it fails the upgrade on a mismatch while the portal client is confidential (see [Portal OAuth client](#portal-oauth-client-liquio-portal-is-confidential)).
 - The admin journal ("user operations") shows who blocked a user: id-api records the human initiator that `admin-api` sends next to `service: admin-api`. Role, 2FA and password changes made through admin-api are audited with the service name only.
 
 #### Notification admin password
@@ -343,6 +343,60 @@ helm upgrade --install liquio ./helm-chart \
   --namespace liquio \
   --create-namespace
 ```
+
+### PKCE for public OAuth clients
+
+id-api `oauth.requirePkceForPublicClients` defaults to `false`. When it's on, public clients and the bundled `liquio-portal` must send an S256 `code_challenge` on `/authorise` and the matching `code_verifier` when the code is exchanged. The portal is always covered even though it's confidential, because its codes pass through the browser; `oauth.requirePkceForClients` only adds other clients and can't remove it. Other confidential clients are unchanged. See [components/id-api/README.md](../components/id-api/README.md) ("Authorization code redirect URI and PKCE").
+
+Deploy order: task and admin-api before or together with cabinet-front and admin-front. A single `helm upgrade` does this; it matters if you pin image tags or roll services out one by one. The fronts need HTTPS (or `localhost`). Test auth codes don't carry PKCE: keep the setting off where test auth is used.
+
+Rollout:
+
+1. Upgrade with the setting off.
+2. Check the id-api logs for `authorization-without-pkce`: there should be none once browsers have reloaded the new fronts.
+3. Update or convert other public clients (`SELECT "clientId" FROM clients WHERE need_secret IS DISTINCT FROM true;`).
+4. Switch it on and restart id-api.
+5. Roll back by setting it to `false`.
+
+```yaml
+config:
+  id:
+    config:
+      production:
+        oauth:
+          requirePkceForPublicClients: true
+```
+
+### Portal OAuth client (liquio-portal) is confidential
+
+The chart renders `oauth.defaults.need_secret: true`, so on upgrade id-api makes `liquio-portal` confidential and verifies `client_secret` on every code exchange and refresh. The secret is the dedicated id `oauth.defaults.client_secret` (in the id Secret), never an `oauth.secret_key` entry. The callers are task and cabinet-api (`auth.json` `LiquioId.clientSecret`) and admin-api (`auth.json` `clientSecret`); each holds that value.
+
+What the hooks do: install generates it; upgrade generates it once for older releases, replaces a caller value that is missing, a placeholder or an `oauth.secret_key` copy, restarts the callers and then id-api, and fails the upgrade on any other mismatch while `need_secret` is effectively true. The error names the callers and the fixes: set the caller `clientSecret` to the id `oauth.defaults.client_secret` (or set that key to the callers' value, if it isn't an `oauth.secret_key` entry), or set `need_secret: false` for this upgrade.
+
+Why: `oauth.secret_key` is accepted as an all-scope Basic credential while `basic_auth.allowLegacySharedSecret` is on, so it must not sit in internet-facing callers.
+
+Custom setups (`createSecrets: false`, or hand-edited secrets; the hooks aren't rendered): generate a separate value (`openssl rand -hex 32`), put it in id `production.oauth.defaults.client_secret` and in the three callers. Optional observation mode:
+
+1. Set `config.id.config.production.oauth.defaults.need_secret: false`.
+2. Upgrade.
+3. Watch for `client-secret-not-verified` warnings in the id-api logs.
+4. Fix the callers, then remove the override.
+
+```yaml
+config:
+  id:
+    config:
+      production:
+        oauth:
+          defaults:
+            need_secret: false
+```
+
+Without a valid `client_secret`, id-api keeps the portal public and logs `default-client-not-made-confidential`. After the upgrade check that `default-client-need-secret-updated` appears, and that `default-client-not-made-confidential`, `default-client-secret-mismatch` and `Client secret key is not valid` don't.
+
+Rollback: set `need_secret: false` and restart id-api. A chart rollback alone doesn't revert the DB row; use `UPDATE clients SET need_secret = false WHERE "clientId" = 'liquio-portal';`. The callers can keep the new secret.
+
+Third-party apps must not reuse `liquio-portal`. This is independent of PKCE; do the portal first.
 
 ### NetworkPolicy
 
@@ -621,6 +675,8 @@ To upgrade an existing deployment:
 ```bash
 helm upgrade liquio ./helm-chart -f my-values.yaml
 ```
+
+This release gives `liquio-portal` its own client secret and makes it confidential; the pre-upgrade hook fails on a caller mismatch. See [Portal OAuth client](#portal-oauth-client-liquio-portal-is-confidential).
 
 ## Generating user certs
 

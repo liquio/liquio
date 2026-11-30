@@ -53,7 +53,7 @@ metadata:
 -}}
 {{ $logBase := dict
   "console" (list)
-  "excludeParams" (list "token" "authorization" "accessToken" "refreshToken" "access_token" "refresh_token" "id_token" "password")
+  "excludeParams" (list "token" "authorization" "accessToken" "refreshToken" "access_token" "refresh_token" "id_token" "password" "code_verifier")
 -}}
 {{ $elasticBase := dict
   "headers" (dict)

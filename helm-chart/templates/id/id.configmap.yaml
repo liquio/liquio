@@ -14,10 +14,12 @@ metadata:
   "refreshTokenLifetimeInSeconds" 57600
   "secret_key" (list)
   "enforceScopeConsent" false
+  "requirePkceForPublicClients" false
   "defaults" (dict
     "client_id" "liquio-portal"
     "client_name" "Liquio Portal"
     "need_scope_approve" false
+    "need_secret" true
     "redirect_uri" (list
       (printf "%s://%s/" (include "liquio.scheme" .) (include "liquio.publicHost" (dict "ctx" . "service" "cabinet")))
       (printf "%s://%s/" (include "liquio.scheme" .) (include "liquio.publicHost" (dict "ctx" . "service" "admin")))
@@ -76,7 +78,7 @@ metadata:
   "log" (dict
     "excludeParams" (list
       "token" "authorization" "Authorization" "oauth-token"
-      "secret" "password" "oldPassword" "oldPasswords"
+      "secret" "password" "oldPassword" "oldPasswords" "code_verifier"
     )
   )
   "modules" (dict
