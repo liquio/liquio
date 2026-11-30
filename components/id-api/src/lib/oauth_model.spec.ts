@@ -1,3 +1,5 @@
+import { Log } from '@liquio/back-core';
+
 import { Models } from '../models';
 import { Services } from '../services';
 import { OAuthModel } from './oauth_model';
@@ -82,6 +84,36 @@ describe('OAuthModel.getClient', () => {
 
   it('does not check the secret on the authorization endpoint lookup (null)', async () => {
     expect(await model.getClient('client', null)).toMatchObject({ clientId: 'client' });
+  });
+
+  describe('client-secret-not-verified warning', () => {
+    const log = (Log.getInstance() as any).save as jest.Mock;
+    const publicRow = () => clientRow({ need_secret: false, secret: 'stored-secret' });
+
+    it('logs a mismatch for a public client with a stored secret and still returns the client', async () => {
+      clientModel.findOne.mockResolvedValue(publicRow());
+
+      expect(await model.getClient('client', 'wrong')).toMatchObject({ clientId: 'client' });
+      expect(log).toHaveBeenCalledWith('client-secret-not-verified', { clientId: 'client', reason: 'mismatch' }, 'warning');
+    });
+
+    it('logs a missing secret', async () => {
+      clientModel.findOne.mockResolvedValue(publicRow());
+
+      expect(await model.getClient('client', undefined)).toMatchObject({ clientId: 'client' });
+      expect(log).toHaveBeenCalledWith('client-secret-not-verified', { clientId: 'client', reason: 'missing' }, 'warning');
+    });
+
+    it('does not log for the authorization endpoint lookup, a matching secret or a confidential client', async () => {
+      clientModel.findOne.mockResolvedValue(publicRow());
+      await model.getClient('client', null);
+      await model.getClient('client', 'stored-secret');
+      clientModel.findOne.mockResolvedValue(clientRow());
+      await model.getClient('client', 'topsecret');
+      await expect(model.getClient('client', 'wrong')).rejects.toThrow('Client secret key is not valid');
+
+      expect(log).not.toHaveBeenCalledWith('client-secret-not-verified', expect.anything(), expect.anything());
+    });
   });
 
   it('keeps public clients working without a secret', async () => {

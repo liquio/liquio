@@ -136,6 +136,7 @@ export function buildIdApiConfigSchema(env: string): z.ZodType<IdApiConfig> {
             .looseObject({
               client_id: str,
               client_secret: str,
+              need_secret: bool,
               redirect_uri: strArr,
               state: str,
               scope_fields: strArr,

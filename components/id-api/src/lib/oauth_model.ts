@@ -116,6 +116,11 @@ export class OAuthModel implements AuthorizationCodeModel, RefreshTokenModel {
           errorCode: 401,
         });
       }
+      if (clientSecret !== null && client.need_secret !== true && typeof client.secret === 'string' && client.secret) {
+        if (!isSecretValid(client.secret, clientSecret)) {
+          this.log.save('client-secret-not-verified', { clientId, reason: clientSecret ? 'mismatch' : 'missing' }, 'warning');
+        }
+      }
       return client;
     } catch (err) {
       this.log.save('get-client-error-async', { error: err }, 'error');

@@ -36,10 +36,10 @@ describe('AuthController - OAuth authorization', () => {
 
   const tokenRequest = (params: Record<string, string>) => app.request().post('/oauth/token').type('form').send(params);
 
-  // The token endpoint requires a client_secret for every client; it is only verified when the client has `need_secret`.
-  const PUBLIC_CLIENT = { id: 'liquio-portal', secret: 'not-verified' };
+  // The bundled default client is confidential; its dedicated secret is oauth.defaults.client_secret (fake value from tests/base.config.json).
+  const PORTAL_CLIENT = { id: 'liquio-portal', secret: config.oauth!.defaults!.client_secret! };
 
-  const exchangeCode = (code: string, client: { id: string; secret?: string } = PUBLIC_CLIENT, extra: Record<string, string> = {}) =>
+  const exchangeCode = (code: string, client: { id: string; secret?: string } = PORTAL_CLIENT, extra: Record<string, string> = {}) =>
     tokenRequest({
       grant_type: 'authorization_code',
       code,
@@ -50,7 +50,12 @@ describe('AuthController - OAuth authorization', () => {
     });
 
   const refreshTokens = (refreshToken: string, client: { id: string; secret?: string }) =>
-    tokenRequest({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: client.id, client_secret: client.secret! });
+    tokenRequest({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: client.id,
+      ...(client.secret && { client_secret: client.secret }),
+    });
 
   beforeAll(async () => {
     await TestApp.beforeAll();
@@ -249,7 +254,7 @@ describe('AuthController - OAuth authorization', () => {
   });
 
   describe('grant_type=authorization_code', () => {
-    it('should exchange the code for an access token for a public client', async () => {
+    it('should exchange the code for an access token for the default client', async () => {
       const code = await issueCode();
 
       const { body } = await exchangeCode(code).expect(200);
@@ -285,15 +290,15 @@ describe('AuthController - OAuth authorization', () => {
     });
 
     it('should reject a request without a code', async () => {
-      await tokenRequest({ grant_type: 'authorization_code', client_id: PUBLIC_CLIENT.id, client_secret: PUBLIC_CLIENT.secret }).expect(401);
+      await tokenRequest({ grant_type: 'authorization_code', client_id: PORTAL_CLIENT.id, client_secret: PORTAL_CLIENT.secret }).expect(401);
     });
 
     it('should reject a request without a client_secret even for a client that does not need one', async () => {
-      const code = await issueCode();
+      const code = await issueCode({ client_id: PUBLIC_ONLY_CLIENT.id });
 
-      await exchangeCode(code, { id: PUBLIC_CLIENT.id }).expect(401);
+      await exchangeCode(code, { id: PUBLIC_ONLY_CLIENT.id }).expect(401);
 
-      await exchangeCode(code).expect(200);
+      await exchangeCode(code, { id: PUBLIC_ONLY_CLIENT.id, secret: 'not-verified' }).expect(200);
     });
 
     it('should reject a code issued to another client', async () => {
@@ -321,7 +326,7 @@ describe('AuthController - OAuth authorization', () => {
       await app
         .request()
         .post('/oauth/token')
-        .send({ grant_type: 'authorization_code', code, client_id: PUBLIC_CLIENT.id, client_secret: PUBLIC_CLIENT.secret })
+        .send({ grant_type: 'authorization_code', code, client_id: PORTAL_CLIENT.id, client_secret: PORTAL_CLIENT.secret })
         .expect(401);
     });
 
@@ -551,7 +556,7 @@ describe('AuthController - OAuth authorization', () => {
       const { body: issued } = await exchangeCode(await issueCode()).expect(200);
       const refreshToken: string = issued.refresh_token;
 
-      const response = await refreshTokens(refreshToken, PUBLIC_CLIENT).expect(401);
+      const response = await refreshTokens(refreshToken, PORTAL_CLIENT).expect(401);
 
       expect(response.body.access_token).toBeUndefined();
       expect(await app.model('refreshToken').count({ where: { refreshToken } })).toBe(1);
@@ -629,6 +634,90 @@ describe('AuthController - OAuth authorization', () => {
         .expect(401);
 
       expect(response.body.access_token).toBeUndefined();
+    });
+  });
+
+  describe('confidential portal client (liquio-portal)', () => {
+    const verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+    const pkce = { code_challenge: challenge, code_challenge_method: 'S256' };
+    const wrong = { id: PORTAL_CLIENT.id, secret: 'wrong-portal-secret' };
+    const noSecret = { id: PORTAL_CLIENT.id };
+
+    afterEach(() => {
+      delete config.oauth!.requirePkceForPublicClients;
+      delete config.oauth!.requirePkceForClients;
+    });
+
+    it('should seed the row as confidential with the dedicated secret', async () => {
+      const row = await app.model('client').findOne({ where: { clientId: PORTAL_CLIENT.id } });
+
+      expect(row!.dataValues.need_secret).toBe(true);
+      expect(row!.dataValues.secret).toBe(config.oauth!.defaults!.client_secret);
+      expect(row!.dataValues.secret).not.toBe(config.oauth!.secret_key![0]);
+    });
+
+    it('should not accept the portal secret as a Basic credential', async () => {
+      const secret = PORTAL_CLIENT.secret;
+
+      await app.request().get('/test/ping_with_auth?health_check=true').set('Authorization', `Basic ${secret}`).expect(401);
+      await app.request().get('/test/ping_with_auth?health_check=true').auth(PORTAL_CLIENT.id, secret).expect(401);
+      await app.request().get('/test/ping_with_auth?health_check=true').set('Authorization', `Basic ${config.oauth!.secret_key![0]}`).expect(200);
+    });
+
+    it('should exchange a code with the right secret', async () => {
+      const { body } = await exchangeCode(await issueCode()).expect(200);
+
+      expect(await app.model('accessToken').count({ where: { accessToken: body.access_token, clientId: PORTAL_CLIENT.id } })).toBe(1);
+    });
+
+    it('should reject a wrong or missing secret and leave the code usable', async () => {
+      const code = await issueCode();
+
+      await exchangeCode(code, wrong).expect(401);
+      await exchangeCode(code, noSecret).expect(401);
+      // getClient runs before the grant handler, so a client-auth failure does not consume the code.
+      await exchangeCode(code).expect(200);
+    });
+
+    it('should require the secret together with PKCE', async () => {
+      const code = await issueCode(pkce);
+
+      await exchangeCode(code, noSecret, { code_verifier: verifier }).expect(401);
+      await exchangeCode(code, undefined, { code_verifier: verifier }).expect(200);
+    });
+
+    describe('refresh_token', () => {
+      let grants: string[];
+
+      beforeAll(async () => {
+        const row = await app.model('client').findOne({ where: { clientId: PORTAL_CLIENT.id } });
+        grants = row!.dataValues.grants!;
+        await app.model('client').update({ grants: [...grants, 'refresh_token'] }, { where: { clientId: PORTAL_CLIENT.id } });
+      });
+
+      afterAll(async () => {
+        await app.model('client').update({ grants }, { where: { clientId: PORTAL_CLIENT.id } });
+      });
+
+      it('should refresh with the right secret only', async () => {
+        const { body } = await exchangeCode(await issueCode()).expect(200);
+        const refreshToken: string = body.refresh_token;
+
+        await refreshTokens(refreshToken, wrong).expect(401);
+        await refreshTokens(refreshToken, noSecret).expect(401);
+        await refreshTokens(refreshToken, PORTAL_CLIENT).expect(200);
+      });
+    });
+
+    it('should work together with requirePkceForPublicClients', async () => {
+      config.oauth!.requirePkceForPublicClients = true;
+      const agent = await loggedInAgent();
+
+      await authorise(agent, {}).redirects(0).expect(400);
+
+      const code = await issueCode(pkce);
+      await exchangeCode(code, undefined, { code_verifier: verifier }).expect(200);
     });
   });
 
