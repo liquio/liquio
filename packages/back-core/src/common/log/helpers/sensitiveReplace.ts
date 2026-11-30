@@ -13,6 +13,7 @@ export const DEFAULT_SENSITIVE_KEYS: readonly string[] = [
   'accesstoken',
   'refreshtoken',
   'idtoken',
+  'jwt',
   'authorization',
   'proxyauthorization',
   'cookie',
@@ -194,7 +195,7 @@ const QUERY_PARAM_REGEX = /([^\s"'&?=#;\\/:]{1,100})=([^&#"'\s\\]*)/g;
  *    string, at any nesting depth, including JSON embedded in string values;
  *  - values of sensitive query/form parameters (`?token=abc&x=1`) inside any string.
  *
- * Sensitive keys are the built-in `DEFAULT_SENSITIVE_KEYS` (password, token, secret, authorization, cookie, api key,
+ * Sensitive keys are the built-in `DEFAULT_SENSITIVE_KEYS` (password, token, jwt, secret, authorization, cookie, api key,
  * otp, pin, signature, confirmation codes...) plus the entries of `excludeParams` (extend, never replace). Keys match
  * case-insensitively across snake_case, kebab-case and camelCase. A trailing "=" in an `excludeParams` entry
  * (legacy query-parameter syntax, e.g. "client_secret=") is accepted and ignored.

@@ -10,6 +10,8 @@ describe('redactHeaders', () => {
       'x-api-key': 'k',
       'user-data': 'u',
       'allow-tokens': 't',
+      'X-User-JWT': 'fake-jwt',
+      jwt: 'fake-jwt',
       'user-agent': 'ua',
     });
     expect(result).toEqual({
@@ -20,6 +22,8 @@ describe('redactHeaders', () => {
       'x-api-key': REDACTED,
       'user-data': REDACTED,
       'allow-tokens': REDACTED,
+      'X-User-JWT': REDACTED,
+      jwt: REDACTED,
       'user-agent': 'ua',
     });
   });
