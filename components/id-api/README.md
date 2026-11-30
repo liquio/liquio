@@ -90,22 +90,6 @@ client application starts a PKCE authorization. `/relogin` passes `code_challeng
 through to the sign-in page. The test/debug code routes are unchanged. Browser PKCE needs HTTPS (Web Crypto is
 available only in secure contexts).
 
-PKCE rollout order:
-
-1. Deploy this release with the setting off. Deploy task and admin-api before or together with cabinet-front and admin-front:
-   a new front sends `code_verifier`, and if it goes through an old task or admin-api `/redirect/auth` that drops the challenge,
-   the exchange fails with `invalid_grant` and every login breaks. id-api and cabinet-api can go at any point.
-   A single `helm upgrade` deploys them together.
-2. Confirm every front sends PKCE: there are no `authorization-without-pkce` warnings in the id-api logs.
-3. List the other public clients (`SELECT "clientId" FROM clients WHERE need_secret IS DISTINCT FROM true;`) and either
-   update them to send S256 PKCE or make them confidential.
-4. Set `oauth.requirePkceForPublicClients: true` (helm: `config.id.config.production.oauth.requirePkceForPublicClients`)
-   and restart id-api. Users who are mid-login when it switches on must start again.
-5. To roll back, set it to `false`.
-
-The portal's confidential-client rollout is independent and documented in its own section.
-
-
 ## Bundled portal client (`liquio-portal`)
 
 The default client (`oauth.defaults.client_id`) is confidential: id-api verifies `client_secret` at `/oauth/token` for
@@ -121,39 +105,24 @@ separately (`openssl rand -hex 32`). Without a valid value the portal stays publ
 - new rows default to `true` (confidential only when `client_secret` is valid);
 - when the key is set, the row is updated on startup, but it is made confidential only when its stored secret equals `client_secret`;
 - when it is absent, an existing row's `need_secret` isn't changed;
-- `false` returns to the old public behaviour (and is the rollback).
+- `false` makes the portal a public client.
 
-While the row is public, id-api copies `client_secret` into it on startup (not verified while public; this also replaces
-an old `secret_key[0]` copy). A confidential row's secret is never changed from config; to rotate, go through
-`need_secret: false`, update the callers and `client_secret`, then `true`.
+While the row is public, id-api copies `client_secret` into it on startup (it isn't verified while public). A
+confidential row's secret is never changed from config; to rotate it, set `need_secret: false`, update the callers and
+`client_secret`, then set it back to `true`.
 
 Log events:
 
 | Event | Meaning and action |
 | --- | --- |
 | `default-client-secret-updated` | The public row's secret was synced from `client_secret`. No action. |
-| `default-client-need-secret-updated` | The row was switched (`needSecret` true or false). Expected once during rollout. |
-| `default-client-not-made-confidential` | Reason `secret-not-configured`: set `client_secret`. `secret-is-service-key`: use a separate value. `secret-mismatch`: the stored secret differs; set `need_secret: false`, restart, then retry. |
+| `default-client-need-secret-updated` | The row's `needSecret` was switched to true or false. |
+| `default-client-not-made-confidential` | Reason `secret-not-configured`: set `client_secret`. `secret-is-service-key`: use a separate value. `secret-mismatch`: the stored secret differs; set `need_secret: false`, restart, then set it back to `true`. |
 | `default-client-secret-mismatch` | A confidential row's secret differs from `client_secret`. Not changed automatically; rotate as described above. |
-| `client-secret-not-verified` | A public client with a stored secret called `/oauth/token` with a wrong (`mismatch`) or absent (`missing`) secret. Fix the caller before enforcing. |
+| `client-secret-not-verified` | A public client with a stored secret called `/oauth/token` with a wrong (`mismatch`) or absent (`missing`) secret. |
 
-Rollout order:
-
-1. Deploy task and admin-api before or together with cabinet-front and admin-front (PKCE pass-through; see the PKCE section).
-2. Give id-api (`oauth.defaults.client_secret`) and every caller (`clientSecret`) the same dedicated secret. Helm does this
-   in its hooks and `scripts/init.sh` for new dev stacks; custom setups set it by hand. Optional observation mode: set
-   `oauth.defaults.need_secret: false`, deploy, and wait until no `client-secret-not-verified` warnings appear.
-3. Set `oauth.defaults.need_secret: true` and restart id-api. Check for `default-client-need-secret-updated` and that no
-   `default-client-not-made-confidential`, `default-client-secret-mismatch` or `Client secret key is not valid` appears.
-4. To roll back, set `false` and restart id-api. A rollback to an older id-api doesn't revert the row; use
-   `UPDATE clients SET need_secret = false WHERE "clientId" = 'liquio-portal';`.
-
-Post-upgrade: earlier releases copied `oauth.secret_key[0]` into the portal row and into the callers (including
-cabinet-api). That value is an all-scope Basic credential, so after upgrading either rotate `oauth.secret_key[0]` or set
-`basic_auth.allowLegacySharedSecret: false`, and make sure the callers hold only the dedicated portal secret.
-
-PKCE stays required for the portal when `requirePkceForPublicClients` is on; a confidential secret doesn't protect
-against an injected code. Third-party apps that reused `liquio-portal` without a secret stop working: give them their own client.
+The portal also requires PKCE when `requirePkceForPublicClients` is on, because a client secret doesn't protect against
+an injected code. Apps that use `liquio-portal` must send its secret; give third-party apps their own client.
 
 ## E2E infrastructure
 
