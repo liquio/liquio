@@ -142,7 +142,7 @@ const GroupContainer = ({
 }: GroupContainerProps) => {
   const button = React.useRef<HTMLDivElement>(null);
 
-  const [{ handlerId }, drop] = useDrop({
+  const [{ handlerId }, drop] = useDrop<{ index: number }, void, { handlerId: string | symbol | null }>({
     accept: ['group'],
     collect(monitor: DropTargetMonitor) {
       return {
@@ -181,22 +181,17 @@ const GroupContainer = ({
 
       item.index = hoverIndex;
     }
-  } as never) as unknown as [{ handlerId: string | symbol | null }, (node: HTMLElement | null) => void];
+  });
 
   const [{ isDragging }, drag, preview] = useDrag({
-    item: {
-      type: 'group'
-    },
+    type: 'group',
+    item: { index },
     collect: (monitor: DragSourceMonitor) => ({
       isDragging: monitor.isDragging()
     })
-  } as never) as unknown as [
-    { isDragging: boolean },
-    (node: HTMLElement | null) => void,
-    (node: unknown) => void
-  ];
+  });
 
-  (drag as (node: unknown) => void)(drop(button as never));
+  drag(drop(button));
 
   const opacity = isDragging ? 0.5 : 1;
 
@@ -204,7 +199,7 @@ const GroupContainer = ({
     <>
       {group ? (
         <>
-          <DragPreviewImage connect={preview as never} src={previewImage} />
+          <DragPreviewImage connect={preview} src={previewImage} />
           <div ref={button}>
             <Button
               ref={drag as never}
