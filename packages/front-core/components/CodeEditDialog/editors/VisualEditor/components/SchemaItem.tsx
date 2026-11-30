@@ -72,7 +72,7 @@ const SchemaItem = (props: SchemaItemProps) => {
   const [newElement, setNewElement] = React.useState<NewElementItem | null>(null);
   const [existed, setExisted] = React.useState<string | null>(null);
 
-  const [{ isOver, canDrop }, drop] = useDrop({
+  const [{ isOver, canDrop }, drop] = useDrop<NewElementItem, void, { isOver: boolean; canDrop: boolean }>({
     accept: ['control', 'container'],
     collect: (monitor: DropTargetMonitor) => ({
       isOver: monitor.isOver({ shallow: true }),
@@ -85,7 +85,7 @@ const SchemaItem = (props: SchemaItemProps) => {
       }
       setNewElement(item);
     }
-  } as never) as unknown as [{ isOver: boolean; canDrop: boolean }, (node: HTMLElement | null) => void];
+  });
 
   const selected = (selection || []).join() === (path || []).join();
 

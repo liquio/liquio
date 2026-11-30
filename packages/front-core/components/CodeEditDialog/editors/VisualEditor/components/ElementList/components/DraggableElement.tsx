@@ -96,7 +96,7 @@ const DraggableElement = ({
 
   const IconComponent = iconName ? Icons[iconName] : null;
 
-  const [{ handlerId }, drop] = useDrop({
+  const [{ handlerId }, drop] = useDrop<{ index: number }, void, { handlerId: string | symbol | null }>({
     accept: ['control', 'function', 'container'],
     collect(monitor: DropTargetMonitor) {
       return {
@@ -135,11 +135,11 @@ const DraggableElement = ({
 
       item.index = hoverIndex;
     }
-  } as never) as unknown as [{ handlerId: string | symbol | null }, (node: HTMLElement | null) => void];
+  });
 
   const [{ isDragging }, drag, preview] = useDrag({
+    type: element?.type as string,
     item: {
-      type: element?.type,
       defaultData: {
         ...element,
         description: element?.name
@@ -148,11 +148,7 @@ const DraggableElement = ({
     collect: (monitor: DragSourceMonitor) => ({
       isDragging: monitor.isDragging()
     })
-  } as never) as unknown as [
-    { isDragging: boolean },
-    (node: HTMLElement | null) => void,
-    (node: unknown) => void
-  ];
+  });
 
   const handleCLick = () => {
     setActiveSnippet(element);
@@ -183,13 +179,13 @@ const DraggableElement = ({
     );
   };
 
-  (drag as (node: unknown) => void)(drop(button as never));
+  drag(drop(button));
 
   const opacity = isDragging ? 0.5 : 1;
 
   return (
     <>
-      <DragPreviewImage connect={preview as never} src={previewImage} />
+      <DragPreviewImage connect={preview} src={previewImage} />
       <Toolbar disableGutters={true} ref={button as never}>
         <Button
           ref={drag as never}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { DndProvider as DndProviderUntyped } from 'react-dnd';
+import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import objectPath from 'object-path';
 import useRS from 'radioactive-state';
@@ -39,14 +39,6 @@ interface ProviderData {
 }
 
 const { Provider, Consumer } = React.createContext<ProviderData | undefined>(undefined);
-
-// react-dnd's shipped DndProviderProps type omits `children`, which its own
-// React.FC return type needs against this app's @types/react — loosened here
-// rather than changing runtime behavior.
-const DndProvider = DndProviderUntyped as unknown as React.ComponentType<{
-  backend: unknown;
-  children?: React.ReactNode;
-}>;
 
 const styles = {
   root: {

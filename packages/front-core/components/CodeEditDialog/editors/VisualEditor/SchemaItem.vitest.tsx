@@ -75,7 +75,7 @@ describe('SchemaItem', () => {
     await dragAndDrop(source, card, 5);
     fireEvent.click(await screen.findByTestId('id-dialog'));
     expect(createElementAt).toHaveBeenCalledTimes(1);
-    expect(createElementAt.mock.calls[0][0]).toMatchObject({ type: 'control', defaultData: { id: 'x' } });
+    expect(createElementAt.mock.calls[0][0]).toMatchObject({ defaultData: { id: 'x' } });
     expect(createElementAt.mock.calls[0][1]).toEqual(['a', 'b']);
     expect(createElementAt.mock.calls[0][2]).toBe('newId');
     expect(screen.queryByTestId('id-dialog')).toBeNull();
