@@ -31,7 +31,7 @@ const schema = {
 
 describe('ajv error shape via ValidatorError', () => {
   test('maps dataPath, first param value and message', () => {
-    const e = new ValidatorError({ dataPath: '.a.b', params: { missingProperty: 'c', other: 1 }, message: 'm' });
+    const e = new ValidatorError({ instancePath: '/a/b', params: { missingProperty: 'c', other: 1 }, message: 'm' });
     expect(e).toEqual({ dataPath: 'a.b', validationParam: 'c', message: 'm' });
   });
 });
