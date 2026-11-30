@@ -1,6 +1,6 @@
 export const REDACTED = '[REDACTED]';
 
-const SENSITIVE_HEADERS = new Set(['token', 'authorization', 'cookie', 'set-cookie', 'x-api-key', 'user-data', 'allow-tokens']);
+const SENSITIVE_HEADERS = new Set(['token', 'authorization', 'cookie', 'set-cookie', 'x-api-key', 'user-data', 'allow-tokens', 'x-user-jwt', 'jwt']);
 const SENSITIVE_QUERY_PARAMS = new Set(['token', 'access_token', 'refresh_token', 'code', 'key', 'secret']);
 
 /**
