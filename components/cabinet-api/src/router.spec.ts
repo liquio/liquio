@@ -5,6 +5,7 @@ import express from 'express';
 
 import Router from './router';
 import { setAppContext, resetAppContext, getConfig, getLog } from './lib/context';
+import { REDACTED } from './lib/redact';
 import { CABINET_FRONT_PROXY_PATHS } from './lib/proxy_filter';
 
 jest.mock('@liquio/back-core', () => ({
@@ -428,6 +429,32 @@ describe('Router jsonErrorHandler logging', () => {
     expect(payload.config).toBeUndefined();
     expect(JSON.stringify(payload)).not.toContain('secret');
     expect(res.status).toHaveBeenCalledWith(401);
+  });
+});
+
+describe('Router request logging', () => {
+  it('redacts x-user-jwt in the http-request log and keeps other headers', async () => {
+    const save = jest.fn();
+    setAppContext({ log: { save } });
+    const router: any = Object.create(Router.prototype);
+    const req: any = {
+      method: 'GET',
+      url: '/x?token=fake-q',
+      headers: { 'x-user-jwt': 'fake-jwt-value', 'user-agent': 'ua' },
+      connection: { remoteAddress: '127.0.0.1' },
+    };
+    const res: any = { send: jest.fn(), end: jest.fn(), json: jest.fn() };
+    const next = jest.fn();
+
+    await router.logRouter(req, res, next);
+
+    const call = save.mock.calls.find(([event]) => event === 'http-request');
+    expect(call).toBeDefined();
+    const payload = call[1];
+    expect(payload.headers['x-user-jwt']).toBe(REDACTED);
+    expect(JSON.stringify(payload)).not.toContain('fake-jwt-value');
+    expect(payload.userAgent).toBe('ua');
+    expect(next).toHaveBeenCalled();
   });
 });
 

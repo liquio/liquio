@@ -99,6 +99,12 @@ describe('sensitiveReplace', () => {
         'COOKIE',
         'Signature',
         'sign',
+        'jwt',
+        'JWT',
+        'userJwt',
+        'user_jwt',
+        'x-user-jwt',
+        'X-User-JWT',
       ];
       const result = mask(Object.fromEntries(keys.map((k) => [k, 'VALUE'])));
 
@@ -133,9 +139,30 @@ describe('sensitiveReplace', () => {
     });
 
     it('does not mask look-alike keys', () => {
-      const input = { design: 'd', shipping: 's', tokenType: 'bearer', statusCode: 500, errorCode: 'E1', pinned: 'p', signal: 'x', expires_in: 3600 };
+      const input = {
+        design: 'd',
+        shipping: 's',
+        tokenType: 'bearer',
+        statusCode: 500,
+        errorCode: 'E1',
+        pinned: 'p',
+        signal: 'x',
+        expires_in: 3600,
+        jwtExpiresIn: 900,
+        isCheckJwtOnly: true,
+        jwtOnlyFreshnessSeconds: 900,
+      };
 
       expect(JSON.parse(mask(input))).toEqual(input);
+    });
+
+    it('masks JWTs in nested request headers and query strings', () => {
+      const result = mask({ headers: { 'x-user-jwt': 'eyJ.fake.jwt', accept: 'json' }, url: '/p?jwt=eyJ.q.jwt&x=1' });
+
+      expect(result).not.toContain('eyJ.fake.jwt');
+      expect(result).not.toContain('eyJ.q.jwt');
+      expect(result).toContain('"accept":"json"');
+      expect(result).toContain('x=1');
     });
 
     it('masks confirmation codes but keeps error/status codes', () => {
