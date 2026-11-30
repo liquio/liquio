@@ -239,6 +239,17 @@ describe('Auth controller', () => {
       expect(response.headers.location).toContain('client_id=');
     });
 
+    it('passes the PKCE parameters to the id-api authorise page', async () => {
+      const codeChallenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+      const response = await app
+        .request()
+        .get('/redirect/auth')
+        .query({ state: 'abc', code_challenge: codeChallenge, code_challenge_method: 'S256' })
+        .expect(302);
+      expect(response.headers.location).toContain(`code_challenge=${codeChallenge}`);
+      expect(response.headers.location).toContain('code_challenge_method=S256');
+    });
+
     it('redirects to the id-api logout page', async () => {
       const response = await app.request().get('/redirect/logout').expect(302);
       expect(response.headers.location).toContain('/logout?redirect_uri=');
