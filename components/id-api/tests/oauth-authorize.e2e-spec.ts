@@ -11,6 +11,7 @@ describe('AuthController - OAuth authorization', () => {
   const email = 'oauth-user@email';
   const password = 'V4l!dPassW0rd';
   const SECRET_CLIENT = { id: 'secret-client', secret: 'secret-client-s3cret' };
+  const PUBLIC_ONLY_CLIENT = { id: 'public-client' };
   const CREDENTIALS_CLIENT = { id: 'credentials-client', secret: 'credentials-client-s3cret' };
   let app: TestApp;
 
@@ -80,6 +81,15 @@ describe('AuthController - OAuth authorization', () => {
       grants: ['authorization_code', 'refresh_token'],
       scope: [],
       client_name: 'Confidential client',
+      need_scope_approve: false,
+    });
+    await app.model('client').create({
+      clientId: PUBLIC_ONLY_CLIENT.id,
+      need_secret: false,
+      redirectUri: [REGISTERED_URI],
+      grants: ['authorization_code', 'refresh_token'],
+      scope: [],
+      client_name: 'Public client',
       need_scope_approve: false,
     });
     // Grants that the library knows but the id-api model does not implement.
@@ -619,6 +629,123 @@ describe('AuthController - OAuth authorization', () => {
         .expect(401);
 
       expect(response.body.access_token).toBeUndefined();
+    });
+  });
+
+  describe('requirePkceForPublicClients', () => {
+    const verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+    const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+    const pkce = { code_challenge: challenge, code_challenge_method: 'S256' };
+    const PUBLIC = { id: PUBLIC_ONLY_CLIENT.id, secret: 'not-verified' };
+
+    beforeEach(() => {
+      config.oauth!.requirePkceForPublicClients = true;
+    });
+
+    afterEach(() => {
+      delete config.oauth!.requirePkceForPublicClients;
+      delete config.oauth!.requirePkceForClients;
+    });
+
+    it('should exchange a public client code with PKCE and no secret', async () => {
+      const code = await issueCode({ client_id: PUBLIC.id, ...pkce });
+      const { body } = await exchangeCode(code, PUBLIC, { code_verifier: verifier }).expect(200);
+      expect(body.access_token).toEqual(expect.any(String));
+    });
+
+    it('should reject a public client authorization request without PKCE', async () => {
+      const agent = await loggedInAgent();
+      const before = await app.model('authCode').count();
+
+      const response = await authorise(agent, { client_id: PUBLIC.id }).redirects(0).expect(400);
+
+      expect(response.body.error).toBe('invalid_request');
+      expect(await app.model('authCode').count()).toBe(before);
+    });
+
+    it('should reject a wrong or missing verifier and consume the code', async () => {
+      const code = await issueCode({ client_id: PUBLIC.id, ...pkce });
+      await exchangeCode(code, PUBLIC, { code_verifier: 'b'.repeat(43) }).expect(401);
+      await exchangeCode(code, PUBLIC, { code_verifier: verifier }).expect(401);
+
+      const second = await issueCode({ client_id: PUBLIC.id, ...pkce });
+      await exchangeCode(second, PUBLIC).expect(401);
+    });
+
+    it('should not exchange a public code row without a challenge', async () => {
+      const user = await app.model('user').findOne({ where: { email } });
+      const code = `legacy-nopkce-${crypto.randomUUID()}`;
+      await app.model('authCode').create({
+        code,
+        userId: user!.dataValues.userId,
+        clientId: PUBLIC.id,
+        expires: new Date(Date.now() + 60000),
+        scope: [],
+        redirectUri: REGISTERED_URI,
+        authorizationVersion: 0,
+      } as any);
+
+      const response = await exchangeCode(code, PUBLIC).expect(401);
+      expect(response.body.access_token).toBeUndefined();
+    });
+
+    it('should leave an unlisted confidential client unchanged', async () => {
+      const code = await issueCode({ client_id: SECRET_CLIENT.id });
+      await exchangeCode(code, SECRET_CLIENT).expect(200);
+
+      const withPkce = await issueCode({ client_id: SECRET_CLIENT.id, ...pkce });
+      await exchangeCode(withPkce, SECRET_CLIENT, { code_verifier: verifier }).expect(200);
+    });
+
+    it('should require PKCE from a listed confidential client', async () => {
+      config.oauth!.requirePkceForClients = [SECRET_CLIENT.id];
+      const agent = await loggedInAgent();
+      await authorise(agent, { client_id: SECRET_CLIENT.id }).redirects(0).expect(400);
+
+      const code = await issueCode({ client_id: SECRET_CLIENT.id, ...pkce });
+      await exchangeCode(code, SECRET_CLIENT, { code_verifier: verifier }).expect(200);
+    });
+
+    it.each([
+      ['unset', undefined],
+      ['empty', []],
+      ['another client', [SECRET_CLIENT.id]],
+    ])('should always require PKCE for the default client (list %s)', async (_name, list) => {
+      if (list) config.oauth!.requirePkceForClients = list as string[];
+      const agent = await loggedInAgent();
+
+      await authorise(agent, { client_id: 'liquio-portal' }).redirects(0).expect(400);
+      if (list?.length) await authorise(agent, { client_id: SECRET_CLIENT.id }).redirects(0).expect(400);
+    });
+
+    it('should not require PKCE while the setting is off', async () => {
+      delete config.oauth!.requirePkceForPublicClients;
+      const code = await issueCode({ client_id: PUBLIC.id });
+      await exchangeCode(code, PUBLIC).expect(200);
+    });
+
+    it('should redirect an unprepared continue request without issuing a code', async () => {
+      const agent = await loggedInAgent();
+      const before = await app.model('authCode').count();
+
+      const response = await agent.get('/authorise/continue').redirects(0).expect(302);
+
+      expect(response.headers.location).toContain('http://test-client-site');
+      expect(new URL(response.headers.location).searchParams.get('code')).toBeNull();
+      expect(await app.model('authCode').count()).toBe(before);
+    });
+
+    it('should pass PKCE parameters through /relogin', async () => {
+      const agent = await loggedInAgent();
+      const response = await agent
+        .get('/relogin')
+        .query({ client_id: 'liquio-portal', redirect_uri: REGISTERED_URI, ...pkce })
+        .redirects(0)
+        .expect(302);
+
+      const location = new URL(response.headers.location, 'http://localhost');
+      expect(location.searchParams.get('code_challenge')).toBe(challenge);
+      expect(location.searchParams.get('code_challenge_method')).toBe('S256');
     });
   });
 });

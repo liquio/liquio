@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import OAuth2Server from '@node-oauth/oauth2-server';
 
 import { Models } from '../models';
-import { OAuthModel } from './oauth_model';
+import { OAuthModel, isPkceRequiredFor, isPublicClient, resolvePkceRequiredClientIds } from './oauth_model';
 
 jest.mock('../models', () => ({
   Models: {
@@ -149,5 +149,146 @@ describe('OAuth authorization code bindings', () => {
 
   it('reports revocation failure when no code row was deleted', async () => {
     expect(await model.revokeAuthorizationCode({ authorizationCode: 'missing' } as any)).toBe(false);
+  });
+});
+
+describe('requirePkceForPublicClients', () => {
+  const publicClient = { ...client, id: 'public', clientId: 'public', need_secret: false, secret: 'unused' };
+  let rows: Map<string, any>;
+  let clientRow: any;
+  let required: boolean;
+  let listed: string[];
+  let model: OAuthModel;
+  let server: OAuth2Server;
+
+  beforeEach(() => {
+    rows = new Map();
+    required = true;
+    listed = [];
+    clientRow = publicClient;
+    (Models.model as jest.Mock).mockImplementation((name) => {
+      if (name === 'authCode')
+        return {
+          create: jest.fn(async (row) => {
+            rows.set(row.code, { ...row });
+            return row;
+          }),
+          findOne: jest.fn(async ({ where }) => (rows.has(where.code) ? { dataValues: { ...rows.get(where.code) } } : null)),
+          destroy: jest.fn(async ({ where }) => Number(rows.delete(where.code))),
+        };
+      if (name === 'user') return { findOne: jest.fn(async () => ({ dataValues: { authorizationVersion: 0 } })) };
+      if (name === 'client') return { findOne: jest.fn(async () => ({ dataValues: { ...clientRow } })) };
+      if (name === 'accessToken' || name === 'refreshToken') return { create: jest.fn().mockResolvedValue({}) };
+      throw new Error(`Unexpected model ${name}`);
+    });
+    model = new OAuthModel({ isPkceRequiredForPublicClients: () => required, pkceRequiredClientIds: () => listed });
+    server = new OAuth2Server({ model });
+  });
+
+  const issue = (c: any, pkce: boolean) =>
+    model.saveAuthorizationCode(
+      {
+        authorizationCode: 'code',
+        expiresAt: new Date(Date.now() + 60000),
+        redirectUri,
+        scope: ['profile'],
+        ...(pkce ? { codeChallenge: challenge, codeChallengeMethod: 'S256' } : {}),
+      },
+      c,
+      { id: 'user' },
+    );
+
+  const exchange = (c: any, overrides = {}) =>
+    server.token(
+      new OAuth2Server.Request({
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', 'content-length': '200' },
+        query: {},
+        body: {
+          grant_type: 'authorization_code',
+          client_id: c.id,
+          client_secret: c.secret,
+          code: 'code',
+          redirect_uri: redirectUri,
+          ...overrides,
+        },
+      }),
+      new OAuth2Server.Response(),
+    );
+
+  const seedRow = () =>
+    rows.set('code', {
+      code: 'code',
+      userId: 'user',
+      clientId: 'x',
+      expires: new Date(Date.now() + 60000),
+      scope: [],
+      redirectUri,
+      authorizationVersion: 0,
+    });
+
+  it('rejects a public client without a challenge', async () => {
+    await expect(issue(publicClient, false)).rejects.toBeInstanceOf(OAuth2Server.InvalidRequestError);
+    expect(rows.size).toBe(0);
+  });
+
+  it('saves and exchanges a public client code with a challenge', async () => {
+    await issue(publicClient, true);
+    await expect(exchange(publicClient, { code_verifier: verifier })).resolves.toHaveProperty('accessToken');
+  });
+
+  it('does not require PKCE from an unlisted confidential client', async () => {
+    clientRow = client;
+    await issue(client, false);
+    await expect(exchange(client)).resolves.toHaveProperty('accessToken');
+  });
+
+  it('requires PKCE from a listed confidential client', async () => {
+    listed = [client.clientId];
+    await expect(issue(client, false)).rejects.toBeInstanceOf(OAuth2Server.InvalidRequestError);
+  });
+
+  it('exchanges a listed confidential client code with secret and verifier', async () => {
+    listed = [client.clientId];
+    clientRow = client;
+    await issue(client, true);
+    await expect(exchange(client, { code_verifier: verifier })).resolves.toHaveProperty('accessToken');
+  });
+
+  it('refuses to exchange a public code without a challenge', async () => {
+    seedRow();
+    await expect(exchange(publicClient)).rejects.toBeInstanceOf(OAuth2Server.InvalidGrantError);
+  });
+
+  it('refuses to exchange a listed confidential code without a challenge', async () => {
+    listed = [client.clientId];
+    clientRow = client;
+    seedRow();
+    await expect(exchange(client)).rejects.toBeInstanceOf(OAuth2Server.InvalidGrantError);
+  });
+
+  it('keeps the old behaviour while the setting is off', async () => {
+    required = false;
+    await issue(publicClient, false);
+    await expect(exchange(publicClient)).resolves.toHaveProperty('accessToken');
+  });
+
+  it('isPublicClient', () => {
+    expect([false, undefined, null].map((need_secret) => isPublicClient({ need_secret }))).toEqual([true, true, true]);
+    expect(isPublicClient({ need_secret: true })).toBe(false);
+  });
+
+  it('isPkceRequiredFor', () => {
+    expect(isPkceRequiredFor({ clientId: 'a', need_secret: true }, ['a'])).toBe(true);
+    expect(isPkceRequiredFor({ clientId: 'a', need_secret: true }, ['b'])).toBe(false);
+  });
+
+  it('resolvePkceRequiredClientIds always includes the default client', () => {
+    const defaults = { client_id: 'liquio-portal' };
+    expect(resolvePkceRequiredClientIds({ defaults })).toEqual(['liquio-portal']);
+    expect(resolvePkceRequiredClientIds({ defaults, requirePkceForClients: ['partner-app'] })).toEqual(['liquio-portal', 'partner-app']);
+    expect(resolvePkceRequiredClientIds({ defaults, requirePkceForClients: [] })).toEqual(['liquio-portal']);
+    expect(resolvePkceRequiredClientIds({ defaults, requirePkceForClients: ['a', 'a', 1, '', 'liquio-portal'] })).toEqual(['liquio-portal', 'a']);
+    expect(resolvePkceRequiredClientIds({ requirePkceForClients: ['a'] })).toEqual(['a']);
   });
 });

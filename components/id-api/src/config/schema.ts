@@ -130,6 +130,8 @@ export function buildIdApiConfigSchema(env: string): z.ZodType<IdApiConfig> {
           refreshTokenLifetimeInSeconds: num,
           secret_key: strArr,
           enforceScopeConsent: bool,
+          requirePkceForPublicClients: bool,
+          requirePkceForClients: strArr,
           defaults: z
             .looseObject({
               client_id: str,

@@ -69,6 +69,42 @@ cabinet-api to match the frontend callback exactly, including the path and
 trailing slash. Deploy updated token clients before id-api so they send
 `redirect_uri`. Test/debug codes use `oauth.defaults.redirect_uri[0]`.
 
+### Requiring PKCE
+
+A client is public unless its `need_secret` is `true`. By default PKCE stays optional.
+With `oauth.requirePkceForPublicClients: true` (default `false`):
+
+- an authorization request without an `S256` `code_challenge` from a client that requires PKCE is rejected with 400 `invalid_request`;
+- a code without a challenge is never issued or exchanged for such a client;
+- a wrong or missing `code_verifier` gets 401.
+
+`oauth.requirePkceForClients` lists **additional** confidential clients whose codes go through a browser.
+The default portal client (`oauth.defaults.client_id`) is always PKCE-bound even though it is confidential,
+because its codes go through the browser. Setting the list never removes it, and `[]` does not exempt it:
+the only way to stop requiring PKCE for it is to switch `requirePkceForPublicClients` off.
+Other unlisted confidential clients are unchanged and PKCE stays optional for them.
+
+With the setting on, a direct id-front login (`/authorise/continue` with no prior `/authorise`) does not
+issue a code: GET requests are redirected to `oauth.defaults.redirect_uri[0]` without `code` or `state`, and the
+client application starts a PKCE authorization. `/relogin` passes `code_challenge` and `code_challenge_method`
+through to the sign-in page. The test/debug code routes are unchanged. Browser PKCE needs HTTPS (Web Crypto is
+available only in secure contexts).
+
+PKCE rollout order:
+
+1. Deploy this release with the setting off. Deploy task and admin-api before or together with cabinet-front and admin-front:
+   a new front sends `code_verifier`, and if it goes through an old task or admin-api `/redirect/auth` that drops the challenge,
+   the exchange fails with `invalid_grant` and every login breaks. id-api and cabinet-api can go at any point.
+   A single `helm upgrade` deploys them together.
+2. Confirm every front sends PKCE: there are no `authorization-without-pkce` warnings in the id-api logs.
+3. List the other public clients (`SELECT "clientId" FROM clients WHERE need_secret IS DISTINCT FROM true;`) and either
+   update them to send S256 PKCE or make them confidential.
+4. Set `oauth.requirePkceForPublicClients: true` (helm: `config.id.config.production.oauth.requirePkceForPublicClients`)
+   and restart id-api. Users who are mid-login when it switches on must start again.
+5. To roll back, set it to `false`.
+
+The portal's confidential-client rollout is independent and documented in its own section.
+
 ## E2E infrastructure
 
 `npm run test:e2e` (`jest.e2e.config.js`) runs `tests/**/*.e2e-spec.ts` against the real app and enforces coverage of at least 80% statements and lines. Docker is required: Postgres, Redis, Dex and OpenLDAP are started through testcontainers. Postgres can instead be an external database when the `DB_*` variables are set. Upstream services (sign-tool, notify and others) are mocked with `nock`. Use `--runInBand --forceExit` for a stable run.

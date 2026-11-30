@@ -31,8 +31,42 @@ function isSecretValid(expected: unknown, candidate: unknown): boolean {
   return expectedBuffer.length === candidateBuffer.length && crypto.timingSafeEqual(expectedBuffer, candidateBuffer);
 }
 
+/** A client that is not authenticated at the token endpoint. Anything but an explicit `need_secret: true` is public. */
+export function isPublicClient(client: { need_secret?: unknown } | null | undefined): boolean {
+  return client?.need_secret !== true;
+}
+
+/** Public clients, plus confidential clients whose codes are delivered through a browser (listed). A missing client counts as public. */
+export function isPkceRequiredFor(client: { clientId?: unknown; need_secret?: unknown } | null | undefined, listed: readonly string[]): boolean {
+  return isPublicClient(client) || (typeof client?.clientId === 'string' && listed.includes(client.clientId));
+}
+
+/** Confidential clients that must use PKCE: always the default client, plus `requirePkceForClients`. */
+export function resolvePkceRequiredClientIds(oauth: { defaults?: { client_id?: unknown }; requirePkceForClients?: unknown } | undefined): string[] {
+  const listed = Array.isArray(oauth?.requirePkceForClients) ? oauth.requirePkceForClients : [];
+  const ids = [oauth?.defaults?.client_id, ...listed].filter((v): v is string => typeof v === 'string' && v.length > 0);
+  return [...new Set(ids)];
+}
+
+export type PkceClient = { clientId?: unknown; need_secret?: unknown };
+
+export interface OAuthModelOptions {
+  isPkceRequiredForPublicClients?: () => boolean;
+  pkceRequiredClientIds?: () => readonly string[];
+}
+
 export class OAuthModel implements AuthorizationCodeModel, RefreshTokenModel {
   private readonly log = Log.getInstance();
+
+  constructor(private readonly options: OAuthModelOptions = {}) {}
+
+  private isPkceEnforced(): boolean {
+    return this.options.isPkceRequiredForPublicClients?.() === true;
+  }
+
+  private requiresPkce(client: { clientId?: unknown; need_secret?: unknown } | null | undefined): boolean {
+    return this.isPkceEnforced() && isPkceRequiredFor(client, this.options.pkceRequiredClientIds?.() ?? []);
+  }
 
   async getAccessToken(token: string): Promise<OAuthToken | Falsey> {
     const accessToken: any = await Models.model('accessToken').findOne({
@@ -166,6 +200,9 @@ export class OAuthModel implements AuthorizationCodeModel, RefreshTokenModel {
     ) {
       throw new InvalidRequestError('Invalid PKCE parameters; use S256');
     }
+    if (authCode.codeChallenge === undefined && this.requiresPkce(client as PkceClient)) {
+      throw new InvalidRequestError('PKCE code_challenge is required for this client');
+    }
     const query: AuthCodeAttributes = {
       code: authCode.authorizationCode,
       userId: user.userId ?? user.id ?? user,
@@ -233,6 +270,19 @@ export class OAuthModel implements AuthorizationCodeModel, RefreshTokenModel {
         'error',
       );
       return false;
+    }
+    if (this.isPkceEnforced() && !authCode.codeChallenge) {
+      const row = await Models.model('client')
+        .findOne({ where: { clientId: authCode.clientId }, attributes: ['clientId', 'need_secret'] })
+        .then((r) => r?.dataValues);
+      if (this.requiresPkce(row)) {
+        this.log.save(
+          'authorization-code-without-pkce',
+          { codeHash: crypto.createHash('sha256').update(authorizationCode).digest('hex'), clientId: authCode.clientId },
+          'info',
+        );
+        return false;
+      }
     }
 
     const account = await Models.model('user')
