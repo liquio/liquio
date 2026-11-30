@@ -14,6 +14,7 @@ export const OID_PERSON_IDENTIFIER = '1.3.6.1.4.1.311.60.2.1.3'; // eIDAS Person
 export const OID_SERIAL_NUMBER = '2.5.4.5'; // Serial Number (SN)
 
 // PKCS#7/CMS OIDs
+export const OID_CONTENT_TYPE = '1.2.840.113549.1.9.3'; // PKCS#9 contentType attribute
 export const OID_PKCS7_DATA = '1.2.840.113549.1.7.1'; // PKCS#7 Data
 export const OID_PKCS7_SIGNED_DATA = '1.2.840.113549.1.7.2'; // PKCS#7 SignedData
 export const OID_PKCS7_ENVELOPED_DATA = '1.2.840.113549.1.7.3'; // PKCS#7 EnvelopedData

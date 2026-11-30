@@ -428,6 +428,71 @@ describe('X509Service signature verification', () => {
     jest.useRealTimers();
   });
 
+  describe('verifyHash rejects tampered CMS', () => {
+    it('rejects the fixture with one content byte flipped and the hash recomputed', async () => {
+      await expect(service.verifyHash(crypto.createHash('sha256').update(sample1Json).digest('base64'), sample1P7sB64)).resolves.toBe(true);
+
+      const der = Buffer.from(sample1P7sDer);
+      const off = der.indexOf(sample1Json);
+      expect(off).toBeGreaterThan(0);
+      const k = Math.floor(sample1Json.length / 2);
+      der[off + k] ^= 0x01;
+      const tamperedContent = Buffer.from(sample1Json);
+      tamperedContent[k] ^= 0x01;
+      const tampered = der.toString('base64');
+
+      const parsed = await service.parseSignature(tampered);
+      expect(Buffer.from(parsed.encapContentInfo.eContent!.getValue()).equals(tamperedContent)).toBe(true);
+
+      await expect(service.verifyHash(crypto.createHash('sha256').update(tamperedContent).digest('base64'), tampered)).resolves.toBe(false);
+      await expect(service.verifyHash(crypto.createHash('sha256').update(sample1Json).digest('base64'), tampered)).resolves.toBe(false);
+      await expect(service.getSignatureInfo(tampered)).rejects.toThrow(/Signature verification failed/);
+    });
+
+    it('rejects a CMS with one signature bit flipped', async () => {
+      const cms = await buildCms({ cert: person1Cert, key: person1Key, content: nonce, flipSignatureByte: true });
+      await expect(service.verifyHash(sha256b64(nonce), cms)).resolves.toBe(false);
+      await expect(service.getSignatureInfo(cms)).rejects.toThrow(/Signature verification failed/);
+    });
+
+    it('rejects a garbage signature even with the correct content hash', async () => {
+      const cms = await buildCms({ cert: person1Cert, key: person1Key, content: nonce, garbageSignature: true });
+      await expect(service.verifyHash(sha256b64(nonce), cms)).resolves.toBe(false);
+    });
+
+    it('rejects a signerInfo whose certificate is not embedded', async () => {
+      const cms = await buildCms({ cert: person1Cert, key: person1Key, content: nonce, embedCerts: [person2Cert] });
+      await expect(service.verifyHash(sha256b64(nonce), cms)).resolves.toBe(false);
+    });
+
+    it('does not attribute a valid signature of another trusted certificate to the sid certificate', async () => {
+      const other = await issueCert({ caKey: ca1Key, keyUsageByte: 0x80 });
+      const cms = await buildCms({
+        cert: other.cert,
+        key: other.key,
+        content: nonce,
+        sidCert: person1Cert,
+        embedCerts: [person1Cert, other.cert],
+      });
+      await expect(service.verifyHash(sha256b64(nonce), cms)).resolves.toBe(false);
+      await expect(service.getSignatureInfo(cms)).rejects.toThrow(/Signature verification failed/);
+    });
+
+    it('accepts a genuine CMS without signedAttrs and rejects it once the content is tampered', async () => {
+      const genuine = await buildCms({ cert: person1Cert, key: person1Key, content: nonce, noSignedAttrs: true });
+      await expect(service.verifyHash(sha256b64(nonce), genuine)).resolves.toBe(true);
+
+      const tampered = await buildCms({ cert: person1Cert, key: person1Key, content: nonce, noSignedAttrs: true, tamperContent: 'other-nonce' });
+      await expect(service.verifyHash(sha256b64('other-nonce'), tampered)).resolves.toBe(false);
+    });
+
+    it('rejects a content-type attribute that does not match eContentType', async () => {
+      const cms = await buildCms({ cert: person1Cert, key: person1Key, content: nonce, contentTypeAttr: '1.2.840.113549.1.7.2' });
+      await expect(service.verifyHash(sha256b64(nonce), cms)).resolves.toBe(false);
+      await expect(service.getSignatureInfo(cms)).rejects.toThrow(/content-type attribute does not match eContentType/);
+    });
+  });
+
   it('accepts a genuine signature made with the signer private key over the nonce', async () => {
     const cms = await buildCms({ cert: person1Cert, key: person1Key, content: nonce });
     const info = await service.getSignatureInfo(cms);
@@ -675,6 +740,9 @@ async function buildCms(opts: {
   extraSignerInfos?: number;
   noSignature?: boolean;
   noSignerInfos?: boolean;
+  noSignedAttrs?: boolean;
+  contentTypeAttr?: string;
+  flipSignatureByte?: boolean;
 }): Promise<string> {
   const contentBuf = Buffer.from(opts.content);
   const contentAb = contentBuf.buffer.slice(contentBuf.byteOffset, contentBuf.byteOffset + contentBuf.byteLength);
@@ -682,7 +750,10 @@ async function buildCms(opts: {
   const signedAttrs = new pkijs.SignedAndUnsignedAttributes({
     type: 0,
     attributes: [
-      new pkijs.Attribute({ type: '1.2.840.113549.1.9.3', values: [new asn1js.ObjectIdentifier({ value: '1.2.840.113549.1.7.1' })] }),
+      new pkijs.Attribute({
+        type: '1.2.840.113549.1.9.3',
+        values: [new asn1js.ObjectIdentifier({ value: opts.contentTypeAttr ?? '1.2.840.113549.1.7.1' })],
+      }),
       new pkijs.Attribute({ type: '1.2.840.113549.1.9.5', values: [new asn1js.UTCTime({ valueDate: new Date() })] }),
       new pkijs.Attribute({
         type: '1.2.840.113549.1.9.4',
@@ -703,7 +774,7 @@ async function buildCms(opts: {
           issuer: (opts.sidCert ?? opts.cert).issuer,
           serialNumber: (opts.sidCert ?? opts.cert).serialNumber,
         }),
-        signedAttrs,
+        ...(opts.noSignedAttrs ? {} : { signedAttrs }),
       }),
     ],
     certificates: opts.embedCerts ?? [opts.cert],
@@ -747,6 +818,11 @@ async function buildCms(opts: {
 
   if (opts.garbageSignature) {
     signedData.signerInfos[0].signature = new asn1js.OctetString({ valueHex: crypto.randomBytes(256) });
+  }
+  if (opts.flipSignatureByte) {
+    const sig = Buffer.from(signedData.signerInfos[0].signature.valueBlock.valueHexView);
+    sig[sig.length - 1] ^= 0x01;
+    signedData.signerInfos[0].signature = new asn1js.OctetString({ valueHex: sig.buffer.slice(sig.byteOffset, sig.byteOffset + sig.byteLength) });
   }
   if (opts.tamperContent) {
     const t = Buffer.from(opts.tamperContent);

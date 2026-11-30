@@ -22,6 +22,7 @@ import {
   OID_PKCS7_SIGNED_DATA,
   OID_KEY_USAGE,
   OID_SERIAL_NUMBER,
+  OID_CONTENT_TYPE,
 } from './x509.constants';
 
 /**
@@ -359,10 +360,27 @@ export class X509Service {
       throw new Error('Signature verification failed: ' + (result.message || 'signature is not valid'));
     }
 
+    this.assertContentTypeBinding(signedData, signerInfo);
+
     const signerCert = result.signerCertificate as pkijs.Certificate;
     this.assertKeyUsageAllowsSigning(signerCert);
 
     return { signedData, signerCert, signerInfo };
+  }
+
+  /**
+   * The signed content-type attribute must equal eContentType (RFC 5652 section 11.1).
+   * Skipped when there are no signed attributes: the signature then covers the content directly.
+   */
+  private assertContentTypeBinding(signedData: pkijs.SignedData, signerInfo: pkijs.SignerInfo): void {
+    if (!signerInfo.signedAttrs) return;
+    const attr = signerInfo.signedAttrs.attributes.find((a) => a.type === OID_CONTENT_TYPE);
+    if (!attr || attr.values.length !== 1 || !(attr.values[0] instanceof asn1js.ObjectIdentifier)) {
+      throw new Error('Signature verification failed: content-type attribute is missing or malformed');
+    }
+    if ((attr.values[0] as asn1js.ObjectIdentifier).valueBlock.toString() !== signedData.encapContentInfo.eContentType) {
+      throw new Error('Signature verification failed: content-type attribute does not match eContentType');
+    }
   }
 
   /**
