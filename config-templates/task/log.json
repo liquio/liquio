@@ -28,9 +28,11 @@
     "oldPassword",
     "oldPasswords",
     "client_secret",
+    "code_verifier",
     "_token=",
     "client_id=",
     "client_secret=",
+    "code_verifier=",
     "ipn",
     "edrpou"
   ]

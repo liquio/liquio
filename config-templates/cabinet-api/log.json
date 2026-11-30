@@ -10,6 +10,7 @@
     "oauth-token",
     "secret",
     "password",
+    "code_verifier",
     "oldPassword",
     "oldPasswords"
   ]
