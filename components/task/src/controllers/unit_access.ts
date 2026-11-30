@@ -43,7 +43,7 @@ export class UnitAccessController extends Controller {
     try {
       unitAccessList = await this.unitAccessModel.getAll(filter);
     } catch (error) {
-      this.responseError(res, error);
+      return this.responseError(res, error);
     }
 
     this.responseData(res, unitAccessList);
@@ -66,7 +66,7 @@ export class UnitAccessController extends Controller {
         return this.responseError(res, 'Unit access not found.', 404);
       }
     } catch (error) {
-      this.responseError(res, error);
+      return this.responseError(res, error);
     }
 
     this.responseData(res, unitAccess);
@@ -89,7 +89,10 @@ export class UnitAccessController extends Controller {
         return this.responseError(res, 'Can not create unit access.', 500);
       }
     } catch (error) {
-      this.responseError(res, error);
+      if (error?.name === 'SequelizeUniqueConstraintError') {
+        return this.responseError(res, 'Unit access already exists.', 409);
+      }
+      return this.responseError(res, error);
     }
 
     this.responseData(res, unitAccess);
@@ -113,7 +116,10 @@ export class UnitAccessController extends Controller {
         return this.responseError(res, 'Can not update unit access.', 500);
       }
     } catch (error) {
-      this.responseError(res, error);
+      if (error?.name === 'SequelizeUniqueConstraintError') {
+        return this.responseError(res, 'Unit access already exists.', 409);
+      }
+      return this.responseError(res, error);
     }
 
     this.responseData(res, unitAccess);
@@ -136,7 +142,7 @@ export class UnitAccessController extends Controller {
         return this.responseError(res, 'Can not delete unit access.', 500);
       }
     } catch (error) {
-      this.responseError(res, error);
+      return this.responseError(res, error);
     }
 
     this.responseData(res, isDeleted);

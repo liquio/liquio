@@ -166,9 +166,20 @@ export interface IdApiConfig {
     secret_key?: string[];
     // Enforce the explicit consent step for clients with `need_scope_approve` (needs a consent page in id-front). Default false.
     enforceScopeConsent?: boolean;
+    // Require PKCE (S256) for public clients (`need_secret` not true) and for the clients in `requirePkceForClients`:
+    // /authorise without a code_challenge is rejected, and codes without a challenge are neither issued nor exchanged. Default false.
+    requirePkceForPublicClients?: boolean;
+    // Additional confidential clients that must use PKCE too while `requirePkceForPublicClients` is on (their codes go through
+    // a browser). The default client (defaults.client_id) is always included and can't be exempted.
+    requirePkceForClients?: string[];
     defaults?: {
       client_id?: string;
+      // Dedicated secret of the default (portal) client: the only value its row secret is set from. Must not be an
+      // oauth.secret_key entry (those are all-scope Basic service credentials). Without it the portal stays public.
       client_secret?: string;
+      // Confidential default client: id-api verifies its client_secret at /oauth/token. New rows: default true.
+      // When set explicitly, an existing default-client row is updated to match on startup (true or false).
+      need_secret?: boolean;
       redirect_uri?: string[];
       state?: string;
       scope_fields?: string[];

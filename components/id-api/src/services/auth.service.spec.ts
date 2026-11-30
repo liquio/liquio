@@ -17,7 +17,7 @@ jest.mock('./base_service', () => ({
     }
   },
 }));
-jest.mock('../lib/oauth_model', () => ({ OAuthModel: class MockOAuthModel {} }));
+jest.mock('../lib/oauth_model', () => ({ ...jest.requireActual('../lib/oauth_model'), OAuthModel: class MockOAuthModel {} }));
 jest.mock('../middleware/session', () => ({ saveSession: jest.fn() }));
 jest.mock('../models', () => ({ Models: { model: jest.fn() } }));
 jest.mock('@node-oauth/oauth2-server', () => {

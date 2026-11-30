@@ -36,6 +36,29 @@ describe('RedirectController', () => {
     });
   });
 
+  describe('auth PKCE', () => {
+    const challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+
+    it('passes code_challenge and code_challenge_method through', async () => {
+      build({ front: 'http://id.local', clientId: 'task' });
+      await controller.auth({ query: { state: 'abc', code_challenge: challenge, code_challenge_method: 'S256' } }, {});
+      const location = new URL(redirect.mock.calls[0][1]);
+      expect(location.searchParams.get('code_challenge')).toBe(challenge);
+      expect(location.searchParams.get('code_challenge_method')).toBe('S256');
+      expect(location.searchParams.get('state')).toBe('abc');
+      expect(location.searchParams.get('client_id')).toBe('task');
+      expect(location.searchParams.get('redirect_uri')).toBe(authRedirectUrl);
+    });
+
+    it('drops array values', async () => {
+      build({ front: 'http://id.local', clientId: 'task' });
+      await controller.auth({ query: { code_challenge: ['a', 'b'], code_challenge_method: ['S256', 'plain'] } }, {});
+      const location = new URL(redirect.mock.calls[0][1]);
+      expect(location.searchParams.has('code_challenge')).toBe(false);
+      expect(location.searchParams.has('code_challenge_method')).toBe(false);
+    });
+  });
+
   it('preserves callback query parameters and state as individual values', async () => {
     build({ front: 'https://id.example', clientId: 'task&client' });
     getConfig().auth.authRedirectUrl = 'https://cabinet.example/?a=1&b=2';

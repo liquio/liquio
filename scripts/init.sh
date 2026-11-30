@@ -244,7 +244,7 @@ export $(grep -v '^#' .env | xargs)
   file="config/id/config.json"
   echo "$file"
   jq --arg secret "$(generate_secret)" \
-    '.production.session.secret_key = $secret' \
+    '.production.session.secret_key = [$secret]' \
     $file > $file.tmp && mv $file.tmp $file
 }
 
@@ -254,6 +254,29 @@ file="config/id/config.json"
 jq --arg secret "$OAUTH_SECRET" \
   '.production.oauth.secret_key = [$secret]' \
   $file > $file.tmp && mv $file.tmp $file
+
+{
+  # liquio-portal OAuth client secret: id-api verifies it at /oauth/token. Deliberately separate from
+  # oauth.secret_key (OAUTH_SECRET), which id-api accepts as an all-scope Basic credential.
+  echo "==> Generate the liquio-portal client secret for ID service, task, cabinet-api and admin-api"
+  PORTAL_CLIENT_SECRET=$(generate_secret)
+
+  file="config/id/config.json"
+  echo "$file"
+  jq --arg secret "$PORTAL_CLIENT_SECRET" '.production.oauth.defaults.client_secret = $secret' $file > $file.tmp && mv $file.tmp $file
+
+  file="config/admin-api/auth.json"
+  echo "$file"
+  jq --arg secret "$PORTAL_CLIENT_SECRET" '.clientSecret = $secret' $file > $file.tmp && mv $file.tmp $file
+
+  file="config/task/auth.json"
+  echo "$file"
+  jq --arg secret "$PORTAL_CLIENT_SECRET" '.LiquioId.clientSecret = $secret' $file > $file.tmp && mv $file.tmp $file
+
+  file="config/cabinet-api/auth.json"
+  echo "$file"
+  jq --arg secret "$PORTAL_CLIENT_SECRET" '.LiquioId.clientSecret = $secret' $file > $file.tmp && mv $file.tmp $file
+}
 
 {
   echo "==> Insert OAuth secret into config files"

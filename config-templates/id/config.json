@@ -17,7 +17,7 @@
       "setPhoneOnlyAsNotValid": true
     },
     "session": {
-      "secret_key": "<REDACTED>"
+      "secret_key": ["<REDACTED>"]
     },
     "domain": ".internal",
     "cookies": {
@@ -62,6 +62,7 @@
     "roles": ["individual", "admin", "admin-liquio-portal"],
     "oauth": {
       "enforceScopeConsent": false,
+      "requirePkceForPublicClients": false,
       "accessTokenLifetimeInSeconds": 28800,
       "refreshTokenLifetimeInSeconds": 57600,
       "secret_key": [
@@ -69,6 +70,7 @@
       ],
       "defaults": {
         "client_id": "liquio-portal",
+        "need_secret": true,
         "redirect_uri": [
           "http://localhost:8081/",
           "http://localhost:8082/"
@@ -198,6 +200,7 @@
         "oauth-token",
         "secret",
         "password",
+        "code_verifier",
         "oldPassword",
         "oldPasswords"
       ]

@@ -27,7 +27,7 @@ export class RedirectController extends Controller {
    */
   async auth(req, res) {
     // Read state.
-    const { state } = req.query;
+    const { state, code_challenge: codeChallenge, code_challenge_method: codeChallengeMethod } = req.query;
 
     // Define params.
     const idAuthUrl = `${this.config.auth.front || this.config.auth.server}:${this.config.auth.frontPort || this.config.auth.port}/authorise`;
@@ -35,6 +35,8 @@ export class RedirectController extends Controller {
       redirect_uri: getConfig().auth.authRedirectUrl,
       client_id: this.config.auth.clientId,
       ...(state ? { state: String(state) } : {}),
+      ...(typeof codeChallenge === 'string' && codeChallenge ? { code_challenge: codeChallenge } : {}),
+      ...(typeof codeChallengeMethod === 'string' && codeChallengeMethod ? { code_challenge_method: codeChallengeMethod } : {}),
     }).toString()}`;
     const idAuthFullUrl = `${idAuthUrl}${idAuthQueryParams}`;
     const redirectUrl = idAuthFullUrl;

@@ -44,7 +44,7 @@ describe('buildIdApiConfigSchema', () => {
     it.each(['production'])('accepts the template env section for %s', (env) => {
       const section = raw.config[env];
       expect(section).toBeDefined();
-      const secrets = { session: { secret_key: ['s'] }, oauth: { secret_key: ['s'] } };
+      const secrets = { oauth: { secret_key: ['s'] } };
       expect(() => parse({ ...section, ...secrets, versions: raw.versions?.versions }, env)).not.toThrow();
     });
   });

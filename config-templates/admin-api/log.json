@@ -8,6 +8,7 @@
     "access_token",
     "refresh_token",
     "id_token",
-    "password"
+    "password",
+    "code_verifier"
   ]
 }

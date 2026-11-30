@@ -71,6 +71,7 @@ metadata:
     "password"
     "oldPassword"
     "oldPasswords"
+    "code_verifier"
   )
 -}}
 {{- $discoveryBase := dict

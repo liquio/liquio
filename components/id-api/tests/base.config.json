@@ -40,6 +40,7 @@
     ],
     "defaults": {
       "client_id": "liquio-portal",
+      "client_secret": "portal-client-secret-for-tests",
       "redirect_uri": [
         "http://test-client-site"
       ],

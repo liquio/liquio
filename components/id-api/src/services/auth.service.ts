@@ -9,7 +9,7 @@ import { IdApiConfig, DEFAULT_CODE_RETRIES, DEFAULT_CODE_LENGTH } from '../confi
 import { calculateUserCode } from '../lib/calculate_user_code';
 import { generatePinCode } from '../lib/helpers';
 import { HttpError, oauthErrorBody } from '../lib/http_error';
-import { OAuthModel } from '../lib/oauth_model';
+import { OAuthModel, PkceClient, isPkceRequiredFor, resolvePkceRequiredClientIds } from '../lib/oauth_model';
 import { publicService } from '../lib/public_services';
 import { saveSession } from '../middleware/session';
 import {
@@ -79,7 +79,10 @@ export class AuthService extends BaseService {
 
     this.accessTokenLifetime = this.config.oauth?.accessTokenLifetimeInSeconds ?? DEFAULT_ACCESS_TOKEN_LIFETIME;
     this.cfg = this.config.oauth;
-    this.oAuth2Model = new OAuthModel();
+    this.oAuth2Model = new OAuthModel({
+      isPkceRequiredForPublicClients: () => this.cfg?.requirePkceForPublicClients === true,
+      pkceRequiredClientIds: () => this.pkceRequiredClientIds,
+    });
     this.oAuth2Server = new OAuth2Server({
       model: this.oAuth2Model,
       authorizationCodeLifetime: 240,
@@ -88,6 +91,18 @@ export class AuthService extends BaseService {
       allowBearerTokensInQueryString: true,
       allowEmptyState: true,
     });
+  }
+
+  get pkceRequiredForPublicClients(): boolean {
+    return this.cfg?.requirePkceForPublicClients === true;
+  }
+
+  get pkceRequiredClientIds(): string[] {
+    return resolvePkceRequiredClientIds(this.cfg);
+  }
+
+  requiresPkce(client: { clientId?: unknown; need_secret?: unknown } | null | undefined): boolean {
+    return this.pkceRequiredForPublicClients && isPkceRequiredFor(client, this.pkceRequiredClientIds);
   }
 
   get server(): OAuth2Server {
@@ -196,6 +211,15 @@ export class AuthService extends BaseService {
             return;
           }
 
+          if (code_challenge === undefined && isPkceRequiredFor(client as PkceClient, this.pkceRequiredClientIds)) {
+            if (this.pkceRequiredForPublicClients) {
+              this.log.save('prepareClientPkceRequired', { clientId: client_id }, 'warning');
+              res.status(400).send({ error: 'invalid_request', message: 'PKCE code_challenge is required for this client' });
+              return;
+            }
+            this.log.save('authorization-without-pkce', { clientId: client_id }, 'warning');
+          }
+
           const session = req.session;
           session.client_id = client_id;
           session.redirect_uri = redirect_uri;
@@ -252,6 +276,16 @@ export class AuthService extends BaseService {
         if (!client || !redirectUri || !registeredRedirectUris.includes(redirectUri)) {
           this.log.save('ensureClientContextRejected', { clientId: defaults.client_id }, 'error');
           res.status(400).send({ message: 'Authorization request is not prepared' });
+          return;
+        }
+
+        if (this.requiresPkce(client as PkceClient)) {
+          if (req.method === 'GET') {
+            this.log.save('ensureClientContextPkceRedirect', { clientId: client.clientId }, 'info');
+            res.redirect(redirectUri);
+          } else {
+            res.status(400).send({ message: 'Authorization request is not prepared' });
+          }
           return;
         }
 

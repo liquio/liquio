@@ -36,7 +36,13 @@ export class AuthController extends BaseController {
     this.router.post('/sign_in/requirements_phone_set/confirm', this.signInRequirementsPhoneSetConfirm.bind(this));
     this.router.get(
       '/relogin',
-      [query('client_id').exists().isString(), query('redirect_uri').exists().isString(), this.handleValidation.bind(this)],
+      [
+        query('client_id').exists().isString(),
+        query('redirect_uri').exists().isString(),
+        query('code_challenge').optional().isString(),
+        query('code_challenge_method').optional().isString(),
+        this.handleValidation.bind(this),
+      ],
       this.service('auth').readyClient(),
       this.relogin.bind(this),
     );
@@ -307,15 +313,23 @@ export class AuthController extends BaseController {
   }
 
   async relogin(req: Request, res: Response): Promise<void> {
-    const { client_id: clientId, redirect_uri: redirectUri } = matchedData(req, { locations: ['query'] });
+    const {
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      code_challenge: codeChallenge,
+      code_challenge_method: codeChallengeMethod,
+    } = matchedData(req, { locations: ['query'] });
 
     res.clearCookie('jwt', profileCookieOptions(req, this.config));
 
-    await promisify(req.logout)();
-    await promisify(req.sessionStore.destroy)(req.sessionID);
-    await promisify(req.session.save)();
+    await promisify(req.logout.bind(req))();
+    await promisify(req.sessionStore.destroy.bind(req.sessionStore))(req.sessionID);
+    await promisify(req.session.save.bind(req.session))();
 
-    res.redirect(`/sign_in/requirements_phone?client_id=${clientId}&redirect_uri=${redirectUri}`);
+    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri });
+    if (codeChallenge !== undefined) params.set('code_challenge', codeChallenge);
+    if (codeChallengeMethod !== undefined) params.set('code_challenge_method', codeChallengeMethod);
+    res.redirect(`/sign_in/requirements_phone?${params}`);
   }
 
   async authUser(req: Request, res: Response): Promise<void> {

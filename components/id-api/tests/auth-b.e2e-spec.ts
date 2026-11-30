@@ -89,8 +89,8 @@ describe('Auth controller coverage (group B)', () => {
       await app.request().get('/relogin').expect(400);
       const agent = await loggedIn();
       const res = await agent.get('/relogin').query({ client_id: 'liquio-portal', redirect_uri: REDIRECT }).redirects(0);
-      // current behaviour, see BUGS.md
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(302);
+      expect(res.headers.location).toContain('/sign_in/requirements_phone?client_id=liquio-portal');
     });
 
     it('authorise redirects anonymous users to sign_in', async () => {

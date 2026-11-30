@@ -69,6 +69,61 @@ cabinet-api to match the frontend callback exactly, including the path and
 trailing slash. Deploy updated token clients before id-api so they send
 `redirect_uri`. Test/debug codes use `oauth.defaults.redirect_uri[0]`.
 
+### Requiring PKCE
+
+A client is public unless its `need_secret` is `true`. By default PKCE stays optional.
+With `oauth.requirePkceForPublicClients: true` (default `false`):
+
+- an authorization request without an `S256` `code_challenge` from a client that requires PKCE is rejected with 400 `invalid_request`;
+- a code without a challenge is never issued or exchanged for such a client;
+- a wrong or missing `code_verifier` gets 401.
+
+`oauth.requirePkceForClients` lists **additional** confidential clients whose codes go through a browser.
+The default portal client (`oauth.defaults.client_id`) is always PKCE-bound even though it is confidential,
+because its codes go through the browser. Setting the list never removes it, and `[]` does not exempt it:
+the only way to stop requiring PKCE for it is to switch `requirePkceForPublicClients` off.
+Other unlisted confidential clients are unchanged and PKCE stays optional for them.
+
+With the setting on, a direct id-front login (`/authorise/continue` with no prior `/authorise`) does not
+issue a code: GET requests are redirected to `oauth.defaults.redirect_uri[0]` without `code` or `state`, and the
+client application starts a PKCE authorization. `/relogin` passes `code_challenge` and `code_challenge_method`
+through to the sign-in page. The test/debug code routes are unchanged. Browser PKCE needs HTTPS (Web Crypto is
+available only in secure contexts).
+
+## Bundled portal client (`liquio-portal`)
+
+The default client (`oauth.defaults.client_id`) is confidential: id-api verifies `client_secret` at `/oauth/token` for
+code exchange and refresh. Its secret is the **dedicated** `oauth.defaults.client_secret`, which task
+(`auth.LiquioId.clientSecret`), cabinet-api (same) and admin-api (`auth.clientSecret`) must send.
+
+`oauth.defaults.client_secret` must never be an `oauth.secret_key` entry: those are all-scope Basic service credentials
+(while `basic_auth.allowLegacySharedSecret` isn't `false`) and must not be handed to the callers. Generate it
+separately (`openssl rand -hex 32`). Without a valid value the portal stays public and id-api logs an error.
+
+`oauth.defaults.need_secret`:
+
+- new rows default to `true` (confidential only when `client_secret` is valid);
+- when the key is set, the row is updated on startup, but it is made confidential only when its stored secret equals `client_secret`;
+- when it is absent, an existing row's `need_secret` isn't changed;
+- `false` makes the portal a public client.
+
+While the row is public, id-api copies `client_secret` into it on startup (it isn't verified while public). A
+confidential row's secret is never changed from config; to rotate it, set `need_secret: false`, update the callers and
+`client_secret`, then set it back to `true`.
+
+Log events:
+
+| Event | Meaning and action |
+| --- | --- |
+| `default-client-secret-updated` | The public row's secret was synced from `client_secret`. No action. |
+| `default-client-need-secret-updated` | The row's `needSecret` was switched to true or false. |
+| `default-client-not-made-confidential` | Reason `secret-not-configured`: set `client_secret`. `secret-is-service-key`: use a separate value. `secret-mismatch`: the stored secret differs; set `need_secret: false`, restart, then set it back to `true`. |
+| `default-client-secret-mismatch` | A confidential row's secret differs from `client_secret`. Not changed automatically; rotate as described above. |
+| `client-secret-not-verified` | A public client with a stored secret called `/oauth/token` with a wrong (`mismatch`) or absent (`missing`) secret. |
+
+The portal also requires PKCE when `requirePkceForPublicClients` is on, because a client secret doesn't protect against
+an injected code. Apps that use `liquio-portal` must send its secret; give third-party apps their own client.
+
 ## E2E infrastructure
 
 `npm run test:e2e` (`jest.e2e.config.js`) runs `tests/**/*.e2e-spec.ts` against the real app and enforces coverage of at least 80% statements and lines. Docker is required: Postgres, Redis, Dex and OpenLDAP are started through testcontainers. Postgres can instead be an external database when the `DB_*` variables are set. Upstream services (sign-tool, notify and others) are mocked with `nock`. Use `--runInBand --forceExit` for a stable run.

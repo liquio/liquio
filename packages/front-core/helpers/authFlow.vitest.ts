@@ -65,4 +65,27 @@ describe('login contract integration', () => {
       dispatch,
     );
   });
+
+  it('posts the stored PKCE verifier once and removes it', async () => {
+    window.sessionStorage.setItem('pkceCodeVerifier', 'verifier-1');
+    mocks.post.mockResolvedValue({ token: 'test-token' });
+    mocks.get.mockResolvedValue({ userId: 'user-1' });
+    await requestAuth('code', 'state')(vi.fn());
+    expect(mocks.post).toHaveBeenCalledWith(
+      'auth/login',
+      { code: 'code', state: 'state', code_verifier: 'verifier-1' },
+      'REQUEST_AUTH',
+      expect.anything(),
+    );
+    expect(window.sessionStorage.getItem('pkceCodeVerifier')).toBeNull();
+  });
+
+  it('omits code_verifier when none is stored', async () => {
+    window.sessionStorage.clear();
+    mocks.post.mockResolvedValue({ token: 'test-token' });
+    mocks.get.mockResolvedValue({ userId: 'user-1' });
+    await requestAuth('code', 'state')(vi.fn());
+    const body = mocks.post.mock.calls[0][1];
+    expect(body).not.toHaveProperty('code_verifier');
+  });
 });
