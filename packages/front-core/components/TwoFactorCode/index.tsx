@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslate } from 'react-translate';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 import { makeStyles } from '@mui/styles';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
@@ -176,7 +176,7 @@ const TwoFactorCode = () => {
           <Typography className={classes.text}>{t('QRDescription')}</Typography>
 
           <div className={classes.qr}>
-            <QRCode value={totpUri} size={200} />
+            <QRCodeSVG value={totpUri} size={200} />
           </div>
 
           <Typography className={classes.text}>

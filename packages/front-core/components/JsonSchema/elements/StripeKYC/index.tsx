@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import * as clipboard from 'clipboard-polyfill';
 import cleenDeep from 'clean-deep';
 import classNames from 'classnames';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 import MobileDetect from 'mobile-detect';
 import { Typography, Button, Tab, Tabs } from '@mui/material';
 import EastIcon from '@mui/icons-material/East';
@@ -422,7 +422,7 @@ const StripeKYC = ({ required, error, width, noMargin, onChange, value, actions,
 
             {activeTab === 1 ? (
               <div className={classes.qrWrapper}>
-                <QRCode value={redirectUrl || ''} className={classes.qrCode} renderAs={'svg'} />
+                <QRCodeSVG value={redirectUrl || ''} className={classes.qrCode} />
                 <div className={classes.flexItem}>
                   <Typography>{t('QrTitle')}</Typography>
                   <Typography sx={{ mt: 2 }}>{t('QRDescription')}</Typography>

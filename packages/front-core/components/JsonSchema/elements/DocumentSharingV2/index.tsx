@@ -1,5 +1,5 @@
 import React from 'react';
-import QRCode from 'qrcode.react';
+import { QRCodeSVG } from 'qrcode.react';
 import objectPath from 'object-path';
 import classNames from 'classnames';
 import moment from 'moment';
@@ -550,10 +550,9 @@ const DocumentSharing = (props: DocumentSharingProps) => {
             </>
           ) : (
             <>
-              <QRCode
+              <QRCodeSVG
                 value={deepLink || ''}
                 className={classes.qrCode}
-                renderAs={'svg'}
                 onClick={handleRedirect}
               />
             </>

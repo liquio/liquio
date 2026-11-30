@@ -117,6 +117,8 @@ describe.each(variants)('%s', (_name, Component) => {
     await act(async () => {});
     expect(screen.getByText('ScanQR')).toBeTruthy();
 
+    // The countdown re-arms a 1s setTimeout after each render, so the clock
+    // must advance one tick per act().
     for (let i = 0; i < 181; i += 1) {
       await act(async () => {
         vi.advanceTimersByTime(1000);
@@ -126,5 +128,5 @@ describe.each(variants)('%s', (_name, Component) => {
     expect(screen.getByText('TimerFinished')).toBeTruthy();
     expect(screen.queryByText('ScanQR')).toBeNull();
     expect(findQr(container)).toBeNull();
-  });
+  }, 20_000);
 });
