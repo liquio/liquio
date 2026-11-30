@@ -23,7 +23,7 @@
     "ci:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.e2e.config.js --ci --maxWorkers=2 --coverageDirectory=coverage/e2e"
   },
   "dependencies": {
-    "@liquio/back-core": "^1.4.0",
+    "@liquio/back-core": "^1.4.1",
     "axios": "^1.20.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

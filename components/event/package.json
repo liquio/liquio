@@ -29,7 +29,7 @@
     "event"
   ],
   "dependencies": {
-    "@liquio/back-core": "^1.4.0",
+    "@liquio/back-core": "^1.4.1",
     "@liquio/plugin-installer": "^1.0.2",
     "@liquio/plugin-sdk": "^1.0.0",
     "amqplib": "^2.4.0",
