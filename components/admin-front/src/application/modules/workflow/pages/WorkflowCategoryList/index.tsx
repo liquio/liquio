@@ -2,7 +2,6 @@ import React from 'react';
 import { translate } from 'react-translate';
 import { connect } from 'react-redux';
 import { bindActionCreators, Dispatch } from 'redux';
-import SortableTree from 'react-sortable-tree';
 import ModulePage, { type ModulePageProps } from 'components/ModulePage';
 import LeftSidebarLayout from 'layouts/LeftSidebar';
 import {
@@ -11,8 +10,8 @@ import {
   createWorkflowCategory,
   deleteWorkflowCategory,
 } from 'application/actions/workflow';
-import 'react-sortable-tree/style.css';
-import arrayToTree from 'array-to-tree';
+import { SimpleTreeView } from '@mui/x-tree-view/SimpleTreeView';
+import { TreeItem } from '@mui/x-tree-view/TreeItem';
 import {
   Toolbar,
   Button,
@@ -26,6 +25,9 @@ import {
   DialogContent,
   DialogContentText,
   DialogActions,
+  TextField,
+  Chip,
+  Box,
 } from '@mui/material';
 import withStyles from '@mui/styles/withStyles';
 import StringElement from 'components/JsonSchema/elements/StringElement';
@@ -33,30 +35,26 @@ import ProgressLine from 'components/Preloader/ProgressLine';
 import CloseIcon from '@mui/icons-material/Close';
 import EditIcon from '@mui/icons-material/Edit';
 import MenuIcon from '@mui/icons-material/Menu';
+import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import checkAccess from 'helpers/checkAccess';
-
-interface Category {
-  id: string;
-  name: string;
-  parentId?: string | number | null;
-  children?: Category[];
-  [key: string]: unknown;
-}
-
-const categoryTree = (list: Category[], firstLevelId: string | number | null = null) =>
-  arrayToTree(
-    list.map((item) => ({
-      ...item,
-      title: item.name,
-      expanded: true,
-      parentId: item.parentId === firstLevelId ? 0 : item.parentId,
-    })),
-    {
-      customID: 'id',
-      parentProperty: 'parentId',
-      childrenProperty: 'children',
-    },
-  );
+import {
+  type Category,
+  buildCategoryTree,
+  collectDescendantIds,
+  getEffectiveParentId,
+  getExpandableIds,
+  getParentOptions,
+  resolveDrop,
+  toUpdatePayload,
+  type CategoryNode,
+} from './helpers';
+import {
+  CategoryDndContext,
+  CategoryDragHandle,
+  CategoryDropTarget,
+  TopLevelDropZone,
+} from './CategoryDnd';
 
 const styles = {
   toolbar: {
@@ -67,6 +65,7 @@ const styles = {
   },
   container: {
     height: 'calc(100% - 48px)',
+    overflow: 'auto',
   },
   createButton: {
     marginLeft: 20,
@@ -81,7 +80,7 @@ interface WorkflowCategoryListPageProps extends ModulePageProps {
   loading?: boolean;
   location: unknown;
   actions: {
-    requestWorkflowCategories: () => Promise<Category[] | Error>;
+    requestWorkflowCategories: (options?: Record<string, unknown>) => Promise<Category[] | Error>;
     createWorkflowCategory: (data: { name: string }) => Promise<Category>;
     updateWorkflowCategory: (id: string, data: Record<string, unknown>) => Promise<unknown>;
     deleteWorkflowCategory: (id: string) => Promise<unknown>;
@@ -89,7 +88,6 @@ interface WorkflowCategoryListPageProps extends ModulePageProps {
 }
 
 interface WorkflowCategoryListPageState {
-  treeData: unknown[];
   newCategoryName: string;
   error: Error | null;
   showErrorDialog: boolean;
@@ -99,6 +97,10 @@ interface WorkflowCategoryListPageState {
   activeItem: Category | Record<string, unknown>;
   loading: boolean;
   errorEmpty: { message: string } | null;
+  moveOpen: boolean;
+  moveParentId: string;
+  expandedItems: string[];
+  draggingId: string | null;
 }
 
 class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps> {
@@ -107,7 +109,6 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
   constructor(props: WorkflowCategoryListPageProps) {
     super(props);
     this.state = {
-      treeData: [],
       newCategoryName: '',
       error: null,
       showErrorDialog: false,
@@ -117,27 +118,33 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
       activeItem: {},
       loading: false,
       errorEmpty: null,
+      moveOpen: false,
+      moveParentId: '0',
+      expandedItems: [],
+      draggingId: null,
     };
   }
 
   async componentDidMount() {
+    super.componentDidMount?.();
+
     const { actions } = this.props;
 
-    const categories =
-      this.props.categories || (await actions.requestWorkflowCategories());
+    const categories = await actions.requestWorkflowCategories({ count: 1000 });
 
     if (categories instanceof Error) {
       this.setState({ error: categories });
       return;
     }
 
-    const treeData = categoryTree(categories || []);
-    this.setState({ treeData });
+    this.setState({
+      expandedItems: getExpandableIds(buildCategoryTree(categories || [])),
+    });
   }
 
   handleCreateCategory = async () => {
     const { actions, t } = this.props;
-    const { newCategoryName, treeData } = this.state;
+    const { newCategoryName } = this.state;
 
     this.setState({ errorEmpty: null });
 
@@ -146,58 +153,124 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
       return;
     }
 
-    this.setState({ newCategoryName: '' });
-
-    const newCategory = await actions.createWorkflowCategory({
+    const result = await actions.createWorkflowCategory({
       name: newCategoryName,
     });
 
-    this.setState({
-      treeData: categoryTree([newCategory]).concat(treeData as never),
-    });
-  };
-
-  updateChild = (item: Category, parentId: string | number = 0): Category => {
-    const { actions } = this.props;
-    if (item.parentId !== parentId) {
-      actions.updateWorkflowCategory(item.id, { ...item, parentId });
+    if (!(result instanceof Error)) {
+      this.setState({ newCategoryName: '' });
     }
-
-    return {
-      ...item,
-      parentId,
-      children: item.children
-        ? item.children.map((child) => this.updateChild(child, item.id))
-        : undefined,
-    };
-  };
-
-  handleChange = (treeData: Category[]) => {
-    this.setState({
-      treeData: treeData.map((child) => this.updateChild(child)),
-    });
   };
 
   handleDelete = async () => {
-    const { categories, actions } = this.props;
+    const { actions } = this.props;
     const {
       activeItem: { id },
     } = this.state as { activeItem: Category };
 
     this.handleMenuClose();
 
-    const result = await actions.deleteWorkflowCategory(id);
+    const result = await actions.deleteWorkflowCategory(id as never);
 
     if (result instanceof Error) {
       this.setState({ error: result, showErrorDialog: true });
+    }
+  };
+
+  moveCategory = async (categoryId: string, parentId: number): Promise<boolean> => {
+    const { actions } = this.props;
+    const categories = this.props.categories || [];
+    const record = categories.find((item) => String(item.id) === String(categoryId));
+
+    if (!record) return false;
+
+    this.setState({ loading: true });
+
+    const result = await actions.updateWorkflowCategory(
+      record.id as never,
+      toUpdatePayload(categories, record, { parentId }),
+    );
+
+    if (result instanceof Error) {
+      this.setState({ loading: false });
+      return false;
+    }
+
+    await actions.requestWorkflowCategories({ count: 1000 });
+
+    this.setState(({ expandedItems }: WorkflowCategoryListPageState) => ({
+      expandedItems:
+        parentId !== 0 && !expandedItems.includes(String(parentId))
+          ? [...expandedItems, String(parentId)]
+          : expandedItems,
+      loading: false,
+    }));
+
+    return true;
+  };
+
+  handleDragStart = (categoryId: string) => {
+    this.setState({ draggingId: categoryId });
+    this.handleMenuClose();
+  };
+
+  handleDragEnd = async (categoryId: string | null, overId: string | null) => {
+    this.setState({ draggingId: null });
+
+    if (this.state.loading) return;
+
+    const parentId = resolveDrop(this.props.categories || [], categoryId, overId);
+
+    if (parentId === null || categoryId === null) return;
+
+    await this.moveCategory(categoryId, parentId);
+  };
+
+  handleDragCancel = () => this.setState({ draggingId: null });
+
+  renderDragOverlay = (categoryId: string) => {
+    const category = (this.props.categories || []).find(
+      (item) => String(item.id) === categoryId,
+    );
+
+    return <Chip icon={<DragIndicatorIcon />} label={category?.name} />;
+  };
+
+  toggleMove = (open: boolean) => {
+    this.handleMenuClose();
+
+    if (open) {
+      const { activeItem } = this.state as { activeItem: Category };
+      this.setState({
+        moveOpen: true,
+        moveParentId: String(
+          getEffectiveParentId(this.props.categories || [], activeItem),
+        ),
+        errorEmpty: null,
+      });
       return;
     }
 
-    this.setState({
-      treeData: categoryTree(
-        (categories || []).filter((category) => category.id !== id),
-      ),
-    });
+    this.setState({ moveOpen: false, errorEmpty: null });
+  };
+
+  handleSaveMove = async () => {
+    const categories = this.props.categories || [];
+    const { activeItem, moveParentId } = this.state as {
+      activeItem: Category;
+      moveParentId: string;
+    };
+
+    if (Number(moveParentId) === getEffectiveParentId(categories, activeItem)) {
+      this.setState({ moveOpen: false });
+      return;
+    }
+
+    const ok = await this.moveCategory(String(activeItem.id), Number(moveParentId));
+
+    if (ok) {
+      this.setState({ moveOpen: false });
+    }
   };
 
   toggleChangeName = (open: boolean) => {
@@ -224,16 +297,23 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
 
     this.setState({ loading: true, errorEmpty: null });
 
-    await actions.updateWorkflowCategory(id, {
-      activeItem,
-      name: userInput,
-    });
+    const categories = this.props.categories || [];
+    const record =
+      categories.find((item) => String(item.id) === String(id)) || activeItem;
 
-    const categories = await actions.requestWorkflowCategories();
-    const treeData = categoryTree((categories as Category[]) || []);
+    const result = await actions.updateWorkflowCategory(
+      id as never,
+      toUpdatePayload(categories, record, { name: userInput }),
+    );
+
+    if (result instanceof Error) {
+      this.setState({ loading: false });
+      return;
+    }
+
+    await actions.requestWorkflowCategories({ count: 1000 });
 
     this.setState({
-      treeData,
       open: false,
       loading: false,
     });
@@ -252,9 +332,9 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
 
   renderContent = () => {
     const { t, classes, userInfo, userUnits } = this.props;
+    const categories = this.props.categories || [];
 
     const {
-      treeData,
       newCategoryName,
       error,
       showErrorDialog,
@@ -263,12 +343,90 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
       userInput,
       loading,
       errorEmpty,
+      moveOpen,
+      moveParentId,
+      expandedItems,
+      draggingId,
+      activeItem,
     } = this.state;
 
     const isEditable = checkAccess(
       { userHasUnit: [1000002] },
       userInfo,
       userUnits as never,
+    );
+
+    const nodes = buildCategoryTree(categories);
+    const blockedIds =
+      draggingId !== null
+        ? collectDescendantIds(categories, draggingId).add(String(draggingId))
+        : new Set<string>();
+
+    const renderNode = (node: CategoryNode): React.ReactNode => {
+      const nameLabel = (
+        <Box
+          component="span"
+          sx={{ opacity: draggingId === String(node.id) ? 0.5 : 1 }}
+        >
+          {node.name}
+        </Box>
+      );
+
+      const label = isEditable ? (
+        <CategoryDropTarget
+          categoryId={node.id}
+          disabled={blockedIds.has(String(node.id))}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <CategoryDragHandle
+              categoryId={node.id}
+              label={t?.('DragCategory') as string}
+              disabled={loading}
+            />
+            <Box sx={{ flexGrow: 1 }}>{nameLabel}</Box>
+            <IconButton
+              size="small"
+              aria-label={t?.('EditCategory') as string}
+              aria-haspopup="true"
+              onClick={(event) => {
+                event.stopPropagation();
+                this.handleMenuOpen(event, node);
+              }}
+            >
+              <MenuIcon />
+            </IconButton>
+          </Box>
+        </CategoryDropTarget>
+      ) : (
+        nameLabel
+      );
+
+      return (
+        <TreeItem key={String(node.id)} itemId={String(node.id)} label={label}>
+          {node.children.map(renderNode)}
+        </TreeItem>
+      );
+    };
+
+    const tree = (
+      <>
+        {isEditable ? (
+          <TopLevelDropZone
+            label={t?.('TopLevelDropZone') as string}
+            active={draggingId !== null}
+            disabled={loading}
+          />
+        ) : null}
+        <SimpleTreeView
+          expandedItems={expandedItems}
+          onExpandedItemsChange={(_event, itemIds) =>
+            this.setState({ expandedItems: itemIds })
+          }
+          disableSelection={true}
+        >
+          {nodes.map(renderNode)}
+        </SimpleTreeView>
+      </>
     );
 
     return (
@@ -323,27 +481,18 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
         )}
 
         <div className={classes.container}>
-          <SortableTree
-            treeData={treeData as never}
-            onChange={!isEditable ? () => {} : (this.handleChange as never)}
-            isVirtualized={true}
-            generateNodeProps={(rowInfo: { node: Category }) => ({
-              buttons: [
-                <>
-                  {isEditable && (
-                    <IconButton
-                      onClick={(event) =>
-                        this.handleMenuOpen(event, rowInfo.node)
-                      }
-                      size="large"
-                    >
-                      <MenuIcon />
-                    </IconButton>
-                  )}
-                </>,
-              ],
-            })}
-          />
+          {isEditable ? (
+            <CategoryDndContext
+              onDragStart={this.handleDragStart}
+              onDragEnd={this.handleDragEnd}
+              onDragCancel={this.handleDragCancel}
+              renderOverlay={this.renderDragOverlay}
+            >
+              {tree}
+            </CategoryDndContext>
+          ) : (
+            tree
+          )}
         </div>
 
         <Menu
@@ -358,6 +507,12 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
             </ListItemIcon>
             <ListItemText primary={t?.('EditCategory')} />
           </MenuItem>
+          <MenuItem onClick={() => this.toggleMove(true)}>
+            <ListItemIcon>
+              <DriveFileMoveIcon />
+            </ListItemIcon>
+            <ListItemText primary={t?.('MoveCategory')} />
+          </MenuItem>
           <MenuItem onClick={this.handleDelete}>
             <ListItemIcon>
               <CloseIcon />
@@ -365,6 +520,43 @@ class WorkflowCategoryListPage extends ModulePage<WorkflowCategoryListPageProps>
             <ListItemText primary={t?.('DeleteCategory')} />
           </MenuItem>
         </Menu>
+
+        <Dialog
+          open={moveOpen}
+          fullWidth={true}
+          maxWidth="sm"
+          onClose={() => this.toggleMove(false)}
+        >
+          <DialogTitle>{t?.('MoveCategoryTitle')}</DialogTitle>
+          <DialogContent>
+            <TextField
+              select={true}
+              fullWidth={true}
+              margin="dense"
+              label={t?.('ParentCategory')}
+              value={moveParentId}
+              onChange={(event) => this.setState({ moveParentId: event.target.value })}
+            >
+              <MenuItem value="0">{t?.('TopLevel')}</MenuItem>
+              {getParentOptions(categories, (activeItem as Category).id).map(
+                ({ id, name, depth }) => (
+                  <MenuItem key={id} value={id} sx={{ pl: 2 + depth * 2 }}>
+                    {name}
+                  </MenuItem>
+                ),
+              )}
+            </TextField>
+            <ProgressLine loading={loading} />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => this.toggleMove(false)} color="primary">
+              {t?.('CloseErrorDialog')}
+            </Button>
+            <Button onClick={this.handleSaveMove} variant="contained" color="primary">
+              {t?.('Save')}
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         <Dialog
           open={open}
