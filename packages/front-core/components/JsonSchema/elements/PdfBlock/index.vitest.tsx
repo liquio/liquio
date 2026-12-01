@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { ThemeProvider as StylesThemeProvider } from '@mui/styles';
+import PdfBlock from 'core/components/JsonSchema/elements/PdfBlock';
+import { fonts, pdfClasses } from 'core/components/JsonSchema/elements/PdfBlock/settings';
+
+type Any = Record<string, unknown>;
+type Kids = { children?: React.ReactNode } & Any;
 
 const mocks = vi.hoisted(() => ({
   usePDF: vi.fn(),
@@ -12,8 +17,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@react-pdf/renderer', () => ({
-  Document: ({ children }: any) => <div data-testid="document">{children}</div>,
-  Page: ({ children, ...props }: any) => (
+  Document: ({ children }: Kids) => <div data-testid="document">{children}</div>,
+  Page: ({ children, ...props }: Kids) => (
     <div
       data-testid="page"
       data-size={props.size}
@@ -23,25 +28,22 @@ vi.mock('@react-pdf/renderer', () => ({
     </div>
   ),
   Font: { register: mocks.register },
-  StyleSheet: { create: (s: any) => s },
+  StyleSheet: { create: (s: Any) => s },
   usePDF: mocks.usePDF,
 }));
 
 vi.mock('react-pdf-html', () => ({
-  default: ({ children }: any) => <div data-testid="html">{children}</div>,
+  default: ({ children }: Kids) => <div data-testid="html">{children}</div>,
 }));
 
 vi.mock('print-js', () => ({ default: mocks.printJS }));
 
 vi.mock('components/FilePreview/components/PdfDocument', () => ({
-  default: (props: any) => {
+  default: (props: Any & { customToolbar?: React.ReactNode }) => {
     mocks.pdfDocument(props);
     return <div data-testid="pdf-document">{props.customToolbar}</div>;
   },
 }));
-
-import PdfBlock from 'core/components/JsonSchema/elements/PdfBlock';
-import { fonts, pdfClasses } from 'core/components/JsonSchema/elements/PdfBlock/settings';
 
 const theme = createTheme();
 const render = (ui: React.ReactElement) =>
@@ -58,7 +60,7 @@ const makeActions = () => ({
   handleDeleteFile: vi.fn().mockResolvedValue(undefined),
 });
 
-const renderBlock = (props: any = {}) => {
+const renderBlock = (props: Any = {}) => {
   const actions = makeActions();
   const onChange = vi.fn();
   const result = render(
@@ -159,7 +161,7 @@ describe('PdfBlock', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const created: HTMLAnchorElement[] = [];
     const orig = document.createElement.bind(document);
-    vi.spyOn(document, 'createElement').mockImplementation((tag: string, o?: any) => {
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string, o?: ElementCreationOptions) => {
       const el = orig(tag, o);
       if (tag === 'a') created.push(el as HTMLAnchorElement);
       return el;
