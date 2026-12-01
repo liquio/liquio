@@ -1,6 +1,6 @@
 import React from 'react';
 import { translate, Translate } from 'react-translate';
-import ReactQuill from 'react-quill';
+import ReactQuill, { Quill } from 'react-quill-new';
 import {
   Button,
   Dialog,
@@ -18,9 +18,7 @@ import { quillFormats } from 'components/JsonSchema/elements/Textarea/settings';
 import ElementContainer from 'components/JsonSchema/components/ElementContainer';
 import sanitize from 'components/JsonSchema/elements/Textarea/sanitize';
 import renderHTML from 'helpers/renderHTML';
-import 'react-quill/dist/quill.snow.css';
-
-const Quill = ReactQuill.Quill;
+import 'react-quill-new/dist/quill.snow.css';
 
 const style = (theme: Theme) => ({
   hint: {
@@ -63,7 +61,10 @@ const style = (theme: Theme) => ({
 const EXTEND_TAGS = ['p', 'div', 'section', 'footer'];
 
 EXTEND_TAGS.forEach((tag) => {
-  const Block = Quill.import('blots/block');
+  const Block = Quill.import('blots/block') as unknown as {
+    new (...args: unknown[]): { format(name: string, value: unknown): void };
+    create(value: { class?: string }): HTMLElement;
+  };
 
   class CustomBlockBlot extends Block {
     static create(value: { class?: string }) {
@@ -103,12 +104,12 @@ EXTEND_TAGS.forEach((tag) => {
   (CustomBlockBlot as unknown as { blotName: string }).blotName = tag;
   (CustomBlockBlot as unknown as { tagName: string }).tagName = tag;
 
-  Quill.register(CustomBlockBlot);
+  Quill.register(CustomBlockBlot as never);
 });
 
 Quill.register('modules/toggleFullscreen', QuillToggleFullscreenButton);
 
-const CustomListModule = Quill.import('core/module');
+const CustomListModule = Quill.import('core/module') as unknown as new (quill: unknown, options: unknown) => object;
 
 class CustomListHandler extends CustomListModule {
   constructor(quill: unknown, options: unknown) {
@@ -116,11 +117,14 @@ class CustomListHandler extends CustomListModule {
   }
 }
 
-Quill.register('modules/customListHandler', CustomListHandler);
+Quill.register('modules/customListHandler', CustomListHandler as never);
 
-const Parchment = Quill.import('parchment');
-const icons = Quill.import('ui/icons');
-const IndentAttributor = new Parchment.Attributor.Class(
+const Parchment = Quill.import('parchment') as unknown as {
+  ClassAttributor: new (name: string, key: string, options: object) => object;
+  Scope: { BLOCK: number };
+};
+const icons = Quill.import('ui/icons') as unknown as Record<string, unknown>;
+const IndentAttributor = new Parchment.ClassAttributor(
   'first-line-indent',
   'first-line-indent',
   {
@@ -129,7 +133,7 @@ const IndentAttributor = new Parchment.Attributor.Class(
   },
 );
 
-Quill.register(IndentAttributor, true);
+Quill.register(IndentAttributor as never, true);
 
 icons['first-line-indent'] = icons.direction;
 

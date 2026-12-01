@@ -80,7 +80,7 @@
     "react-pdf": "7.7.3",
     "react-perfect-scrollbar": "1.5.8",
     "react-query": "1.2.0",
-    "react-quill": "*",
+    "react-quill-new": "*",
     "react-redux": "^9.3.0",
     "react-render-html": "0.6.0",
     "react-resize-detector": "12.3.0",
