@@ -33,6 +33,16 @@ describe('Snippets controllers', () => {
     await asAdmin(app, 'delete', '/snippet-groups/missing-group').expect(404);
   });
 
+  it('returns an empty list when there are no snippets', async () => {
+    const existing = await asAdmin(app, 'get', '/snippets').expect(200);
+    for (const snippet of existing.body.data) {
+      await asAdmin(app, 'delete', `/snippets/${snippet.id}`).expect(200);
+    }
+
+    const res = await asAdmin(app, 'get', '/snippets').expect(200);
+    expect(res.body.data).toEqual([]);
+  });
+
   it('manages a snippet lifecycle', async () => {
     await asAdmin(app, 'post', '/snippet-groups').send({ name: 'life-group' }).expect(200);
     const created = await asAdmin(app, 'post', '/snippets')

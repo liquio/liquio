@@ -26,11 +26,7 @@ export class SnippetsController extends Controller {
    * Get all.
    */
   async getAll() {
-    const snippets = await getModels().snippets.getAll();
-    if (!snippets.length) {
-      throw new NotFoundError('Snippets not found.');
-    }
-    return snippets;
+    return await getModels().snippets.getAll();
   }
 
   /**
