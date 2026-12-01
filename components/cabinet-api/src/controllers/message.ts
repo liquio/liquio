@@ -47,7 +47,7 @@ class MessageController extends Controller {
    */
   async setMessageStateIsRead(req: Request, res: Response): Promise<void> {
     const accessToken = this.getRequestUserAccessToken(req);
-    const messageId = (req.body as any).messageId;
+    const messageId = ((req.body ?? {}) as any).messageId;
 
     let result;
     try {
@@ -87,7 +87,7 @@ class MessageController extends Controller {
     const accessToken = this.getRequestUserAccessToken(req);
     const { id: rawMessageId } = req.params;
     const messageId = parseInt(rawMessageId);
-    const { decryptedBase64 } = req.body as any;
+    const { decryptedBase64 } = (req.body ?? {}) as any;
 
     // Save decrypted message data.
     let result;
