@@ -1993,7 +1993,13 @@ export default {
     Save: 'Opslaan',
     EditCategory: 'Bewerken',
     DeleteCategory: 'Verwijderen',
-    RequiredField: 'Naam mag niet leeg zijn'
+    RequiredField: 'Naam mag niet leeg zijn',
+    MoveCategory: 'Verplaatsen',
+    MoveCategoryTitle: 'Categorie verplaatsen',
+    ParentCategory: 'Bovenliggende categorie',
+    TopLevel: 'Hoogste niveau',
+    DragCategory: 'Sleep om te verplaatsen',
+    TopLevelDropZone: 'Hier neerzetten om naar het hoogste niveau te verplaatsen'
   },
   RegistryListAdminPage: {
     RegisterNameInCabinet: 'Naam van register in kabinet',

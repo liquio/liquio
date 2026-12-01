@@ -2264,6 +2264,12 @@ export default {
     EditCategory: 'Modifier',
     DeleteCategory: 'Supprimer',
     RequiredField: 'Le nom ne peut pas être vide',
+    MoveCategory: 'Déplacer',
+    MoveCategoryTitle: 'Déplacer la catégorie',
+    ParentCategory: 'Catégorie parente',
+    TopLevel: 'Niveau supérieur',
+    DragCategory: 'Glisser pour déplacer',
+    TopLevelDropZone: 'Déposer ici pour déplacer au niveau supérieur',
   },
   RegistryListAdminPage: {
     RegisterNameInCabinet: 'Registre',
