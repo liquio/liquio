@@ -65,6 +65,9 @@ export class TaskBusiness {
   async deleteById(id) {
     try {
       const taskTemplate = await getModels().taskTemplate.findById(id);
+      if (!taskTemplate) {
+        throw new Exceptions.NOT_FOUND(Exceptions.NOT_FOUND.Messages.TASK_TEMPLATE);
+      }
       const documentTemplate = await getModels().documentTemplate.findById(taskTemplate.documentTemplateId);
 
       await getModels().taskTemplate.deleteById(id);
