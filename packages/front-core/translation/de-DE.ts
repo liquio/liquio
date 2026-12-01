@@ -2608,7 +2608,13 @@ export default {
     Save: 'Speichern',
     EditCategory: 'Bearbeiten',
     DeleteCategory: 'Löschen',
-    RequiredField: 'Der Name darf nicht leer sein'
+    RequiredField: 'Der Name darf nicht leer sein',
+    MoveCategory: 'Verschieben',
+    MoveCategoryTitle: 'Kategorie verschieben',
+    ParentCategory: 'Übergeordnete Kategorie',
+    TopLevel: 'Oberste Ebene',
+    DragCategory: 'Zum Verschieben ziehen',
+    TopLevelDropZone: 'Hier ablegen, um auf die oberste Ebene zu verschieben'
   },
   RegistryListAdminPage: {
     SelectRegisterToExport: 'Wählen Sie Registerschlüssel für den Export aus',

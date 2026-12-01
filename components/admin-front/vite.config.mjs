@@ -112,7 +112,7 @@ function reactVirtualizedPropTypes() {
     name: 'react-virtualized-prop-types',
     transform(code, id) {
       if (
-        !(id.includes('/react-virtualized/dist/es/') || id.includes('/react-sortable-tree/')) ||
+        !id.includes('/react-virtualized/dist/es/') ||
         !code.includes('bpfrpt_proptype_')
       ) {
         return null;

@@ -2030,7 +2030,13 @@ export default {
     Save: 'Save',
     EditCategory: 'Edit',
     DeleteCategory: 'Delete',
-    RequiredField: 'Name cannot be empty'
+    RequiredField: 'Name cannot be empty',
+    MoveCategory: 'Move',
+    MoveCategoryTitle: 'Move category',
+    ParentCategory: 'Parent category',
+    TopLevel: 'Top level',
+    DragCategory: 'Drag to move',
+    TopLevelDropZone: 'Drop here to move to the top level'
   },
   RegistryListAdminPage: {
     SelectRegisterToExport: 'Select registry keys to export',

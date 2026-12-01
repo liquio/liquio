@@ -2075,6 +2075,12 @@ export default {
     EditCategory: 'Редагувати',
     DeleteCategory: 'Видалити',
     RequiredField: 'Назва не може бути порожньою',
+    MoveCategory: 'Перемістити',
+    MoveCategoryTitle: 'Перемістити категорію',
+    ParentCategory: 'Батьківська категорія',
+    TopLevel: 'Верхній рівень',
+    DragCategory: 'Перетягніть, щоб перемістити',
+    TopLevelDropZone: 'Перетягніть сюди, щоб перемістити на верхній рівень',
   },
   RegistryListAdminPage: {
     SelectRegisterToExport: 'Виберіть ключі реєстрів для експорту',

@@ -148,7 +148,6 @@
     "react-resize-detector": "^12.3.0",
     "react-router-dom": "5.3.4",
     "react-router-redux": "4.0.8",
-    "react-sortable-tree": "2.8.0",
     "react-split-pane": "0.1.92",
     "react-syntax-highlighter": "^15.5.0",
     "react-translate": "7.0.1",
