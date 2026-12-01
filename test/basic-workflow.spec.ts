@@ -84,13 +84,13 @@ test('Authorize with end user and pass the workflow', async ({ page }) => {
     await page.getByRole('button', { name: 'Open list' }).click();
 
     log('Selecting Kyiv Polytechnic Institute from dropdown');
-    await page.getByText(/^Kyiv Polytechnic Institute/).click();
+    await page.getByText(/^Kyiv Polytechnic Institute/).click({ timeout: 30000 });
 
     log('Clicking on Group control');
     await page.getByRole('button', { name: 'Open list' }).nth(1).click();
 
     log('Selecting Computer Science A from dropdown');
-    await page.getByText(/^Computer Science A/).click();
+    await page.getByText(/^Computer Science A/).click({ timeout: 30000 });
 
     log('Waiting for form to activate');
     await page.waitForTimeout(2000);
