@@ -17,9 +17,10 @@ const ADMIN_URL = 'http://localhost:8082';
 const createdWorkflows: { id: string; token: string }[] = [];
 const CABINET_URL = 'http://localhost:8081';
 const END_SELECTOR = '.djs-shape[data-element-id^="Event_"], .djs-shape[data-element-id^="EndEvent_"], .djs-shape[data-element-id^="event-"]';
+const TASK_AFTER_SAVE = '.djs-shape[data-element-id^="task-"]';
 const TASK_SELECTOR = '.djs-shape[data-element-id^="Activity_"], .djs-shape[data-element-id^="task-"]';
 
-type FieldKind = 'text' | 'number' | 'checkbox' | 'radio' | 'select' | 'integer' | 'toggle';
+type FieldKind = 'text' | 'textarea' | 'number' | 'checkbox' | 'radio' | 'select' | 'integer' | 'toggle';
 
 interface Field {
   kind: FieldKind;
@@ -54,10 +55,10 @@ const STEPS: Step[] = [
     title: 'E2E Preferences',
     fields: [
       {
-        kind: 'text',
+        kind: 'textarea',
         key: 'remark',
         control: 'E2E Remark Control',
-        schema: { type: 'string', description: 'E2E Remark' },
+        schema: { type: 'string', control: 'textarea', description: 'E2E Remark' },
         value: 'Created from an end to end test',
       },
       {
@@ -268,9 +269,15 @@ async function reloadWorkflowAndOpenTask(page: Page, workflowId: string, name: s
   log('Reloading the workflow page');
   await page.goto(`${ADMIN_URL}/workflow/${workflowId}`);
   await expect(page).toHaveTitle(new RegExp(`^${name}`), { timeout: 30000 });
-  await expect(page.locator(TASK_SELECTOR)).toHaveCount(1, { timeout: 30000 });
-  await page.locator(TASK_SELECTOR).click();
+  await expect(page.locator(TASK_AFTER_SAVE)).toHaveCount(1, { timeout: 30000 });
+  await page.locator(TASK_AFTER_SAVE).click();
   return openEditForm(page);
+}
+
+// The saved diagram shows the task under its final id `task-<workflow id>001`.
+async function expectTaskIdPersisted(page: Page, workflowId: string): Promise<void> {
+  await page.reload();
+  await expect(page.locator(`.djs-shape[data-element-id="task-${workflowId}001"]`)).toHaveCount(1, { timeout: 30000 });
 }
 
 async function saveFormSchema(page: Page) {
@@ -296,17 +303,14 @@ async function expectSavedFormSchema(page: Page, workflowId: string, name: strin
 }
 
 // Makes the process startable by an end user and saves it. Adding the first task already lists it as the entry
-// task; selecting it gives the task its final id `task-<id>` in the diagram, and the new process is stopped.
+// task; the new process is stopped.
 async function activateWorkflow(page: Page, workflowId: string, name: string): Promise<void> {
   log('Activating the process');
   await page.goto(`${ADMIN_URL}/workflow/${workflowId}`);
   await expect(page).toHaveTitle(new RegExp(`^${name}`), { timeout: 30000 });
-  await expect(page.locator(TASK_SELECTOR)).toHaveCount(1, { timeout: 30000 });
-  await page.locator(TASK_SELECTOR).click();
+  await expect(page.locator(TASK_AFTER_SAVE)).toHaveCount(1, { timeout: 30000 });
+  await page.locator(TASK_AFTER_SAVE).click();
   await expect(page.getByRole('button', { name: /Edit form/i })).toBeVisible({ timeout: 30000 });
-  // Forces a BPMN command so the `task-<n>` id reaches the saved XML; the product does not persist the new id otherwise.
-  await page.locator(TASK_SELECTOR).dblclick();
-  await page.locator('.djs-direct-editing-content').fill('E2E Task');
 
   // Clicking an empty spot of the canvas deselects the task and shows the process settings.
   const box = await page.locator('.djs-container svg').first().boundingBox();
@@ -327,24 +331,28 @@ async function fillField(page: Page, field: Field): Promise<void> {
     case 'text':
       await page.getByLabel(label).fill(field.value);
       break;
+    case 'textarea':
+      // The rich text editor is contenteditable, so click it and type.
+      await page.locator('.ql-editor').first().click();
+      await page.keyboard.type(field.value);
+      break;
     case 'number':
+      await page.getByRole('textbox', { name: label }).fill(field.value);
+      break;
     case 'integer':
-      // The number input's aria-labelledby points to itself, so take the first input after its label.
-      await page.getByText(label).first().locator('xpath=following::input[1]').fill(field.value);
+      await page.getByRole('spinbutton', { name: label }).fill(field.value);
       break;
     case 'checkbox':
       await page.getByRole('checkbox', { name: label }).check();
       break;
     case 'toggle':
-      // The toggle is named "ToggleSwitchTitle", not by its label; it is the only checkbox on its step.
-      await page.getByRole('checkbox').check();
+      await page.getByRole('checkbox', { name: label }).check();
       break;
     case 'radio':
       await page.getByText(field.value, { exact: true }).click();
       break;
     case 'select':
-      // The select combobox has no accessible label, so find it after the label text.
-      await page.getByText(label, { exact: true }).locator('xpath=following::*[@role="combobox"][1]').click();
+      await page.getByRole('combobox', { name: label }).click();
       await page.getByRole('option', { name: field.value }).click();
       break;
   }
@@ -411,6 +419,7 @@ test.describe('Create workflow from scratch in the admin panel', () => {
     const workflowId = await createWorkflowFromScratch(page, name);
     await addTaskToDiagram(page);
     await saveWorkflow(page);
+    await expectTaskIdPersisted(page, workflowId);
 
     log('Writing the form schema in the JSON (code) mode');
     await reloadWorkflowAndOpenTask(page, workflowId, name);
@@ -435,7 +444,7 @@ test.describe('Create workflow from scratch in the admin panel', () => {
         await route.continue();
         return;
       }
-      // The real endpoint returns 404 for an empty library today, so tolerate a non-array body.
+      // The real endpoint returns 200 [] on an empty library; the mock adds the E2E controls.
       const response = await route.fetch();
       const snippets = await response.json().catch((): unknown[] => []);
       await route.fulfill({
@@ -450,6 +459,7 @@ test.describe('Create workflow from scratch in the admin panel', () => {
     const workflowId = await createWorkflowFromScratch(page, name);
     await addTaskToDiagram(page);
     await saveWorkflow(page);
+    await expectTaskIdPersisted(page, workflowId);
 
     log('Starting the form with empty steps, then switching the editor to the visual mode');
     const dialog = await reloadWorkflowAndOpenTask(page, workflowId, name);
@@ -497,8 +507,7 @@ test.describe('Create workflow from scratch in the admin panel', () => {
           await page.mouse.up();
           // Every dropped control shows up as one more field row on the step.
           await expect(dialog.getByRole('button', { name: /^new-property-/ })).toHaveCount(fieldIndex + 1, { timeout: 15000 });
-          // Workaround: the drop-zone highlight is lost after a prior drag; pause until the drop animation and droppable re-measure are over.
-          // To be removed after the DragOverlay fix.
+          // The drop-zone highlight is still lost on the next drag when it starts right after a drop; wait for the drop animation to end.
           await page.waitForTimeout(1000);
         } catch (error) {
           await page.mouse.up().catch((): null => null);
