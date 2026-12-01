@@ -29,3 +29,6 @@ export { extractPdfText, getPdfPageSizes } from './pdf';
 
 // LDAP helpers
 export * from './ldap';
+
+// Workflow cleanup helpers
+export { deleteWorkflowProcesses, deleteWorkflowTemplate, assertWorkflowRemoved } from './workflow_cleanup';

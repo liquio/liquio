@@ -1,9 +1,20 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-import { ensureAtLoginPage, loginWithPersonalKey, setupLogging, log } from './helpers';
+import {
+  ensureAtLoginPage,
+  loginWithPersonalKey,
+  setupLogging,
+  log,
+  deleteWorkflowProcesses,
+  deleteWorkflowTemplate,
+  assertWorkflowRemoved,
+} from './helpers';
 
 const ADMIN_URL = 'http://localhost:8082';
+
+// Workflows created by the tests, removed in afterEach whether the test passed or failed.
+const createdWorkflows: { id: string; token: string }[] = [];
 const CABINET_URL = 'http://localhost:8081';
 const END_SELECTOR = '.djs-shape[data-element-id^="Event_"], .djs-shape[data-element-id^="EndEvent_"], .djs-shape[data-element-id^="event-"]';
 const TASK_SELECTOR = '.djs-shape[data-element-id^="Activity_"], .djs-shape[data-element-id^="task-"]';
@@ -164,6 +175,9 @@ async function createWorkflowFromScratch(page: Page, name: string): Promise<stri
 
   await page.waitForURL(/\/workflow\/\d+$/, { timeout: 30000 });
   const workflowId = page.url().split('/').pop();
+  await page.waitForFunction(() => !!localStorage.getItem('token'));
+  const token = await page.evaluate(() => localStorage.getItem('token'));
+  createdWorkflows.push({ id: workflowId, token });
   log(`Workflow created with id ${workflowId}`);
 
   await expect(page).toHaveTitle(new RegExp(`^${name}`), { timeout: 30000 });
@@ -367,6 +381,26 @@ test.describe('Create workflow from scratch in the admin panel', () => {
     page.setDefaultTimeout(15000);
     // Leaving a page with unsaved changes triggers a beforeunload confirmation.
     page.on('dialog', (dialog) => dialog.accept().catch((): null => null));
+  });
+
+  // Needs the local compose stack (docker compose exec postgres), like the cabinet specs.
+  test.afterEach(async ({ browserName }, testInfo) => {
+    log(`Cleaning up after the test on ${browserName}`);
+    const workflows = createdWorkflows.splice(0);
+    for (const { id, token } of workflows) {
+      try {
+        const processes = deleteWorkflowProcesses(id);
+        await deleteWorkflowTemplate(id, token);
+        assertWorkflowRemoved(id);
+        log(`Removed workflow ${id} and ${processes} process(es)`);
+      } catch (error) {
+        if (testInfo.status === 'passed') {
+          throw error;
+        }
+        log(`Cleanup of workflow ${id} failed: ${error.message}`);
+        testInfo.annotations.push({ type: 'cleanup-error', description: error.message });
+      }
+    }
   });
 
   test('create a workflow, write the form schema as JSON and pass it in the cabinet', async ({ page, browser }) => {
