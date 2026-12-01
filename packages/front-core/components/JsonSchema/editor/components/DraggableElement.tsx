@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { translate } from 'react-translate';
 import { Toolbar, Button } from '@mui/material';
 import withStyles, { type WithStyles } from '@mui/styles/withStyles';
@@ -32,12 +32,19 @@ const getSavedCode = (code: SnippetElement, key: string): unknown => {
   try { return (JSON.parse(code.data) as Record<string, unknown>)[key] || ''; } catch { return ''; }
 };
 
-const DraggableElement = ({ classes, element, setActiveSnippet = () => {}, setCreateSnippet = () => {}, search = '', readOnly = false, index = 0, setDraggingElement, visualEditor = false }: Props) => {
+interface ViewOwnProps {
+  element: SnippetElement;
+  search?: string;
+  readOnly?: boolean;
+  visualEditor?: boolean;
+  onClick?: () => void;
+  rootProps?: Record<string, unknown>;
+}
+type ViewProps = ViewOwnProps & WithStyles<typeof styles>;
+
+const ElementView = ({ classes, element, search = '', readOnly = false, visualEditor = false, onClick, rootProps }: ViewProps) => {
   const iconName = String(getSavedCode(element, 'icon') || '');
   const IconComponent = iconName ? iconComponents[iconName] : null;
-  const id = element.id || `snippet-${index}`;
-  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id, data: { type: element.type, index, element } });
-  useEffect(() => { if (isDragging) setDraggingElement?.(id); }, [id, isDragging, setDraggingElement]);
   const highlighted = (() => {
     if (!search) return element.name;
     const position = element.name.toLowerCase().indexOf(search.toLowerCase());
@@ -46,13 +53,31 @@ const DraggableElement = ({ classes, element, setActiveSnippet = () => {}, setCr
   })();
 
   return (
-    <Toolbar disableGutters ref={setNodeRef} {...listeners} {...attributes} style={{ opacity: 1, zIndex: isDragging ? 1000 : 'auto' }}>
-      <Button fullWidth classes={{ root: classes.root } as never} onClick={() => { setActiveSnippet(element); setCreateSnippet(true, element.type); }}>
+    <Toolbar disableGutters {...rootProps}>
+      <Button fullWidth classes={{ root: classes.root } as never} onClick={onClick}>
         {IconComponent ? <IconComponent className={classes.icon} /> : null}
         {highlighted}
         {!visualEditor && (readOnly ? <VisibilityIcon className={classes.editIcon} /> : <img src={EditIcon} alt="edit icon" className={classes.editIcon} />)}
       </Button>
     </Toolbar>
+  );
+};
+
+export const SnippetElementView = withStyles(styles)(ElementView) as unknown as React.ComponentType<ViewOwnProps>;
+
+const DraggableElement = ({ element, setActiveSnippet = () => {}, setCreateSnippet = () => {}, search = '', readOnly = false, index = 0, visualEditor = false }: Props) => {
+  const id = element.id || `snippet-${index}`;
+  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id, data: { type: element.type, index, element } });
+
+  return (
+    <SnippetElementView
+      element={element}
+      search={search}
+      readOnly={readOnly}
+      visualEditor={visualEditor}
+      onClick={() => { setActiveSnippet(element); setCreateSnippet(true, element.type); }}
+      rootProps={{ ref: setNodeRef, ...listeners, ...attributes, style: { opacity: 1, zIndex: isDragging ? 1000 : 'auto' } }}
+    />
   );
 };
 
