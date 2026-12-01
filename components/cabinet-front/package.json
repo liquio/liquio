@@ -64,7 +64,7 @@
     "@mui/styles": "6.5.0",
     "@mui/x-data-grid": "7.29.13",
     "@mui/x-date-pickers": "7.29.4",
-    "@react-pdf/renderer": "^3.4.4",
+    "@react-pdf/renderer": "4.9.0",
     "@sentry/browser": "7.119.1",
     "ace-builds": "1.4.12",
     "ajv": "6.12.6",
