@@ -782,6 +782,7 @@ export default {
     waitAlert: 'Verifiëren... even geduld.'
   },
   Elements: {
+    ControlRenderError: 'Dit veld kon niet worden weergegeven.',
     Mode: 'Modus',
     Mocks: 'Mocks',
     AddMock: 'Mock toevoegen',

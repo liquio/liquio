@@ -798,6 +798,7 @@ export default {
     waitAlert: 'Bitte warten...'
   },
   Elements: {
+    ControlRenderError: 'Dieses Feld konnte nicht angezeigt werden.',
     Mode: 'Modus',
     Mocks: 'Testdaten (Mocks)',
     AddMock: 'Mock hinzufügen',

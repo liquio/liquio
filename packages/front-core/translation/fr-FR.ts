@@ -812,6 +812,7 @@ export default {
     Success: 'Succès',
   },
   Elements: {
+    ControlRenderError: "Ce champ n'a pas pu être affiché.",
     Mode: 'Mode',
     Mocks: 'Moks',
     AddMock: 'Ajouter un mock',

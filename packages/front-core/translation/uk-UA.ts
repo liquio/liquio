@@ -765,6 +765,7 @@ export default {
     waitAlert: 'Будь ласка, зачекайте...',
   },
   Elements: {
+    ControlRenderError: 'Не вдалося відобразити це поле.',
     Mode: 'Режим',
     Mocks: 'Тестові дані (моки)',
     AddMock: 'Додати мок',
