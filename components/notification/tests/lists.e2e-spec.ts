@@ -3,21 +3,7 @@ import type { Response as SupertestResponse } from 'supertest';
 import { TestApp } from './test-app';
 
 describe('Lists Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
+  const ctx = TestApp.use();
 
   beforeEach(async () => {
     await TestApp.beforeEach();
@@ -25,7 +11,7 @@ describe('Lists Controller', () => {
 
   describe('GET /eventsAndTransports', () => {
     it('round-trips through the real database and returns an empty list on a fresh schema', async () => {
-      await app
+      await ctx.app
         .request()
         .get('/eventsAndTransports')
         .expect(200)

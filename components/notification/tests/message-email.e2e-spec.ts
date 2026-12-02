@@ -3,32 +3,22 @@ import { TestApp, TEST_AUTH_HEADER, TEST_SERVICE } from './test-app';
 const ID_API = 'http://id-api:8080';
 
 describe('Message Controller: email sending', () => {
-  let app: TestApp;
   let sendMail: jest.Mock;
   let mailer: any;
   let savedEnabled: any;
   const authed = (req: any) => req.set('Authorization', TEST_AUTH_HEADER);
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-    mailer = require('../src/models/emailGate/mailerModel').MailerModel;
-    savedEnabled = mailer.config.isEnabled;
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
+  // Restore mocks and mailer state before the shared per-test checks.
   afterEach(async () => {
     jest.restoreAllMocks();
     mailer.config.isEnabled = savedEnabled;
-    await TestApp.afterEach();
+  });
+
+  const ctx = TestApp.use();
+
+  beforeAll(async () => {
+    mailer = require('../src/models/emailGate/mailerModel').MailerModel;
+    savedEnabled = mailer.config.isEnabled;
   });
 
   const enableSmtp = (impl?: (options: any) => Promise<any>) => {
@@ -38,10 +28,10 @@ describe('Message Controller: email sending', () => {
   };
 
   describe('POST /message/emailsList', () => {
-    const post = (body: any) => authed(app.request().post('/message/emailsList')).send(body);
+    const post = (body: any) => authed(ctx.app.request().post('/message/emailsList')).send(body);
 
     it('requires Basic auth and valid input', async () => {
-      await app.request().post('/message/emailsList').send({}).expect(401);
+      await ctx.app.request().post('/message/emailsList').send({}).expect(401);
       await post({}).expect(400);
       const noFull = await post({ list_email: ['a@example.test'] }).expect(400);
       expect(noFull.body.message).toBe('Full message not valid');
@@ -114,7 +104,7 @@ describe('Message Controller: email sending', () => {
 
   describe('POST /message/test/email', () => {
     it('rejects an email that is not a configured test address', async () => {
-      const res = await app
+      const res = await ctx.app
         .request()
         .post('/message/test/email')
         .set('Authorization', TEST_SERVICE.token)
@@ -125,7 +115,7 @@ describe('Message Controller: email sending', () => {
 
     it('sends the test email through SMTP', async () => {
       enableSmtp();
-      const res = await app
+      const res = await ctx.app
         .request()
         .post('/message/test/email')
         .set('Authorization', TEST_SERVICE.token)
@@ -139,7 +129,7 @@ describe('Message Controller: email sending', () => {
       enableSmtp(async () => {
         throw Object.assign(new Error('smtp down'), { errorCode: 502 });
       });
-      const res = await app
+      const res = await ctx.app
         .request()
         .post('/message/test/email')
         .set('Authorization', TEST_SERVICE.token)
@@ -150,11 +140,11 @@ describe('Message Controller: email sending', () => {
   });
 
   describe('POST /message/usersList (email part)', () => {
-    const post = (body: any) => authed(app.request().post('/message/usersList')).send(body);
+    const post = (body: any) => authed(ctx.app.request().post('/message/usersList')).send(body);
 
     it('emails users and flags an important message', async () => {
       enableSmtp();
-      app
+      ctx.app
         .nock(ID_API)
         .post('/user/info/id')
         .reply(200, [{ userId: 'u-mail', email: 'u@example.test', phone: '+380501112233' }]);
@@ -168,14 +158,14 @@ describe('Message Controller: email sending', () => {
       }).expect(200);
       expect(res.body.sendByEmail).toMatchObject({ messageId: 'id-1' });
 
-      const important = await authed(app.request().get('/message/important')).query({ user_id: 'u-mail' }).expect(200);
+      const important = await authed(ctx.app.request().get('/message/important')).query({ user_id: 'u-mail' }).expect(200);
       expect(important.body.data).toHaveLength(1);
       expect(important.body.data[0]).toMatchObject({ titleMessage: 'Title', isActive: true, allowHide: true });
     });
 
     it('answers 400 for non-boolean important flags', async () => {
       enableSmtp();
-      app
+      ctx.app
         .nock(ID_API)
         .post('/user/info/id')
         .times(2)
@@ -188,7 +178,7 @@ describe('Message Controller: email sending', () => {
       enableSmtp(async () => {
         throw new Error('smtp down');
       });
-      app
+      ctx.app
         .nock(ID_API)
         .post('/user/info/id')
         .reply(200, [{ userId: 'u-mail3', email: 'u3@example.test' }]);

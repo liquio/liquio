@@ -7,35 +7,25 @@ const PERSIST_LINK_URL = 'http://persist-link.example.test';
 const PHONE = '+380501112233';
 
 describe('Message Controller: SMS and complex sending', () => {
-  let app: TestApp;
   let savedConf: any;
   const authed = (req: any) => req.set('Authorization', TEST_AUTH_HEADER);
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-    savedConf = { ...getConf() };
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
+  // Restore the config before the shared per-test checks.
   afterEach(async () => {
     for (const key of Object.keys(getConf())) {
       if (!(key in savedConf)) delete getConf()[key];
     }
     Object.assign(getConf(), savedConf);
-    await TestApp.afterEach();
+  });
+
+  const ctx = TestApp.use();
+
+  beforeAll(async () => {
+    savedConf = { ...getConf() };
   });
 
   const setConf = (values: Record<string, any>) => Object.assign(getConf(), values);
-  const mockUsers = (users: any[]) => app.nock(ID_API).post('/user/info/id').reply(200, users);
+  const mockUsers = (users: any[]) => ctx.app.nock(ID_API).post('/user/info/id').reply(200, users);
   const smsUser = (id: string, extra: any = {}) => ({
     userId: id,
     phone: PHONE,
@@ -49,18 +39,18 @@ describe('Message Controller: SMS and complex sending', () => {
 
   describe('POST /message/phonesList', () => {
     it('requires Basic auth and a phones list', async () => {
-      await app
+      await ctx.app
         .request()
         .post('/message/phonesList')
         .send({ list_phone: [PHONE] })
         .expect(401);
-      await authed(app.request().post('/message/phonesList')).send({}).expect(400);
-      await authed(app.request().post('/message/phonesList')).send({ list_phone: [] }).expect(400);
+      await authed(ctx.app.request().post('/message/phonesList')).send({}).expect(400);
+      await authed(ctx.app.request().post('/message/phonesList')).send({ list_phone: [] }).expect(400);
     });
 
     it('rejects phones denied by the SMS blacklist', async () => {
       setConf({ smsBlacklist: ['+38050'] });
-      const res = await authed(app.request().post('/message/phonesList'))
+      const res = await authed(ctx.app.request().post('/message/phonesList'))
         .send({ list_phone: [PHONE], short_message: 'hi' })
         .expect(500);
       expect(res.body).toEqual({ error: 'Some phones denied by blacklist.', blockedPhones: [PHONE] });
@@ -68,11 +58,11 @@ describe('Message Controller: SMS and complex sending', () => {
 
     it('sends through the E-Consulting service when notifyhub sending is on', async () => {
       setConf({ sendSmsByNotifyhubAPI: true, eConsultingService: { sendComplexMessageUrl: `${ECONSULTING_URL}/send`, Authorization: 'Basic e2e' } });
-      app
+      ctx.app
         .nock(ECONSULTING_URL)
         .post('/send', (body: any) => body.Channel === '2' && body.Phone === PHONE && body.MsgBody === 'hello')
         .reply(200, { MessageID: 'm-1' });
-      const res = await authed(app.request().post('/message/phonesList'))
+      const res = await authed(ctx.app.request().post('/message/phonesList'))
         .send({ list_phone: [PHONE], short_message: 'hello' })
         .expect(200);
       expect(res.body).toEqual({ processingId: 'm-1', rawResponse: { MessageID: 'm-1' } });
@@ -80,7 +70,7 @@ describe('Message Controller: SMS and complex sending', () => {
 
     it('answers an empty result when the E-Consulting URL is not configured', async () => {
       setConf({ sendSmsByNotifyhubAPI: true, eConsultingService: {} });
-      const res = await authed(app.request().post('/message/phonesList'))
+      const res = await authed(ctx.app.request().post('/message/phonesList'))
         .send({ list_phone: [PHONE], short_message: 'hello' })
         .expect(200);
       expect(res.body).toEqual({});
@@ -88,12 +78,12 @@ describe('Message Controller: SMS and complex sending', () => {
 
     it('sends through the SMS gate for one and for several phones and stores the message', async () => {
       setConf({ sendSmsByNotifyhubAPI: false });
-      const one = await authed(app.request().post('/message/phonesList'))
+      const one = await authed(ctx.app.request().post('/message/phonesList'))
         .send({ list_phone: [PHONE], short_message: 'hello' })
         .expect(200);
       expect(one.body).toEqual({ sendBySms: '"aaaaaaaa-1111-aaaa-1111-aaaaaaaaaaaa"' });
 
-      const many = await authed(app.request().post('/message/phonesList'))
+      const many = await authed(ctx.app.request().post('/message/phonesList'))
         .send({ list_phone: [PHONE, '+380509998877'], short_message: 'hello', short_message_translit: 'hello' })
         .expect(200);
       expect(many.body.sendBySms).toHaveLength(2);
@@ -105,7 +95,7 @@ describe('Message Controller: SMS and complex sending', () => {
 
     it('answers 500 when the message can not be stored', async () => {
       setConf({ sendSmsByNotifyhubAPI: false });
-      await authed(app.request().post('/message/phonesList'))
+      await authed(ctx.app.request().post('/message/phonesList'))
         .send({ list_phone: [PHONE], message_crypt_type_id: 424242 })
         .expect(500);
     });
@@ -115,7 +105,7 @@ describe('Message Controller: SMS and complex sending', () => {
       const { CustomGate } = require('../src/models/smsGate/customGate');
       const spy = jest.spyOn(CustomGate.prototype, 'sendOneSms').mockRejectedValue({ statusCode: 400, message: 'phone empty' });
       try {
-        await authed(app.request().post('/message/phonesList'))
+        await authed(ctx.app.request().post('/message/phonesList'))
           .send({ list_phone: [PHONE], short_message: 'x' })
           .expect(400);
       } finally {
@@ -126,14 +116,14 @@ describe('Message Controller: SMS and complex sending', () => {
     it('sends private messages through Corezoid and replays them on the error callback', async () => {
       setConf({ sendSmsByNotifyhubAPI: false });
       let ref = '';
-      app
+      ctx.app
         .nock('https://api.corezoid.com')
         .post(/\/api\/1\/json\/\/(\d+)\/[0-9a-f]{40}$/)
         .reply(200, (request: Request) => {
           ref = `${/\/(\d+)\/[0-9a-f]{40}$/.exec(new URL(request.url).pathname)![1]}ref`;
           return { request_proc: 'ok' };
         });
-      await authed(app.request().post('/message/phonesList')).send({
+      await authed(ctx.app.request().post('/message/phonesList')).send({
         list_phone: [PHONE],
         short_message: 'secret',
         short_message_translit: 'secret',
@@ -141,14 +131,14 @@ describe('Message Controller: SMS and complex sending', () => {
       });
       expect(ref).not.toBe('');
 
-      const replay = await app.request().get('/message/senderErrorCallback').query({ id: ref }).expect(200);
+      const replay = await ctx.app.request().get('/message/senderErrorCallback').query({ id: ref }).expect(200);
       expect(replay.body).toEqual({ sendBySms: '"aaaaaaaa-1111-aaaa-1111-aaaaaaaaaaaa"' });
     });
 
     it('answers an empty body when the Corezoid request fails', async () => {
       setConf({ sendSmsByNotifyhubAPI: false });
-      app.nock('https://api.corezoid.com').post(/.*/).reply(500, {});
-      const res = await authed(app.request().post('/message/phonesList')).send({ list_phone: [PHONE], short_message: 's', private: true });
+      ctx.app.nock('https://api.corezoid.com').post(/.*/).reply(500, {});
+      const res = await authed(ctx.app.request().post('/message/phonesList')).send({ list_phone: [PHONE], short_message: 's', private: true });
       expect(res.status).toBe(200);
       expect(res.body).toEqual({});
     });
@@ -156,13 +146,18 @@ describe('Message Controller: SMS and complex sending', () => {
 
   describe('POST /message/test/user and /message/test/sms', () => {
     it('rejects a user id that is not a configured test user', async () => {
-      const res = await app.request().post('/message/test/user').set('Authorization', TEST_SERVICE.token).query({ user_id: 'unknown' }).expect(200);
+      const res = await ctx.app
+        .request()
+        .post('/message/test/user')
+        .set('Authorization', TEST_SERVICE.token)
+        .query({ user_id: 'unknown' })
+        .expect(200);
       expect(res.body.error.message).toBe('Used user ID not defined as test in config.');
     });
 
     it('sends SMS and email to a configured test user', async () => {
       mockUsers([smsUser(TEST_SERVICE.userIds[0])]);
-      const res = await app
+      const res = await ctx.app
         .request()
         .post('/message/test/user')
         .set('Authorization', TEST_SERVICE.token)
@@ -173,8 +168,8 @@ describe('Message Controller: SMS and complex sending', () => {
     });
 
     it('reports an id-api failure', async () => {
-      app.nock(ID_API).post('/user/info/id').reply(500, {});
-      const res = await app
+      ctx.app.nock(ID_API).post('/user/info/id').reply(500, {});
+      const res = await ctx.app
         .request()
         .post('/message/test/user')
         .set('Authorization', TEST_SERVICE.token)
@@ -187,7 +182,7 @@ describe('Message Controller: SMS and complex sending', () => {
       const { CustomGate } = require('../src/models/smsGate/customGate');
       const spy = jest.spyOn(CustomGate.prototype, 'sendOneSms').mockRejectedValue({ errorCode: 502, message: 'gate failure' });
       try {
-        const res = await app
+        const res = await ctx.app
           .request()
           .post('/message/test/sms')
           .set('Authorization', TEST_SERVICE.token)
@@ -201,7 +196,7 @@ describe('Message Controller: SMS and complex sending', () => {
   });
 
   describe('POST /message/test/comlex_options', () => {
-    const post = (query: any, body: any = {}) => authed(app.request().post('/message/test/comlex_options')).query(query).send(body);
+    const post = (query: any, body: any = {}) => authed(ctx.app.request().post('/message/test/comlex_options')).query(query).send(body);
 
     it('rejects an id that is not a configured test user', async () => {
       const res = await post({ user_id: 'unknown' }).expect(200);
@@ -220,15 +215,15 @@ describe('Message Controller: SMS and complex sending', () => {
         persistLink: { createLinkUrl: `${PERSIST_LINK_URL}/link` },
       });
       mockUsers([smsUser(TEST_SERVICE.userIds[0])]);
-      app.nock(PERSIST_LINK_URL).post('/link').reply(200, 'https://link.example.test/doc');
-      app.nock(ECONSULTING_URL).post('/send').times(3).reply(200, { MessageID: 'm-2' });
+      ctx.app.nock(PERSIST_LINK_URL).post('/link').reply(200, 'https://link.example.test/doc');
+      ctx.app.nock(ECONSULTING_URL).post('/send').times(3).reply(200, { MessageID: 'm-2' });
       const res = await post({ user_id: TEST_SERVICE.userIds[0] }, { text: 'see {document=77}' }).expect(200);
       expect(res.body.data).toEqual({ isConnectionToEConsultApi: true, processingIdsList: ['m-2', 'm-2', 'm-2'] });
     });
   });
 
   describe('POST /message/complex_options', () => {
-    const post = (body: any) => authed(app.request().post('/message/complex_options')).send(body);
+    const post = (body: any) => authed(ctx.app.request().post('/message/complex_options')).send(body);
     const valid = (overrides: any = {}) => ({
       workflowId: 1,
       transfers: ['sms', 'email'],
@@ -246,7 +241,7 @@ describe('Message Controller: SMS and complex sending', () => {
     });
 
     it('requires Basic auth', async () => {
-      await app.request().post('/message/complex_options').send(valid()).expect(401);
+      await ctx.app.request().post('/message/complex_options').send(valid()).expect(401);
     });
 
     it('validates the payload', async () => {
@@ -259,23 +254,23 @@ describe('Message Controller: SMS and complex sending', () => {
     it('answers 400 when the user is unknown or id-api fails', async () => {
       mockUsers([]);
       await post(valid({ text: { short: 's' } })).expect(400);
-      app.nock(ID_API).post('/user/info/id').reply(500, {});
+      ctx.app.nock(ID_API).post('/user/info/id').reply(500, {});
       const failed = await post(valid({ text: { short: 's' } })).expect(400);
       expect(failed.body.error.message).toBe('User definition error.');
     });
 
     it('sends every transfer, resolves links and stores the message', async () => {
       mockUsers([smsUser('u-complex')]);
-      app.nock(PERSIST_LINK_URL).post('/link').reply(200, 'https://link.example.test/short');
-      app
+      ctx.app.nock(PERSIST_LINK_URL).post('/link').reply(200, 'https://link.example.test/short');
+      ctx.app
         .nock(PERSIST_LINK_URL)
         .post('/link', (body: any) => body.type === 'openStack' && body.options.fileName === 'a.pdf')
         .reply(200, 'https://link.example.test/a');
-      app
+      ctx.app
         .nock(ECONSULTING_URL)
         .post('/send', (body: any) => body.Channel === '2' && body.Phone === PHONE && body.MsgDoc === 'https://link.example.test/a' && body.G === 1)
         .reply(200, { MessageID: 'sms-1' });
-      app
+      ctx.app
         .nock(ECONSULTING_URL)
         .post('/send', (body: any) => body.Channel === '3' && body.email === 'user@example.test')
         .reply(200, { MessageID: 'mail-1' });
@@ -290,7 +285,7 @@ describe('Message Controller: SMS and complex sending', () => {
 
     it('sends postal letters with the recipient name and skips unknown transfers', async () => {
       mockUsers([smsUser('u-complex')]);
-      app
+      ctx.app
         .nock(ECONSULTING_URL)
         .post('/send', (body: any) => body.Channel === '4' && body.NameFirst === 'Ann' && body.NameSecond === 'Doe' && body.NameMiddle === 'M')
         .reply(200, { MessageID: 'letter-1' });
@@ -306,7 +301,7 @@ describe('Message Controller: SMS and complex sending', () => {
     });
 
     it('works without a user id and stores the ipn', async () => {
-      app.nock(ECONSULTING_URL).post('/send').reply(200, { MessageID: 'm-ipn' });
+      ctx.app.nock(ECONSULTING_URL).post('/send').reply(200, { MessageID: 'm-ipn' });
       const res = await post(
         valid({ transfers: ['push'], destination: { ipn: '1234567890', address: 'Test street' }, text: { medium: 'm' } }),
       ).expect(200);
@@ -315,19 +310,19 @@ describe('Message Controller: SMS and complex sending', () => {
 
     it('answers 500 when the attachment link can not be created', async () => {
       mockUsers([smsUser('u-complex')]);
-      app.nock(PERSIST_LINK_URL).post('/link').reply(500, {});
+      ctx.app.nock(PERSIST_LINK_URL).post('/link').reply(500, {});
       await post(valid({ options: { postal: { attach: ['a.pdf'] } }, text: { medium: 'm' } })).expect(500);
     });
 
     it('answers 500 when the message can not be stored', async () => {
-      app.nock(ECONSULTING_URL).post('/send').reply(200, { MessageID: 'm-bad' });
+      ctx.app.nock(ECONSULTING_URL).post('/send').reply(200, { MessageID: 'm-bad' });
       const res = await post(valid({ transfers: ['push'], destination: { ipn: 'x'.repeat(300) }, text: { medium: 'm' } })).expect(500);
       expect(res.body.error.message).toBe('Incomming message saving error.');
     });
 
     it('answers 500 when the user message can not be stored', async () => {
       mockUsers([smsUser('u-complex')]);
-      app.nock(ECONSULTING_URL).post('/send').reply(200, { MessageID: 'm-um' });
+      ctx.app.nock(ECONSULTING_URL).post('/send').reply(200, { MessageID: 'm-um' });
       const { UsersMessagesModel } = require('../src/models/users_messages');
       const UsersMessages = new UsersMessagesModel().UsersMessages;
       const spy = jest.spyOn(UsersMessages, 'create').mockRejectedValue(new Error('db'));

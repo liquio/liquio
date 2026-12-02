@@ -6,30 +6,12 @@ import { TestApp, TEST_AUTH_HEADER } from './test-app';
 const md5 = (data: string) => crypto.createHash('md5').update(data).digest('hex');
 
 describe('Auth and security middleware', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
+  const ctx = TestApp.use();
 
   describe('Basic auth (checkAuth)', () => {
     const basic = (value: string) => `Basic ${Buffer.from(value).toString('base64')}`;
     const get = (authorization?: string) => {
-      const req = app.request().get('/transport');
+      const req = ctx.app.request().get('/transport');
       return authorization === undefined ? req : req.set('Authorization', authorization);
     };
 
@@ -75,7 +57,7 @@ describe('Auth and security middleware', () => {
       const saved = getConf().testService;
       getConf().testService = undefined;
       try {
-        const res = await app.request().post('/message/test/sms').set('Authorization', 'anything').expect(401);
+        const res = await ctx.app.request().post('/message/test/sms').set('Authorization', 'anything').expect(401);
         expect(res.body.message).toBe('Test auth token not defined in config.');
       } finally {
         getConf().testService = saved;
@@ -93,7 +75,7 @@ describe('Auth and security middleware', () => {
     });
 
     const challenge = async (method: string, uri: string) => {
-      const res = await (app.request() as any)[method.toLowerCase()](uri);
+      const res = await (ctx.app.request() as any)[method.toLowerCase()](uri);
       expect(res.status).toBe(401);
       const header: string = res.headers['www-authenticate'];
       return { nonce: /nonce="([^"]+)"/.exec(header)![1], header };
@@ -115,12 +97,12 @@ describe('Auth and security middleware', () => {
     });
 
     it('rejects incomplete Digest parameters', async () => {
-      const res = await app.request().get('/configs').set('Authorization', 'Digest username="x"').expect(401);
+      const res = await ctx.app.request().get('/configs').set('Authorization', 'Digest username="x"').expect(401);
       expect(res.body.message).toBe('Not valid authorization params');
     });
 
     it('rejects an invalid nonce', async () => {
-      const res = await app
+      const res = await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', 'bad.nonce.value'))
@@ -130,7 +112,7 @@ describe('Auth and security middleware', () => {
 
     it('rejects a signed uri that differs from the requested one', async () => {
       const { nonce } = await challenge('GET', '/configs');
-      const res = await app
+      const res = await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/other', nonce))
@@ -140,13 +122,13 @@ describe('Auth and security middleware', () => {
 
     it('rejects an unknown login and a wrong password', async () => {
       const { nonce } = await challenge('GET', '/configs');
-      const unknown = await app
+      const unknown = await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', nonce, { username: 'nobody' }))
         .expect(401);
       expect(unknown.body.message).toBe('Not valid login');
-      const wrong = await app
+      const wrong = await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', nonce, { password: 'wrong' }))
@@ -156,23 +138,23 @@ describe('Auth and security middleware', () => {
 
     it('accepts valid credentials once per nonce counter and rejects a replay', async () => {
       const { nonce } = await challenge('GET', '/configs');
-      await app
+      await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', nonce))
         .expect(200);
-      const replay = await app
+      const replay = await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', nonce))
         .expect(401);
       expect(replay.body.message).toBe('Nonce count not valid');
-      await app
+      await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', nonce, { nc: '00000002' }))
         .expect(200);
-      const badNc = await app
+      const badNc = await ctx.app
         .request()
         .get('/configs')
         .set('Authorization', digest('GET', '/configs', nonce, { nc: 'zz' }))
@@ -183,7 +165,7 @@ describe('Auth and security middleware', () => {
     it('manages configs: create, list, update, delete', async () => {
       const call = async (method: string, uri: string, body?: any) => {
         const { nonce } = await challenge(method, uri);
-        const req = (app.request() as any)[method.toLowerCase()](uri).set('Authorization', digest(method, uri, nonce));
+        const req = (ctx.app.request() as any)[method.toLowerCase()](uri).set('Authorization', digest(method, uri, nonce));
         return body === undefined ? req : req.send(body);
       };
 
@@ -211,7 +193,7 @@ describe('Auth and security middleware', () => {
 
   describe('Security headers, CORS and sanitization', () => {
     it('sets hardening headers on every response', async () => {
-      const res = await app.request().get('/test/ping').expect(200);
+      const res = await ctx.app.request().get('/test/ping').expect(200);
       expect(res.headers['x-content-type-options']).toBe('nosniff');
       expect(res.headers['x-frame-options']).toBe('DENY');
       expect(res.headers['x-xss-protection']).toBe('1; mode=block');
@@ -223,7 +205,7 @@ describe('Auth and security middleware', () => {
       const saved = process.env.NODE_ENV;
       process.env.NODE_ENV = 'production';
       try {
-        const res = await app.request().get('/test/ping').expect(200);
+        const res = await ctx.app.request().get('/test/ping').expect(200);
         expect(res.headers['strict-transport-security']).toContain('max-age=31536000');
       } finally {
         process.env.NODE_ENV = saved;
@@ -231,7 +213,7 @@ describe('Auth and security middleware', () => {
     });
 
     it('answers a preflight request from an allowed origin', async () => {
-      const res = await app
+      const res = await ctx.app
         .request()
         .options('/message')
         .set('Origin', 'http://localhost:3000')
@@ -241,14 +223,14 @@ describe('Auth and security middleware', () => {
     });
 
     it('strips dangerous markup from query values before the controller sees them', async () => {
-      const created = await app
+      const created = await ctx.app
         .request()
         .post('/template')
         .set('Authorization', TEST_AUTH_HEADER)
         .send({ type: 'sms', text: 'sanitize me', title: 'Sanitize' })
         .expect(200);
       const id = created.body.template_id;
-      const res = await app
+      const res = await ctx.app
         .request()
         .get('/template')
         .query({ template_id: `<script>alert(1)</script>${id}` })
@@ -257,12 +239,17 @@ describe('Auth and security middleware', () => {
     });
 
     it('answers 404 JSON for unknown routes', async () => {
-      const res = await app.request().get('/no/such/route').expect(404);
+      const res = await ctx.app.request().get('/no/such/route').expect(404);
       expect(res.body).toEqual({ code: 'ResourceNotFound', message: '/no/such/route does not exist' });
     });
 
     it('turns a malformed JSON body into an error response', async () => {
-      const res = await app.request().post('/template').set('Authorization', TEST_AUTH_HEADER).set('Content-Type', 'application/json').send('{bad');
+      const res = await ctx.app
+        .request()
+        .post('/template')
+        .set('Authorization', TEST_AUTH_HEADER)
+        .set('Content-Type', 'application/json')
+        .send('{bad');
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error: 'Internal server error' });
     });
