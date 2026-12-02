@@ -14,7 +14,29 @@ export class ValidatorError {
     // Define params.
     this.dataPath = ValidatorError.toDataPath(ajvError.instancePath ?? '');
     this.validationParam = Object.values(ajvError.params)[0];
-    this.message = typeof ajvError.message === 'string' ? ajvError.message.replace(/^must\b/, 'should') : ajvError.message;
+    this.message = ValidatorError.toLegacyMessage(ajvError);
+  }
+
+  /**
+   * Convert AJV 8 message to the AJV 6 wording.
+   * @param {object} ajvError AJV error.
+   * @returns {any} Legacy message.
+   */
+  private static toLegacyMessage(ajvError): any {
+    const message = ajvError.message;
+    if (typeof message !== 'string') return message;
+    switch (ajvError.keyword) {
+      case 'minLength':
+        return `should NOT be shorter than ${ajvError.params?.limit} characters`;
+      case 'maxLength':
+        return `should NOT be longer than ${ajvError.params?.limit} characters`;
+      case 'contains':
+        return 'should contain a valid item';
+      case 'propertyNames':
+        return `property name '${ajvError.params?.propertyName}' is invalid`;
+      default:
+        return message.replace(/^must\b/, 'should');
+    }
   }
 
   /**
