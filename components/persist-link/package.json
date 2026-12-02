@@ -1,6 +1,6 @@
 {
   "name": "liquio-persist-link",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "Persist link",
   "main": "dist/index.js",
   "directories": {
