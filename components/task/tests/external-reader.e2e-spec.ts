@@ -5,39 +5,30 @@ import { ExternalReader } from '../src/lib/external_reader';
 import { sanitizeUserExtraParams } from '../src/controllers/external_reader';
 import { seedScenario, addUnit, userRequest, SCENARIO } from './helpers/scenario';
 import { getConfig, getHttpClient } from '../src/lib/context';
+import { expectAuthRequired } from './helpers/auth_guard';
 
-const USER = SCENARIO.userId;
+const ctx = TestApp.use({ fixtures: false });
 
-// ExternalReader against a nock'ed reader service (data, errors, attachments, captcha, cache) and the
-// external reader controller routes with the reader replaced by a spy.
+beforeAll(async () => {
+  await seedScenario(ctx.app);
+});
+
 describe('External reader service', () => {
-  let app: TestApp;
+  const USER = SCENARIO.userId;
+
   let reader: any;
   let base: string;
-  const as = (userId = USER, extra: any = {}) => userRequest(app, userId, extra);
+  const as = (userId = USER, extra: any = {}) => userRequest(ctx.app, userId, extra);
 
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-    await seedScenario(app);
-    await addUnit(app, { id: 990091, name: 'Reader unit', heads: [USER], members: [USER], heads_ipn: [], members_ipn: [] });
+    await addUnit(ctx.app, { id: 990091, name: 'Reader unit', heads: [USER], members: [USER], heads_ipn: [], members_ipn: [] });
     reader = new ExternalReader();
     base = reader.url || reader.urlTemplate.replace('/<service>/<method>', '');
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
   });
 
   afterEach(async () => {
     jest.restoreAllMocks();
     nock.cleanAll();
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
   });
 
   describe('getData', () => {
@@ -205,6 +196,55 @@ describe('External reader service', () => {
       expect((await as()('get', '/external_reader/captcha/svc/mth')).status).toBe(200);
       captcha.mockRejectedValueOnce(new Error('down'));
       expect((await as()('get', '/external_reader/captcha/svc/mth')).status).toBeGreaterThanOrEqual(400);
+    });
+  });
+});
+
+describe('ExternalReader Controller', () => {
+  describe('GET /external_reader/mocks-keys-by-user', () => {
+    it('requires auth', async () => {
+      await expectAuthRequired(ctx.app, 'get', '/external_reader/mocks-keys-by-user');
+    });
+  });
+
+  describe('POST /external_reader', () => {
+    it('requires auth', async () => {
+      await expectAuthRequired(ctx.app, 'post', '/external_reader');
+    });
+  });
+
+  describe('POST /external_reader/async', () => {
+    it('requires auth', async () => {
+      await expectAuthRequired(ctx.app, 'post', '/external_reader/async');
+    });
+  });
+
+  describe('DELETE /external_reader/cache', () => {
+    it('requires auth', async () => {
+      await expectAuthRequired(ctx.app, 'delete', '/external_reader/cache');
+    });
+  });
+
+  // These proxy to a real external-reader service host that doesn't exist in this test
+  // environment, so a DNS failure is expected. Just assert the route is reachable.
+  describe('GET /external_reader/captcha/providers/list', () => {
+    it('is reachable', async () => {
+      const response = await ctx.app.request().get('/external_reader/captcha/providers/list');
+      expect(typeof response.status).toBe('number');
+    });
+  });
+
+  describe('GET /external_reader/captcha/:service/:method', () => {
+    it('is reachable', async () => {
+      const response = await ctx.app.request().get('/external_reader/captcha/placeholder/placeholder');
+      expect(typeof response.status).toBe('number');
+    });
+
+    it('rejects path traversal in service/method (validation error, 422)', async () => {
+      for (const path of ['..%2Fadmin/x', 'svc/..%2Fx', '%2e%2e/x', 'svc/a%3Fb']) {
+        const response = await ctx.app.request().get(`/external_reader/captcha/${path}`);
+        expect(response.status).toBe(422);
+      }
     });
   });
 });

@@ -17,6 +17,7 @@ import { resetIdApiClient, resetRegisterApiClient } from '@liquio/back-core';
 
 import { BpmnTaskCore } from '../src/bootstrap';
 import { getConfig, getMessageBus } from '../src/lib/context';
+import { prepareFixtures } from './fixtures';
 
 const httpCommon = require('node:_http_common');
 
@@ -89,6 +90,7 @@ export class TestApp extends BpmnTaskCore {
 
   testAmqpConnection: any;
   testAmqpChannel: any;
+  stopped = false;
 
   static async setup() {
     // `init` creates the id-api client from this app's config, so drop the one of a previous app.
@@ -260,6 +262,35 @@ export class TestApp extends BpmnTaskCore {
     }
   }
 
+  // Register the hooks that boot the shared containers and the app once for the spec file, and return the handle holding the app.
+  static use(options: { fixtures?: boolean } = {}): { readonly app: TestApp } {
+    const handle: { app: TestApp } = { app: undefined as any };
+
+    beforeAll(async () => {
+      await TestApp.beforeAll();
+      handle.app = await TestApp.setup();
+      if (options.fixtures !== false) {
+        await prepareFixtures(handle.app);
+      }
+    });
+
+    afterAll(async () => {
+      // A test may stop the app itself (and tidy up after it), so only destroy a running one.
+      if (!handle.app?.stopped) await handle.app?.destroy();
+      await TestApp.afterAll();
+    });
+
+    beforeEach(async () => {
+      await TestApp.beforeEach();
+    });
+
+    afterEach(async () => {
+      await TestApp.afterEach();
+    });
+
+    return handle;
+  }
+
   // Run this after each test
   static async afterEach() {
     // Fail if not all nocks were used
@@ -364,6 +395,11 @@ export class TestApp extends BpmnTaskCore {
       if (Date.now() - started > timeoutMs) throw new Error('waitFor: timeout');
       await new Promise((resolve) => setTimeout(resolve, intervalMs));
     }
+  }
+
+  async stop(...args: Parameters<BpmnTaskCore['stop']>) {
+    this.stopped = true;
+    return super.stop(...args);
   }
 
   // Destroy the application

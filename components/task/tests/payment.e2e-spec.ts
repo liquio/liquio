@@ -1,53 +1,120 @@
 import { TestApp } from './test-app';
+import { Provider } from '../src/services/payment/providers/provider';
 import { expectAuthRequired } from './helpers/auth_guard';
 import { PaymentService } from '../src/services/payment';
 import { getConfig, getModels } from '../src/lib/context';
 
-// Test fixture identifiers.
-const TEST_USER_ID = '61efddaa351d6219eee09043';
-const DOCUMENT_TEMPLATE_ID = 900001;
-const DOCUMENT_ID = 'a1000000-0000-4000-8000-000000000001';
-const WORKFLOW_ID = 'a2000000-0000-4000-8000-000000000002';
-const TASK_ID = 'a3000000-0000-4000-8000-000000000003';
-const TASK_TEMPLATE_ID = 900002;
-// Schema-style path (as stored on the payment control itself and passed to the payment
-// endpoints); mirrors a real payment workflow template, where the control lives nested under a
-// dedicated step rather than at the schema root. controllers/payment.ts strips ".properties."
-// segments to get the document-data path, so the persisted data lives at payment.paymentControl.
-const PAYMENT_CONTROL_PATH = 'payment.properties.paymentControl';
+const ctx = TestApp.use({ fixtures: false });
 
-// Fixture provider/customer names.
-const PROVIDER_NAME = 'testProviderFake';
-const PROVIDER_NAME_ERROR = 'testProviderFakeError';
-const PROVIDER_NAME_TRANSACTION_BINDING = 'testProviderFakeTransactionBinding';
-const CUSTOMER_SUCCESS = 'testProvider';
-const CUSTOMER_ERROR = 'testProviderErr';
-const CUSTOMER_ERROR_NO_REDIRECT = 'testProviderErrNoRedirect';
-const CUSTOMER_TRANSACTION_BINDING = 'testProviderTransactionBinding';
+describe('Payment provider service', () => {
+  const OVERRIDE = 'Method must be override for a specific provider.';
 
-const FAKE_TRANSACTION_ID = 'txn-success-1';
-const FAKE_CALCULATE_RESULT = {
-  transactionId: FAKE_TRANSACTION_ID,
-  amount: 100,
-  url: 'https://fake-provider.example/pay/txn-success-1',
-};
-const FAKE_REDIRECT_URL = 'https://fake-provider.example/redirect-success';
-const DEFAULT_REDIRECT_URL = 'https://default-redirect.example';
-const RETURN_SUCCESS_REDIRECT_URL = 'https://fake-provider.example/redirect-return-success';
-const RETURN_FAIL_REDIRECT_URL = 'https://fake-provider.example/redirect-return-fail';
-const TRANSACTION_BINDING_REDIRECT_URL = 'https://fake-provider.example/redirect-transaction-binding';
+  const provider = () => new Provider();
 
-const BASIC_AUTH_TOKEN_RAW = 'dGVzdDp0ZXN0IC1uCg==';
-const BASIC_AUTH_TOKEN = `Basic ${BASIC_AUTH_TOKEN_RAW}`;
+  it('leaves provider specific methods to the implementation', async () => {
+    await expect(provider().calculatePayment()).rejects.toThrow(OVERRIDE);
+    await expect(provider().handleStatus()).rejects.toThrow(OVERRIDE);
+    expect(() => provider().decodePaymentData()).toThrow(OVERRIDE);
+    expect(() => provider().sendCheckRequest()).toThrow(OVERRIDE);
+    expect(() => provider().unHoldPayment()).toThrow(OVERRIDE);
+  });
+
+  it('encodes and decodes a transaction id', () => {
+    const id = provider().generateTransactionId('doc-1', 'pay.properties.control');
+    const decoded = provider().decodeTransactionId(id);
+    expect(decoded).toMatchObject({ transactionId: id, documentId: 'doc-1', paymentControlPath: 'pay.properties.control' });
+    expect(decoded.timeStamp).toBeGreaterThan(0);
+    expect(provider().generateUniqueOrderId()).toMatch(/^[0-9A-Z]+$/);
+  });
+
+  it('calculates the amount from recipients', () => {
+    const schema = {
+      properties: { pay: { recipients: [{ amount: '(document) => 5', description: '() => "Fee"', currency: 'UAH' }, { amount: '() => 0' }] } },
+    };
+    expect(provider().getPaymentAmount({ id: 'd' }, 'pay', schema)).toEqual([{ amount: 5, description: 'Fee', currency: 'UAH' }]);
+  });
+
+  it('calculates the amount from single formulas', () => {
+    const fn = (value: string) => `() => ${value}`;
+    const schema = {
+      properties: {
+        pay: {
+          amount: fn('7'),
+          description: fn('"D"'),
+          orderId: fn('"O"'),
+          recipient: fn('"R"'),
+          payer: fn('"P"'),
+          suffixFormula: fn('"S"'),
+          orderNum: fn('3'),
+        },
+      },
+    };
+    const expected = { recipient: 'R', amount: 7, description: 'D', orderId: 'O', payer: 'P', orderIdSuffix: 'S', orderNum: 3 };
+    expect(provider().getPaymentAmount({ id: 'd' }, 'pay', schema)).toEqual(expected);
+    expect(provider().getPaymentAmount({ id: 'd' }, 'pay', schema, { isReturnOnlyList: true })).toEqual([expected]);
+  });
+
+  it('forms the front redirect url', () => {
+    const url = provider().formFrontRedirectUrl(
+      { taskId: 't1' },
+      { frontRedirectUrl: 'https://front.example/tasks/{taskId}' },
+      'step.properties.pay',
+    );
+    expect(url).toBe('https://front.example/tasks/t1/step');
+    expect(provider().formFrontRedirectUrl({}, { frontRedirectUrl: 'https://front.example' }, '')).toBe('https://front.example');
+  });
+
+  it('splits strings and parses amounts', () => {
+    expect(provider().splitString('abcdefg', 3, [])).toEqual(['abc', 'def', 'g']);
+    expect(provider().splitString('', 3, ['x'])).toEqual(['x']);
+    expect(provider().parseAmount(5)).toBe(5);
+    expect(provider().parseAmount('1,5')).toBe(1.5);
+    expect(() => provider().parseAmount('abc')).toThrow('Cannot parse amount');
+    expect(() => provider().parseAmount({})).toThrow('Cannot parse amount');
+  });
+});
 
 describe('Payment Controller', () => {
-  let app: TestApp;
+  // Test fixture identifiers.
+  const TEST_USER_ID = '61efddaa351d6219eee09043';
+  const DOCUMENT_TEMPLATE_ID = 900001;
+  const DOCUMENT_ID = 'a1000000-0000-4000-8000-000000000001';
+  const WORKFLOW_ID = 'a2000000-0000-4000-8000-000000000002';
+  const TASK_ID = 'a3000000-0000-4000-8000-000000000003';
+  const TASK_TEMPLATE_ID = 900002;
+  // Schema-style path (as stored on the payment control itself and passed to the payment
+  // endpoints); mirrors a real payment workflow template, where the control lives nested under a
+  // dedicated step rather than at the schema root. controllers/payment.ts strips ".properties."
+  // segments to get the document-data path, so the persisted data lives at payment.paymentControl.
+  const PAYMENT_CONTROL_PATH = 'payment.properties.paymentControl';
+  // Fixture provider/customer names.
+  const PROVIDER_NAME = 'testProviderFake';
+  const PROVIDER_NAME_ERROR = 'testProviderFakeError';
+  const PROVIDER_NAME_TRANSACTION_BINDING = 'testProviderFakeTransactionBinding';
+  const CUSTOMER_SUCCESS = 'testProvider';
+  const CUSTOMER_ERROR = 'testProviderErr';
+  const CUSTOMER_ERROR_NO_REDIRECT = 'testProviderErrNoRedirect';
+  const CUSTOMER_TRANSACTION_BINDING = 'testProviderTransactionBinding';
+  const FAKE_TRANSACTION_ID = 'txn-success-1';
+  const FAKE_CALCULATE_RESULT = {
+    transactionId: FAKE_TRANSACTION_ID,
+    amount: 100,
+    url: 'https://fake-provider.example/pay/txn-success-1',
+  };
+  const FAKE_REDIRECT_URL = 'https://fake-provider.example/redirect-success';
+  const DEFAULT_REDIRECT_URL = 'https://default-redirect.example';
+  const RETURN_SUCCESS_REDIRECT_URL = 'https://fake-provider.example/redirect-return-success';
+  const RETURN_FAIL_REDIRECT_URL = 'https://fake-provider.example/redirect-return-fail';
+  const TRANSACTION_BINDING_REDIRECT_URL = 'https://fake-provider.example/redirect-transaction-binding';
+  const BASIC_AUTH_TOKEN_RAW = 'dGVzdDp0ZXN0IC1uCg==';
+  const BASIC_AUTH_TOKEN = `Basic ${BASIC_AUTH_TOKEN_RAW}`;
+
   let paymentService: any;
 
   // Authenticate a request as the fixture user (individual role) via a fresh, single-use nock.
   function authenticateAsFixtureUser() {
-    const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-    app.nockId
+    const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+    ctx.app.nockId
       .get('/user/info')
       .query({ access_token: payload.authTokens.accessToken })
       .once()
@@ -56,14 +123,11 @@ describe('Payment Controller', () => {
   }
 
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
     // Fixture document template with a payment control nested under a "payment" step, shaped
     // after a real payment workflow template: recipient/amount formulas resolved against the
     // document, and a checkValid rule requiring a successful entry in the processed history
     // before the step is considered valid.
-    await app.model('documentTemplate').create({
+    await ctx.app.model('documentTemplate').create({
       id: DOCUMENT_TEMPLATE_ID,
       name: 'Payment Test Template',
       json_schema: JSON.stringify({
@@ -107,7 +171,7 @@ describe('Payment Controller', () => {
     });
 
     // Fixture document + task owned by the fixture user (createdBy grants access directly).
-    await app.model('document').create({
+    await ctx.app.model('document').create({
       id: DOCUMENT_ID,
       document_template_id: DOCUMENT_TEMPLATE_ID,
       document_state_id: 1,
@@ -119,7 +183,7 @@ describe('Payment Controller', () => {
       asic: { asicmanifestFileId: null, filesIds: [] },
     });
 
-    await app.model('task').create({
+    await ctx.app.model('task').create({
       id: TASK_ID,
       task_template_id: TASK_TEMPLATE_ID,
       workflow_id: WORKFLOW_ID,
@@ -201,7 +265,7 @@ describe('Payment Controller', () => {
     // / payment.paymentControl.calculatedHistory) so the webhook (`handleStatus`) tests below
     // have a matching transactionId/document to update.
     const jwt = authenticateAsFixtureUser();
-    await app
+    await ctx.app
       .request()
       .post(`/documents/${DOCUMENT_ID}/calc_payment`)
       .set('token', jwt)
@@ -209,34 +273,21 @@ describe('Payment Controller', () => {
       .expect(200);
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
   describe('POST /payment/:customer/confirm_code', () => {
     it('requires auth', async () => {
-      await expectAuthRequired(app, 'post', '/payment/:customer/confirm_code');
+      await expectAuthRequired(ctx.app, 'post', '/payment/:customer/confirm_code');
     });
   });
 
   describe('POST /documents/:id/calc_payment', () => {
     it('requires auth', async () => {
-      await expectAuthRequired(app, 'post', '/documents/:id/calc_payment');
+      await expectAuthRequired(ctx.app, 'post', '/documents/:id/calc_payment');
     });
 
     it('calculates payment via the fixture provider and returns the updated document', async () => {
       const jwt = authenticateAsFixtureUser();
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .post(`/documents/${DOCUMENT_ID}/calc_payment`)
         .set('token', jwt)
@@ -271,7 +322,7 @@ describe('Payment Controller', () => {
     let calculateCallCount = 0;
 
     beforeAll(async () => {
-      await app.model('documentTemplate').create({
+      await ctx.app.model('documentTemplate').create({
         id: PENDING_DOCUMENT_TEMPLATE_ID,
         name: 'Payment Pending Test Template',
         json_schema: JSON.stringify({
@@ -306,7 +357,7 @@ describe('Payment Controller', () => {
         additional_data_to_sign: null,
       });
 
-      await app.model('document').create({
+      await ctx.app.model('document').create({
         id: PENDING_DOCUMENT_ID,
         document_template_id: PENDING_DOCUMENT_TEMPLATE_ID,
         document_state_id: 1,
@@ -318,7 +369,7 @@ describe('Payment Controller', () => {
         asic: { asicmanifestFileId: null, filesIds: [] },
       });
 
-      await app.model('task').create({
+      await ctx.app.model('task').create({
         id: PENDING_TASK_ID,
         task_template_id: PENDING_TASK_TEMPLATE_ID,
         workflow_id: PENDING_WORKFLOW_ID,
@@ -363,7 +414,7 @@ describe('Payment Controller', () => {
     });
 
     it('reuses the still-pending checkout instead of minting a new one when calc_payment is called again before it resolves', async () => {
-      const first = await app
+      const first = await ctx.app
         .request()
         .post(`/documents/${PENDING_DOCUMENT_ID}/calc_payment`)
         .set('token', authenticateAsFixtureUser())
@@ -378,7 +429,7 @@ describe('Payment Controller', () => {
       // calc_payment before the customer has finished paying in the first tab. A fresh token is
       // authenticated here (mirroring a genuinely separate tab/request) since each authenticated
       // request consumes its own single-use `/user/info` nock mock.
-      const second = await app
+      const second = await ctx.app
         .request()
         .post(`/documents/${PENDING_DOCUMENT_ID}/calc_payment`)
         .set('token', authenticateAsFixtureUser())
@@ -412,7 +463,7 @@ describe('Payment Controller', () => {
     let calculateCallCount = 0;
 
     beforeAll(async () => {
-      await app.model('documentTemplate').create({
+      await ctx.app.model('documentTemplate').create({
         id: FAILED_DOCUMENT_TEMPLATE_ID,
         name: 'Payment Restart-After-Failure Test Template',
         json_schema: JSON.stringify({
@@ -447,7 +498,7 @@ describe('Payment Controller', () => {
         additional_data_to_sign: null,
       });
 
-      await app.model('document').create({
+      await ctx.app.model('document').create({
         id: FAILED_DOCUMENT_ID,
         document_template_id: FAILED_DOCUMENT_TEMPLATE_ID,
         document_state_id: 1,
@@ -459,7 +510,7 @@ describe('Payment Controller', () => {
         asic: { asicmanifestFileId: null, filesIds: [] },
       });
 
-      await app.model('task').create({
+      await ctx.app.model('task').create({
         id: FAILED_TASK_ID,
         task_template_id: FAILED_TASK_TEMPLATE_ID,
         workflow_id: FAILED_WORKFLOW_ID,
@@ -504,7 +555,7 @@ describe('Payment Controller', () => {
     });
 
     it('mints a fresh checkout (does not get stuck on the dead one) when the previous payment already failed on the provider', async () => {
-      const first = await app
+      const first = await ctx.app
         .request()
         .post(`/documents/${FAILED_DOCUMENT_ID}/calc_payment`)
         .set('token', authenticateAsFixtureUser())
@@ -516,7 +567,7 @@ describe('Payment Controller', () => {
       expect(firstCalculated.transactionId).toBe('txn-failed-1');
 
       // Customer clicks "try again" after PAYONE declined the card on the first checkout.
-      const second = await app
+      const second = await ctx.app
         .request()
         .post(`/documents/${FAILED_DOCUMENT_ID}/calc_payment`)
         .set('token', authenticateAsFixtureUser())
@@ -546,13 +597,13 @@ describe('Payment Controller', () => {
 
   describe('GET /payment/receipt', () => {
     it('requires auth', async () => {
-      await expectAuthRequired(app, 'get', '/payment/receipt');
+      await expectAuthRequired(ctx.app, 'get', '/payment/receipt');
     });
 
     it('returns the fixture provider receipt info for an authenticated request', async () => {
       const jwt = authenticateAsFixtureUser();
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .get('/payment/receipt')
         .set('token', jwt)
@@ -565,7 +616,7 @@ describe('Payment Controller', () => {
 
   describe('POST /validate_apple_pay_session', () => {
     it('requires auth', async () => {
-      await expectAuthRequired(app, 'post', '/validate_apple_pay_session');
+      await expectAuthRequired(ctx.app, 'post', '/validate_apple_pay_session');
     });
 
     // Note: document.validateApplePaySession does not go through PaymentService/a provider at
@@ -576,13 +627,13 @@ describe('Payment Controller', () => {
 
   describe('GET /payment/withdrawal_status', () => {
     it('requires auth', async () => {
-      await expectAuthRequired(app, 'get', '/payment/withdrawal_status');
+      await expectAuthRequired(ctx.app, 'get', '/payment/withdrawal_status');
     });
 
     it('returns the fixture provider withdrawal status for an authenticated request', async () => {
       const jwt = authenticateAsFixtureUser();
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .get('/payment/withdrawal_status')
         .set('token', jwt)
@@ -595,13 +646,13 @@ describe('Payment Controller', () => {
 
   describe('POST /payment/cancelOrder', () => {
     it('requires basic auth credentials', async () => {
-      await app.request().post('/payment/cancelOrder').expect(401);
+      await ctx.app.request().post('/payment/cancelOrder').expect(401);
     });
 
     it('cancels the order via the fixture provider when authenticated', async () => {
       getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .post('/payment/cancelOrder')
         .set('Authorization', BASIC_AUTH_TOKEN)
@@ -624,12 +675,12 @@ describe('Payment Controller', () => {
   // errors out. Just assert the route is reachable and handled by the controller.
   describe('GET /payment/:customer/:status', () => {
     it('is reachable', async () => {
-      const response = await app.request().get('/payment/unknown-customer/success');
+      const response = await ctx.app.request().get('/payment/unknown-customer/success');
       expect(typeof response.status).toBe('number');
     });
 
     it('persists a raw payment_logs row before processing and a processed row after, then redirects to the fixture provider url', async () => {
-      const paymentLogsModel = app.model('paymentLogs');
+      const paymentLogsModel = ctx.app.model('paymentLogs');
 
       // Instrument the fixture provider to assert, from inside the request lifecycle, that the
       // raw payment_logs row is already persisted by the time the provider is invoked (i.e.
@@ -647,7 +698,7 @@ describe('Payment Controller', () => {
         const rawCountBefore = await paymentLogsModel.count({ where: { payment_action: 'raw' } });
         const processedCountBefore = await paymentLogsModel.count({ where: { payment_action: 'processed' } });
 
-        const response = await app.request().get(`/payment/${CUSTOMER_SUCCESS}/success`);
+        const response = await ctx.app.request().get(`/payment/${CUSTOMER_SUCCESS}/success`);
 
         // Raw row already existed (with payment_action 'raw') before the provider ran.
         expect(rawRowSeenDuringProcessing).toBeDefined();
@@ -694,21 +745,21 @@ describe('Payment Controller', () => {
     });
 
     it('falls back to paymentConfig.defaultRedirect when the fixture provider throws', async () => {
-      const response = await app.request().get(`/payment/${CUSTOMER_ERROR}/success`);
+      const response = await ctx.app.request().get(`/payment/${CUSTOMER_ERROR}/success`);
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(DEFAULT_REDIRECT_URL);
     });
 
     it('suppresses the fallback redirect when the noRedirect query param is set, even with a default redirect configured', async () => {
-      const response = await app.request().get(`/payment/${CUSTOMER_ERROR}/success`).query({ noRedirect: '1' });
+      const response = await ctx.app.request().get(`/payment/${CUSTOMER_ERROR}/success`).query({ noRedirect: '1' });
 
       expect(response.status).not.toBe(302);
       expect(response.body.error).toBeDefined();
     });
 
     it('suppresses the fallback redirect when paymentConfig[customer].isDisableRedirectOnErrorCallback is set, independently of noRedirect', async () => {
-      const response = await app.request().get(`/payment/${CUSTOMER_ERROR_NO_REDIRECT}/success`);
+      const response = await ctx.app.request().get(`/payment/${CUSTOMER_ERROR_NO_REDIRECT}/success`);
 
       expect(response.status).not.toBe(302);
       expect(response.body.error).toBeDefined();
@@ -723,7 +774,7 @@ describe('Payment Controller', () => {
   // its real name and pin down that success/fail resolve to different front-end redirect targets.
   describe('GET /payment/:customer/return', () => {
     it('is reachable', async () => {
-      const response = await app.request().get('/payment/unknown-customer/return');
+      const response = await ctx.app.request().get('/payment/unknown-customer/return');
       expect(typeof response.status).toBe('number');
     });
 
@@ -742,7 +793,7 @@ describe('Payment Controller', () => {
       };
 
       try {
-        const response = await app.request().get(`/payment/${CUSTOMER_SUCCESS}/return`);
+        const response = await ctx.app.request().get(`/payment/${CUSTOMER_SUCCESS}/return`);
 
         expect(receivedStatus).toBe('return');
         expect(response.status).toBe(302);
@@ -763,7 +814,7 @@ describe('Payment Controller', () => {
       });
 
       try {
-        const response = await app.request().get(`/payment/${CUSTOMER_SUCCESS}/return`);
+        const response = await ctx.app.request().get(`/payment/${CUSTOMER_SUCCESS}/return`);
 
         expect(response.status).toBe(302);
         expect(response.headers.location).toBe(RETURN_FAIL_REDIRECT_URL);
@@ -774,7 +825,7 @@ describe('Payment Controller', () => {
     });
 
     it('falls back to paymentConfig.defaultRedirect when the fixture provider throws on return', async () => {
-      const response = await app.request().get(`/payment/${CUSTOMER_ERROR}/return`);
+      const response = await ctx.app.request().get(`/payment/${CUSTOMER_ERROR}/return`);
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(DEFAULT_REDIRECT_URL);
@@ -783,16 +834,16 @@ describe('Payment Controller', () => {
 
   describe('POST /payment/:customer/:status', () => {
     it('is reachable', async () => {
-      const response = await app.request().post('/payment/unknown-customer/success');
+      const response = await ctx.app.request().post('/payment/unknown-customer/success');
       expect(typeof response.status).toBe('number');
     });
 
     it('persists raw and processed payment_logs rows and redirects to the fixture provider url', async () => {
-      const paymentLogsModel = app.model('paymentLogs');
+      const paymentLogsModel = ctx.app.model('paymentLogs');
       const rawCountBefore = await paymentLogsModel.count({ where: { payment_action: 'raw' } });
       const processedCountBefore = await paymentLogsModel.count({ where: { payment_action: 'processed' } });
 
-      const response = await app.request().post(`/payment/${CUSTOMER_SUCCESS}/success`).send({ some: 'payload' });
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_SUCCESS}/success`).send({ some: 'payload' });
 
       const rawCountAfter = await paymentLogsModel.count({ where: { payment_action: 'raw' } });
       const processedCountAfter = await paymentLogsModel.count({ where: { payment_action: 'processed' } });
@@ -804,21 +855,21 @@ describe('Payment Controller', () => {
     });
 
     it('falls back to paymentConfig.defaultRedirect when the fixture provider throws', async () => {
-      const response = await app.request().post(`/payment/${CUSTOMER_ERROR}/success`).send({});
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_ERROR}/success`).send({});
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(DEFAULT_REDIRECT_URL);
     });
 
     it('suppresses the fallback redirect via noRedirect', async () => {
-      const response = await app.request().post(`/payment/${CUSTOMER_ERROR}/success`).query({ noRedirect: '1' }).send({});
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_ERROR}/success`).query({ noRedirect: '1' }).send({});
 
       expect(response.status).not.toBe(302);
       expect(response.body.error).toBeDefined();
     });
 
     it('suppresses the fallback redirect via isDisableRedirectOnErrorCallback', async () => {
-      const response = await app.request().post(`/payment/${CUSTOMER_ERROR_NO_REDIRECT}/success`).send({});
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_ERROR_NO_REDIRECT}/success`).send({});
 
       expect(response.status).not.toBe(302);
       expect(response.body.error).toBeDefined();
@@ -827,16 +878,16 @@ describe('Payment Controller', () => {
 
   describe('POST /payment/:customer', () => {
     it('is reachable', async () => {
-      const response = await app.request().post('/payment/unknown-customer');
+      const response = await ctx.app.request().post('/payment/unknown-customer');
       expect(typeof response.status).toBe('number');
     });
 
     it('persists raw and processed payment_logs rows and redirects to the fixture provider url', async () => {
-      const paymentLogsModel = app.model('paymentLogs');
+      const paymentLogsModel = ctx.app.model('paymentLogs');
       const rawCountBefore = await paymentLogsModel.count({ where: { payment_action: 'raw' } });
       const processedCountBefore = await paymentLogsModel.count({ where: { payment_action: 'processed' } });
 
-      const response = await app.request().post(`/payment/${CUSTOMER_SUCCESS}`).send({ some: 'payload' });
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_SUCCESS}`).send({ some: 'payload' });
 
       const rawCountAfter = await paymentLogsModel.count({ where: { payment_action: 'raw' } });
       const processedCountAfter = await paymentLogsModel.count({ where: { payment_action: 'processed' } });
@@ -848,21 +899,21 @@ describe('Payment Controller', () => {
     });
 
     it('falls back to paymentConfig.defaultRedirect when the fixture provider throws', async () => {
-      const response = await app.request().post(`/payment/${CUSTOMER_ERROR}`).send({});
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_ERROR}`).send({});
 
       expect(response.status).toBe(302);
       expect(response.headers.location).toBe(DEFAULT_REDIRECT_URL);
     });
 
     it('suppresses the fallback redirect via noRedirect', async () => {
-      const response = await app.request().post(`/payment/${CUSTOMER_ERROR}`).query({ noRedirect: '1' }).send({});
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_ERROR}`).query({ noRedirect: '1' }).send({});
 
       expect(response.status).not.toBe(302);
       expect(response.body.error).toBeDefined();
     });
 
     it('suppresses the fallback redirect via isDisableRedirectOnErrorCallback', async () => {
-      const response = await app.request().post(`/payment/${CUSTOMER_ERROR_NO_REDIRECT}`).send({});
+      const response = await ctx.app.request().post(`/payment/${CUSTOMER_ERROR_NO_REDIRECT}`).send({});
 
       expect(response.status).not.toBe(302);
       expect(response.body.error).toBeDefined();
@@ -908,7 +959,7 @@ describe('Payment Controller', () => {
           taskId: TASK_ID,
         });
 
-        const response = await app.request().get(`/payment/${CUSTOMER_TRANSACTION_BINDING}/return`).query({ paymentTransactionId });
+        const response = await ctx.app.request().get(`/payment/${CUSTOMER_TRANSACTION_BINDING}/return`).query({ paymentTransactionId });
 
         // The request never carried documentId/paymentControlPath - only the fixture provider's
         // internal database lookup could have supplied them for the redirect to succeed.
@@ -919,7 +970,7 @@ describe('Payment Controller', () => {
         // document/path - the processed-history entry landed at payment.paymentControl.processed,
         // not somewhere else or nowhere at all.
         const jwt = authenticateAsFixtureUser();
-        const documentResponse = await app.request().get(`/documents/${DOCUMENT_ID}`).set('token', jwt).expect(200);
+        const documentResponse = await ctx.app.request().get(`/documents/${DOCUMENT_ID}`).set('token', jwt).expect(200);
         const processedHistory = documentResponse.body.data.data.payment.paymentControl.processed;
         expect(Array.isArray(processedHistory)).toBe(true);
         expect(processedHistory[processedHistory.length - 1]).toMatchObject({
@@ -930,7 +981,7 @@ describe('Payment Controller', () => {
       });
 
       it('falls back to paymentConfig.defaultRedirect when the transaction id does not resolve to any record', async () => {
-        const response = await app
+        const response = await ctx.app
           .request()
           .get(`/payment/${CUSTOMER_TRANSACTION_BINDING}/return`)
           .query({ paymentTransactionId: '00000000-0000-4000-8000-000000000000' });
@@ -954,7 +1005,7 @@ describe('Payment Controller', () => {
     const RACE_DOCUMENT_ID = 'a1000000-0000-4000-8000-000000000020';
 
     beforeAll(async () => {
-      await app.model('documentTemplate').create({
+      await ctx.app.model('documentTemplate').create({
         id: RACE_DOCUMENT_TEMPLATE_ID,
         name: 'setStatusFinal Race Test Template',
         json_schema: JSON.stringify({ title: 'Race test', pdfRequired: false, signRequired: false, calcTriggers: [], properties: {} }),
@@ -963,7 +1014,7 @@ describe('Payment Controller', () => {
         additional_data_to_sign: null,
       });
 
-      await app.model('document').create({
+      await ctx.app.model('document').create({
         id: RACE_DOCUMENT_ID,
         document_template_id: RACE_DOCUMENT_TEMPLATE_ID,
         document_state_id: 1,
@@ -987,7 +1038,7 @@ describe('Payment Controller', () => {
       // its one-time completion side effects, instead of running them a second time.
       expect([firstResult, secondResult].filter(Boolean)).toHaveLength(1);
 
-      const documentRow = await app.model('document').findByPk(RACE_DOCUMENT_ID);
+      const documentRow = await ctx.app.model('document').findByPk(RACE_DOCUMENT_ID);
       expect(documentRow.get('is_final')).toBe(true);
     });
 
