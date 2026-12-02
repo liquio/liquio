@@ -22,9 +22,15 @@ metadata:
   "retryConnectionTime" 10000
 -}}
 {{ $redisBase := dict
-  "hostname" (include "liquio.redis.host" .)
+  "isEnabled" true
+  "host" (include "liquio.redis.host" .)
   "port" .Values.config.redis.port
   "db" 0
+  "defaultTtl" 30
+  "amqpMessageCache" (dict
+    "isEnabled" false
+    "ttl" 7200
+  )
 -}}
 {{ $logBase := dict
   "console" (list)

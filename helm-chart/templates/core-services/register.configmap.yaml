@@ -7,6 +7,7 @@ metadata:
     {{- include "liquio.labels" . | nindent 4 }}
 {{ $dbBase := include "liquio.postgresDbBase" (dict "ctx" . "database" "register" "username" .Values.config.database.username) | fromJson -}}
 {{ $_ := set $dbBase "operatorsAliases" false -}}
+{{ $_ := set $dbBase "migrationStorageTableName" "sequelize_meta" -}}
 {{ $encryptionBase := dict
   "iv_size" 12
   "batch_job_size" 100
@@ -84,6 +85,22 @@ metadata:
     )
   )
 -}}
+{{ $_ := set $afterhandlerBase "elastic" (dict
+  "isActive" false
+  "handlingTimeout" 2000
+  "waitingTimeout" 10000
+  "keys" (list)
+  "options" (dict
+    "apiUrl" "http://localhost:9200"
+    "apiMethods" (dict
+      "createOrUpdateData" (dict "requestType" "PUT" "urlSuffix" "/register_key_{key-id}/_doc/{id}")
+      "deleteData" (dict "requestType" "DELETE" "urlSuffix" "/register_key_{key-id}/_doc/{id}")
+      "dropIndex" (dict "requestType" "DELETE" "urlSuffix" "/register_key_{key-id}")
+      "createIndex" (dict "requestType" "PUT" "urlSuffix" "/register_key_{key-id}")
+      "getIndexCount" (dict "requestType" "GET" "urlSuffix" "/register_key_{key-id}/_count")
+    )
+  )
+) -}}
 {{ $filtersBase := dict
   "wrongValues" (list "@")
 -}}

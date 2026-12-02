@@ -7,6 +7,7 @@ metadata:
     {{- include "liquio.labels" . | nindent 4 }}
 {{ $dbBase := include "liquio.postgresDbBase" (dict "ctx" . "database" "filestorage" "username" .Values.config.database.username) | fromJson -}}
 {{ $_ := set $dbBase "operatorsAliases" false -}}
+{{ $_ := set $dbBase "migrationStorageTableName" "sequelize_meta" -}}
 {{ $serverBase := dict
   "hostname" (default "0.0.0.0" .Values.config.server.hostname)
   "port" (default 8080 .Values.services.filestorage.containerPort)
@@ -14,6 +15,7 @@ metadata:
   "maxUploadSize" (default 104857600 .Values.config.server.maxUploadSize)
 -}}
 {{ $appBase := dict
+  "processTitle" "liquio-filestorage"
   "customer" .Release.Name
   "environment" .Values.config.server.environment
 -}}
