@@ -65,6 +65,7 @@ test.describe.serial('Workflow categories page', () => {
     await setupLogging(page);
     const watcher = watch(page);
 
+    await page.goto('http://localhost:8082/');
     await ensureAtLoginPage(page);
     await loginWithPersonalKey(page, '../config/admin.p12', 'admin');
 
@@ -93,7 +94,7 @@ test.describe.serial('Workflow categories page', () => {
         })(),
       ]);
       expect(response.ok()).toBeTruthy();
-      return (await response.json()).id as number;
+      return (await response.json()).data.id as number;
     };
 
     try {
