@@ -1,5 +1,5 @@
 import { InternalServerErrorException } from '@nestjs/common';
-import { verifySolution } from 'altcha-lib';
+import { verifySolution } from 'altcha-lib/v1';
 
 import { CaptchaService } from './captcha.service';
 

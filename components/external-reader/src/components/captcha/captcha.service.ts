@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { createChallenge } from 'altcha-lib';
+import { createChallenge } from 'altcha-lib/v1';
 import moment from 'moment';
 
 import { ConfigurationService } from '@components/configuration/configuration.service';
