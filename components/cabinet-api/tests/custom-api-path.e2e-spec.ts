@@ -47,15 +47,12 @@ const customApis = [
 ];
 
 describe('Custom APIs', () => {
-  let app: TestApp;
+  const ctx = TestApp.use({
+    override: { discovery: { customApis, mainProxy: TASK_URL, mainProxyAllowPaths: [] } },
+  });
 
   beforeAll(async () => {
-    await TestApp.beforeAll({
-      override: { discovery: { customApis, mainProxy: TASK_URL, mainProxyAllowPaths: [] } },
-    });
-    app = await TestApp.setup();
-
-    await app.sql(
+    await ctx.app.sql(
       `INSERT INTO units (id, name, members, heads, allow_tokens) VALUES
         (901, 'members-unit', ARRAY['test-user-1'], ARRAY[]::varchar[], ARRAY['token-a', 'token-b']),
         (902, 'heads-unit', ARRAY[]::varchar[], ARRAY['test-user-1'], ARRAY['token-b']),
@@ -63,29 +60,16 @@ describe('Custom APIs', () => {
     );
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
   describe('authenticated custom API', () => {
     it('answers 401 without a token', async () => {
-      await app.request().get('/custom/secured/items').expect(401);
+      await ctx.app.request().get('/custom/secured/items').expect(401);
     });
 
     it('proxies an allowed path with user data, allow tokens and configured headers', async () => {
-      const { jwt, payload } = app.generateUserToken();
-      app.mockUserInfo(payload.authTokens.accessToken, { email: 'user@example.test' });
+      const { jwt, payload } = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(payload.authTokens.accessToken, { email: 'user@example.test' });
       let received: Record<string, any> = {};
-      app
+      ctx.app
         .nock(CUSTOM_URL)
         .get('/items/42')
         .query({ page: '2' })
@@ -94,7 +78,7 @@ describe('Custom APIs', () => {
           return { id: 42 };
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/custom/secured/items/42?page=2')
         .set('token', jwt)
@@ -121,35 +105,35 @@ describe('Custom APIs', () => {
     });
 
     it('answers 500 and does not reach the custom API for a path outside of the allow-list', async () => {
-      const { jwt, payload } = app.generateUserToken();
-      app.mockUserInfo(payload.authTokens.accessToken);
+      const { jwt, payload } = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(payload.authTokens.accessToken);
 
-      await app.request().get('/custom/secured/admin').set('token', jwt).expect(500);
+      await ctx.app.request().get('/custom/secured/admin').set('token', jwt).expect(500);
     });
 
     it('rejects a method that is not allowed', async () => {
-      const { jwt, payload } = app.generateUserToken();
-      app.mockUserInfo(payload.authTokens.accessToken);
+      const { jwt, payload } = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(payload.authTokens.accessToken);
 
-      await app.request().delete('/custom/secured/items').set('token', jwt).expect(500);
+      await ctx.app.request().delete('/custom/secured/items').set('token', jwt).expect(500);
     });
 
     it('rejects an encoded path separator', async () => {
-      const { jwt, payload } = app.generateUserToken();
-      app.mockUserInfo(payload.authTokens.accessToken);
+      const { jwt, payload } = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(payload.authTokens.accessToken);
 
-      await app.request().get('/custom/secured/items%2F..%2Fadmin').set('token', jwt).expect(500);
+      await ctx.app.request().get('/custom/secured/items%2F..%2Fadmin').set('token', jwt).expect(500);
     });
 
     it('requires the configured authorization header of the matched path and replaces the client one', async () => {
-      const first = app.generateUserToken();
-      app.mockUserInfo(first.payload.authTokens.accessToken);
-      await app.request().post('/custom/secured/items').set('token', first.jwt).send({}).expect(500);
+      const first = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(first.payload.authTokens.accessToken);
+      await ctx.app.request().post('/custom/secured/items').set('token', first.jwt).send({}).expect(500);
 
-      const second = app.generateUserToken();
-      app.mockUserInfo(second.payload.authTokens.accessToken);
-      app.nock(CUSTOM_URL).post('/items').matchHeader('authorization', 'Bearer client-secret').reply(201, { created: true });
-      await app
+      const second = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(second.payload.authTokens.accessToken);
+      ctx.app.nock(CUSTOM_URL).post('/items').matchHeader('authorization', 'Bearer client-secret').reply(201, { created: true });
+      await ctx.app
         .request()
         .post('/custom/secured/items')
         .set('token', second.jwt)
@@ -159,10 +143,10 @@ describe('Custom APIs', () => {
     });
 
     it('answers 401 when the user is not in the needed units', async () => {
-      const { jwt, payload } = app.generateUserToken();
-      app.mockUserInfo(payload.authTokens.accessToken);
+      const { jwt, payload } = ctx.app.generateUserToken();
+      ctx.app.mockUserInfo(payload.authTokens.accessToken);
 
-      await app
+      await ctx.app
         .request()
         .get('/custom/units-only/items')
         .set('token', jwt)
@@ -174,20 +158,20 @@ describe('Custom APIs', () => {
     });
 
     it('lets a user of the needed unit through', async () => {
-      const { jwt, payload } = app.generateUserToken('someone-else');
-      app.mockUserInfo(payload.authTokens.accessToken, { userId: 'someone-else' });
-      await app.sql(`UPDATE units SET members = ARRAY['someone-else', 'test-user-1'] WHERE id = 903`);
-      await app.sql(`INSERT INTO units (id, name, members) VALUES (900, 'needed', ARRAY['someone-else'])`);
-      app.nock(CUSTOM_URL).get('/items').reply(200, { ok: true });
+      const { jwt, payload } = ctx.app.generateUserToken('someone-else');
+      ctx.app.mockUserInfo(payload.authTokens.accessToken, { userId: 'someone-else' });
+      await ctx.app.sql(`UPDATE units SET members = ARRAY['someone-else', 'test-user-1'] WHERE id = 903`);
+      await ctx.app.sql(`INSERT INTO units (id, name, members) VALUES (900, 'needed', ARRAY['someone-else'])`);
+      ctx.app.nock(CUSTOM_URL).get('/items').reply(200, { ok: true });
 
-      await app.request().get('/custom/units-only/items').set('token', jwt).expect(200);
+      await ctx.app.request().get('/custom/units-only/items').set('token', jwt).expect(200);
     });
   });
 
   describe('public custom API', () => {
     it('proxies without authentication, sends null user data and the configured auth header', async () => {
       let received: Record<string, any> = {};
-      app
+      ctx.app
         .nock(ANOTHER_URL)
         .get('/open')
         .reply(200, (request: Request) => {
@@ -195,7 +179,7 @@ describe('Custom APIs', () => {
           return { open: true };
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/custom/public/open')
         .set('token', 'client-own-value')
@@ -212,23 +196,23 @@ describe('Custom APIs', () => {
 
   describe('JWT-only custom API', () => {
     it('answers 401 for an invalid token', async () => {
-      await app.request().get('/custom/jwt-only/check').set('token', 'bad').expect(401);
+      await ctx.app.request().get('/custom/jwt-only/check').set('token', 'bad').expect(401);
     });
 
     it('trusts a fresh JWT without asking ID', async () => {
-      const { jwt } = app.generateUserToken();
-      app.nock(ANOTHER_URL).get('/check').reply(200, { ok: true });
+      const { jwt } = ctx.app.generateUserToken();
+      ctx.app.nock(ANOTHER_URL).get('/check').reply(200, { ok: true });
 
-      await app.request().get('/custom/jwt-only/check').set('token', jwt).expect(200);
+      await ctx.app.request().get('/custom/jwt-only/check').set('token', jwt).expect(200);
     });
 
     it('checks the session in ID for a stale JWT', async () => {
-      const { payload } = app.generateUserToken();
+      const { payload } = ctx.app.generateUserToken();
       const jwt = jsonwebtoken.sign({ ...payload, iat: Math.floor(Date.now() / 1000) - 3000 }, JWT_SECRET, { expiresIn: 7200 });
-      app.mockUserInfo(payload.authTokens.accessToken);
-      app.nock(ANOTHER_URL).get('/check').reply(200, { ok: true });
+      ctx.app.mockUserInfo(payload.authTokens.accessToken);
+      ctx.app.nock(ANOTHER_URL).get('/check').reply(200, { ok: true });
 
-      await app
+      await ctx.app
         .request()
         .get('/custom/jwt-only/check')
         .set('token', jwt)
@@ -241,16 +225,16 @@ describe('Custom APIs', () => {
 
   describe('invalid configuration', () => {
     it('does not expose a custom API without an allow-list: the request falls to the main proxy', async () => {
-      app.nock(TASK_URL).get('/custom/no-allow-list/anything').reply(200, { from: 'task' });
+      ctx.app.nock(TASK_URL).get('/custom/no-allow-list/anything').reply(200, { from: 'task' });
 
-      await app.request().get('/custom/no-allow-list/anything').expect(200, { from: 'task' });
+      await ctx.app.request().get('/custom/no-allow-list/anything').expect(200, { from: 'task' });
     });
 
     it('does not expose a custom API that forwards the client token while being authenticated', async () => {
-      const { jwt } = app.generateUserToken();
-      app.nock(TASK_URL).get('/custom/leaky/leak').reply(200, { from: 'task' });
+      const { jwt } = ctx.app.generateUserToken();
+      ctx.app.nock(TASK_URL).get('/custom/leaky/leak').reply(200, { from: 'task' });
 
-      await app.request().get('/custom/leaky/leak').set('token', jwt).expect(200, { from: 'task' });
+      await ctx.app.request().get('/custom/leaky/leak').set('token', jwt).expect(200, { from: 'task' });
     });
   });
 });

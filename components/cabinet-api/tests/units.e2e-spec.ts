@@ -7,33 +7,22 @@ import { TestApp } from './test-app';
 import { getConfig } from '../src/lib/context';
 
 describe('Units (Postgres and Redis)', () => {
-  let app: TestApp;
   let units: UnitModel;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll({ redis: true });
-    app = await TestApp.setup();
+  const ctx = TestApp.use({ redis: true });
+
+  beforeAll(() => {
     units = new UnitModel();
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
   beforeEach(async () => {
-    await TestApp.beforeEach();
-    await app.sql('TRUNCATE units RESTART IDENTITY');
-    await app.sql(
+    await ctx.app.sql('TRUNCATE units RESTART IDENTITY');
+    await ctx.app.sql(
       `INSERT INTO units (name, members, heads, allow_tokens, heads_ipn, members_ipn, requested_members) VALUES
         ('first', ARRAY['u1'], ARRAY['h1'], ARRAY['t1'], ARRAY['1111111111'], ARRAY['2222222222'], ARRAY[]::json[]),
         ('second', ARRAY['u2', 'u3'], ARRAY[]::varchar[], ARRAY[]::varchar[], ARRAY[]::varchar[], ARRAY[]::varchar[], ARRAY[]::json[])`,
     );
     await (new RedisClient({} as any) as any).client.flushAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
   });
 
   it('getAll returns unit entities and caches them in Redis keyed by the last update', async () => {
@@ -42,7 +31,7 @@ describe('Units (Postgres and Redis)', () => {
     expect(first[0]).toBeInstanceOf(UnitEntity);
 
     // Same `updated_at`: the cached list is returned even though the table changed behind the cache.
-    await app.sql(`UPDATE units SET name = 'renamed' WHERE id = 1`);
+    await ctx.app.sql(`UPDATE units SET name = 'renamed' WHERE id = 1`);
     const cached = await units.getAll();
     expect(cached.map((u) => u.name)).toEqual(['first', 'second']);
   });
