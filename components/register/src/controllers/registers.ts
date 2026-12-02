@@ -338,7 +338,7 @@ export default class RegistersController extends Controller {
       let registerModelResponse;
       // Try to find.
       try {
-        if (importRegister.id) registerModelResponse = await this.registerModel.findById(importRegister.id);
+        if (importRegister.id) registerModelResponse = await this.registerModel.findByIdFresh(importRegister.id);
       } catch (error) {
         this.log.save('import-register-try-to-find', { error: error.toString() });
       }

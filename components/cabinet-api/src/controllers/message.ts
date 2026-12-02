@@ -86,7 +86,7 @@ class MessageController extends Controller {
     // Define params.
     const accessToken = this.getRequestUserAccessToken(req);
     const { id: rawMessageId } = req.params;
-    const messageId = parseInt(rawMessageId);
+    const messageId = parseInt(rawMessageId as string);
     const { decryptedBase64 } = (req.body ?? {}) as any;
 
     // Save decrypted message data.
@@ -129,7 +129,7 @@ class MessageController extends Controller {
     // Define params.
     const accessToken = this.getRequestUserAccessToken(req);
     const { id: rawMessageId } = req.params;
-    const messageId = parseInt(rawMessageId);
+    const messageId = parseInt(rawMessageId as string);
 
     let result;
     try {

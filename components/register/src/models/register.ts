@@ -148,6 +148,16 @@ export default class RegisterModel extends Model {
   }
 
   /**
+   * Find by ID, reading the database directly (no cache).
+   */
+  async findByIdFresh(id: number): Promise<{ data: RegisterEntity }> {
+    const registerRaw = await this.model.findByPk(id);
+    if (!registerRaw) return;
+
+    return { data: new RegisterEntity(registerRaw) };
+  }
+
+  /**
    * Create.
    * @param {object} data Data object.
    * @param {string} data.name Name.
