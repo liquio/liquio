@@ -48,6 +48,10 @@ const ERRORS = {
     message: 'Register already exists.',
     code: 400,
   },
+  'import-register-update-error': {
+    message: 'Can not create or update register.',
+    code: 400,
+  },
   'import-register-id-error': {
     message: 'Invalid id in uri/body.',
     code: 400,
