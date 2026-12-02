@@ -3,29 +3,11 @@ import type { Response as SupertestResponse } from 'supertest';
 import { TestApp } from './test-app';
 
 describe('Ping Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use();
 
   describe('GET /test/ping', () => {
     it('should return pong', async () => {
-      await app
+      await ctx.app
         .request()
         .get('/test/ping')
         .set('x-monitoring-token', TestApp.MONITORING_TOKEN)
@@ -40,14 +22,14 @@ describe('Ping Controller', () => {
 
   describe('GET /test/ping without token', () => {
     it('should return 403', async () => {
-      await app.request().get('/test/ping').expect(403);
-      await app.request().get('/test/ping').set('x-monitoring-token', 'wrong').expect(403);
+      await ctx.app.request().get('/test/ping').expect(403);
+      await ctx.app.request().get('/test/ping').set('x-monitoring-token', 'wrong').expect(403);
     });
   });
 
   describe('GET /healthz', () => {
     it('should return ok when the database check passes', async () => {
-      await app
+      await ctx.app
         .request()
         .get('/healthz')
         .expect(200)
