@@ -75,6 +75,40 @@ export class TestApp {
     await this.pgContainer?.stop();
   }
 
+  // Register the hooks that boot the shared container for the spec file and tear down the app each test started
+  // with `setup()`; the returned handle holds that app.
+  static use(): { readonly app: TestApp; setup(): Promise<TestApp> } {
+    let current: TestApp | undefined;
+    const stopCurrent = async () => {
+      const app = current;
+      current = undefined;
+      await app?.destroy();
+    };
+    beforeAll(async () => {
+      await TestApp.beforeAll();
+    });
+    afterAll(async () => {
+      await stopCurrent();
+      await TestApp.afterAll();
+    });
+    beforeEach(async () => {
+      await TestApp.beforeEach();
+    });
+    afterEach(async () => {
+      await stopCurrent();
+    });
+    return {
+      get app() {
+        if (!current) throw new Error('No app: call setup() first');
+        return current;
+      },
+      async setup() {
+        current = await TestApp.setup();
+        return current;
+      },
+    };
+  }
+
   private static resetSingletons() {
     const singletons = [
       Db,
