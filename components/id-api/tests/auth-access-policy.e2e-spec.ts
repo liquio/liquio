@@ -6,7 +6,6 @@ import { TestApp, config } from './test_app';
 describe('AuthController - account policy on /authorise/continue', () => {
   const password = 'V4l!dPassW0rd';
   const REGISTERED_URI = 'http://test-client-site';
-  let app: TestApp;
 
   const users = {
     allowed: { email: 'policy-allowed@email', ipn: '#3000000001', userId: '' },
@@ -31,7 +30,7 @@ describe('AuthController - account policy on /authorise/continue', () => {
     return agent;
   }
 
-  const codeCount = () => app.model('authCode').count();
+  const codeCount = () => ctx.app.model('authCode').count();
 
   const expectNoCode = (response: supertest.Response, status: number) => {
     expect(response.status).toBe(status);
@@ -46,22 +45,21 @@ describe('AuthController - account policy on /authorise/continue', () => {
     expect(url.searchParams.get('code')).toMatch(/^[a-f0-9]{64}$/);
   };
 
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true };
+    },
+  });
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true };
-
-    app = await TestApp.setup();
-
     for (const key of Object.keys(users) as Key[]) {
       const { email, ipn } = users[key];
-      const user = await app
+      const user = await ctx.app
         .model('user')
         .create({ ipn, provider: 'local', email, userIdentificationType: 'eds', edrpou: '11111111' } as any, { returning: true })
         .then((row) => row.dataValues);
-      await app.model('userServices').create({
+      await ctx.app.model('userServices').create({
         provider: 'local',
         provider_id: email,
         userId: user.userId,
@@ -77,11 +75,6 @@ describe('AuthController - account policy on /authorise/continue', () => {
     delete (config as any).allowRnokpp;
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
   it('issues a code to an allowed user', async () => {
     const agent = await startFlow('allowed');
 
@@ -90,7 +83,7 @@ describe('AuthController - account policy on /authorise/continue', () => {
 
   it('denies a user blocked after the session was established and issues no code', async () => {
     const agent = await startFlow('blocked');
-    await app.model('user').update({ isActive: false }, { where: { userId: users.blocked.userId } });
+    await ctx.app.model('user').update({ isActive: false }, { where: { userId: users.blocked.userId } });
     const before = await codeCount();
 
     expectNoCode(await agent.get('/authorise/continue').redirects(0), 403);
@@ -119,9 +112,9 @@ describe('AuthController - account policy on /authorise/continue', () => {
 
   it('denies the POST scope approval of a blocked user', async () => {
     // The previous test left this user blocked, and a blocked user cannot log in: unblock, log in, block again.
-    await app.model('user').update({ isActive: true }, { where: { userId: users.blocked.userId } });
+    await ctx.app.model('user').update({ isActive: true }, { where: { userId: users.blocked.userId } });
     const agent = await startFlow('blocked');
-    await app.model('user').update({ isActive: false }, { where: { userId: users.blocked.userId } });
+    await ctx.app.model('user').update({ isActive: false }, { where: { userId: users.blocked.userId } });
     const response = await agent.post('/authorise/continue').send({ scope: ['email'] });
 
     expect(response.status).toBe(403);

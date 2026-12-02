@@ -4,14 +4,13 @@ import { TestApp, config } from './test_app';
 import { Services } from '../src/services';
 
 describe('Auth service coverage (group B)', () => {
-  let app: TestApp;
   let counter = 0;
   const svc = () => Services.service('auth');
 
   const newUser = async (extra: Record<string, unknown> = {}) => {
     counter += 1;
     const email = `svcb-${counter}@example.com`;
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn: `#7900000${counter}`, provider: 'local', email, first_name: 'Sam', last_name: 'Svc', ...extra }, { returning: true })
       .then((row) => row.dataValues);
@@ -20,19 +19,13 @@ describe('Auth service coverage (group B)', () => {
 
   const fakeReq = (body: Record<string, any> = {}, extra: Record<string, any> = {}) => ({ body, prepared: { user: { valid: {} } }, ...extra }) as any;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.confirmCodeLength = 6;
-    config.auth_providers.local = { isEnabled: true } as any;
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.confirmCodeLength = 6;
+      config.auth_providers.local = { isEnabled: true } as any;
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+    },
   });
 
   beforeEach(() => {
@@ -104,17 +97,17 @@ describe('Auth service coverage (group B)', () => {
     });
 
     it('updateUser rethrows non-unique errors', async () => {
-      jest.spyOn(app.model('user'), 'update').mockRejectedValueOnce(new Error('db failure'));
+      jest.spyOn(ctx.app.model('user'), 'update').mockRejectedValueOnce(new Error('db failure'));
       await expect(svc().updateUser({ userId: crypto.randomUUID() }, { first_name: 'x' })).rejects.toThrow('db failure');
     });
 
     it('removeUser and removeServiceFromUserAsync', async () => {
       const { email, userId } = await newUser();
-      await app.model('userServices').create({ provider: 'local', provider_id: email, userId, data: {} } as any);
+      await ctx.app.model('userServices').create({ provider: 'local', provider_id: email, userId, data: {} } as any);
       await svc().removeServiceFromUserAsync({ userId });
-      expect(await app.model('userServices').count({ where: { userId } })).toBe(0);
+      expect(await ctx.app.model('userServices').count({ where: { userId } })).toBe(0);
       await svc().removeUser(email);
-      expect(await app.model('user').count({ where: { email } })).toBe(0);
+      expect(await ctx.app.model('user').count({ where: { email } })).toBe(0);
     });
   });
 
@@ -136,14 +129,14 @@ describe('Auth service coverage (group B)', () => {
     });
 
     it('getConfirmCode passes DB errors to the callback', async () => {
-      jest.spyOn(app.model('confirmCode'), 'findOne').mockRejectedValueOnce(new Error('db'));
+      jest.spyOn(ctx.app.model('confirmCode'), 'findOne').mockRejectedValueOnce(new Error('db'));
       await expect(svc().getConfirmCodeAsync({ email: 'x@y.z' })).rejects.toThrow('db');
     });
 
     it('generates pin and authorization codes, formats addresses', async () => {
       expect(svc().generatePinCode()).toHaveLength(6);
       const { userId } = await newUser();
-      const client = await app
+      const client = await ctx.app
         .model('client')
         .findOne()
         .then((r) => r?.dataValues as any);
@@ -259,17 +252,17 @@ describe('Auth service coverage (group B)', () => {
       await svc().upsertUserByClient({ userId, clientId: 'svc-b-scope', scope: ['userId'] } as any);
       const updated = await svc().upsertUserByClient({ userId, clientId: 'svc-b-scope', scope: ['userId', 'email'] } as any);
       expect(updated.scope).toEqual(['userId', 'email']);
-      jest.spyOn(app.model('clientUser'), 'findOne').mockRejectedValueOnce(new Error('db'));
+      jest.spyOn(ctx.app.model('clientUser'), 'findOne').mockRejectedValueOnce(new Error('db'));
       await expect(svc().upsertUserByClient({ userId, clientId: 'svc-b-scope', scope: [] } as any)).rejects.toThrow('db');
     });
 
     it('invalidates caches and revokes user access', async () => {
       const { userId } = await newUser();
-      const client = await app
+      const client = await ctx.app
         .model('client')
         .findOne()
         .then((r) => r?.dataValues as any);
-      await app
+      await ctx.app
         .model('accessToken')
         .create({ accessToken: crypto.randomUUID(), clientId: client.clientId, expires: new Date(Date.now() + 60000), userId, scope: [] } as any);
       await svc().invalidateUserCache(userId);
@@ -328,7 +321,7 @@ describe('Auth service coverage (group B)', () => {
 
     it('destroySession deletes tokens and writes login history', async () => {
       const { userId } = await newUser();
-      const create = jest.spyOn(app.model('loginHistory'), 'create').mockResolvedValueOnce({} as any);
+      const create = jest.spyOn(ctx.app.model('loginHistory'), 'create').mockResolvedValueOnce({} as any);
       await svc().destroySession(userId, { userId, actionType: 'blocked' } as any);
       expect(create).toHaveBeenCalledTimes(1);
       await svc().destroySession(userId, undefined as any);

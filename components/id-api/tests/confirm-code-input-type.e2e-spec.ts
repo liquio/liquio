@@ -10,21 +10,22 @@ describe('Confirmation code input type (KS-22)', () => {
   const phone = '+380501112299';
   const code = '654321';
   const REGISTERED_URI = 'http://test-client-site';
-  let app: TestApp;
 
   const newAgent = () => supertest.agent(`http://localhost:${config.port}`);
 
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true };
+    },
+  });
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true };
-    app = await TestApp.setup();
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn: '#3000000001', provider: 'local', email, phone, useTwoFactorAuth: true, twoFactorType: 'phone' }, { returning: true })
       .then((row) => row.dataValues);
-    await app.model('userServices').create({
+    await ctx.app.model('userServices').create({
       provider: 'local',
       provider_id: email,
       userId: user.userId,
@@ -32,14 +33,9 @@ describe('Confirmation code input type (KS-22)', () => {
     });
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
   beforeEach(async () => {
-    await app.model('confirmCode').destroy({ where: {} });
-    await app.model('confirmCode').create({ phone, email, code, counter: 0, expiresIn: new Date(Date.now() + 600000) } as any);
+    await ctx.app.model('confirmCode').destroy({ where: {} });
+    await ctx.app.model('confirmCode').create({ phone, email, code, counter: 0, expiresIn: new Date(Date.now() + 600000) } as any);
   });
 
   async function startFlow(): Promise<supertest.Agent> {
@@ -67,7 +63,7 @@ describe('Confirmation code input type (KS-22)', () => {
     await agent.post('/sign_up/confirmation/phone/check').send({ code: value }).expect(400);
 
     expectNoCode(await agent.get('/authorise/continue').redirects(0));
-    expect(await app.model('confirmCode').count({ where: { phone } })).toBe(1);
+    expect(await ctx.app.model('confirmCode').count({ where: { phone } })).toBe(1);
   });
 
   it('still accepts the valid string code for the phone second factor', async () => {
@@ -97,7 +93,7 @@ describe('Confirmation code input type (KS-22)', () => {
     const auth = Services.service('auth');
 
     await expect(auth.incrementConfirmCodeCounterAsync({ email: [email] })).rejects.toThrow();
-    const stored = await app.model('confirmCode').findOne({ where: { email } });
+    const stored = await ctx.app.model('confirmCode').findOne({ where: { email } });
     expect(stored?.dataValues.counter).toBe(0);
   });
 });

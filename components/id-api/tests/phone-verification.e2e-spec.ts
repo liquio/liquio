@@ -7,25 +7,24 @@ describe('Profile phone verification (ID-07)', () => {
   const PHONE = '+380501110001';
   const OTHER_PHONE = '+380501110002';
   const ATTACKER_PHONE = '+380501110003';
-  let app: TestApp;
   let victim: { userId: string; token: string };
   let attacker: { userId: string; token: string };
 
   async function createUser(ipn: string, extra: Record<string, any> = {}) {
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create(
         { ipn, provider: 'local', email: `${ipn}@email.test`, isActive: true, valid: { email: false, phone: false }, ...extra },
         { returning: true },
       )
       .then((row) => row.dataValues);
-    const client = await app
+    const client = await ctx.app
       .model('client')
       .findOne()
       .then((row) => row?.dataValues as any);
     const random = crypto.randomUUID();
     const token = `${random.slice(0, 14)}1${random.slice(15)}`;
-    await app.model('accessToken').create({
+    await ctx.app.model('accessToken').create({
       accessToken: token,
       clientId: client.clientId,
       expires: new Date(Date.now() + 60 * 60 * 1000),
@@ -36,23 +35,23 @@ describe('Profile phone verification (ID-07)', () => {
   }
 
   const getUser = (userId: string) =>
-    app
+    ctx.app
       .model('user')
       .findOne({ where: { userId } })
       .then((row) => row!.dataValues);
   const codeRows = (where: Record<string, any>) =>
-    app
+    ctx.app
       .model('confirmCode')
       .findAll({ where })
       .then((rows) => rows.map((r) => r.dataValues));
   const resetUser = (userId: string, phone: string | null = null) =>
-    app.model('user').update({ phone: phone as any, valid: { email: false, phone: false } }, { where: { userId } });
+    ctx.app.model('user').update({ phone: phone as any, valid: { email: false, phone: false } }, { where: { userId } });
 
-  const send = (token: string, phone: unknown) => app.request().post('/user/info/phone/send').query({ access_token: token }).send({ phone });
+  const send = (token: string, phone: unknown) => ctx.app.request().post('/user/info/phone/send').query({ access_token: token }).send({ phone });
   const confirm = (token: string, phone: unknown, code: unknown) =>
-    app.request().post('/user/info/phone/confirm').query({ access_token: token }).send({ phone, code });
+    ctx.app.request().post('/user/info/phone/confirm').query({ access_token: token }).send({ phone, code });
   const legacyVerify = (token: string, phone: string, code: string) =>
-    app.request().post('/sign_up/confirmation/phone/verify').query({ access_token: token, phone, code });
+    ctx.app.request().post('/sign_up/confirmation/phone/verify').query({ access_token: token, phone, code });
 
   const expectUntouched = async (userId: string, phone: string | null = null) => {
     const user = await getUser(userId);
@@ -60,36 +59,33 @@ describe('Profile phone verification (ID-07)', () => {
     expect(user.valid?.phone).toBe(false);
   };
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    (config as any).testConfirmations = { codes: [{ phones: [PHONE, OTHER_PHONE, ATTACKER_PHONE], confirmationCode: CODE }] };
-    app = await TestApp.setup();
-    victim = await createUser('#3000000001');
-    attacker = await createUser('#3000000002');
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+      (config as any).testConfirmations = { codes: [{ phones: [PHONE, OTHER_PHONE, ATTACKER_PHONE], confirmationCode: CODE }] };
+    },
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  beforeAll(async () => {
+    victim = await createUser('#3000000001');
+    attacker = await createUser('#3000000002');
   });
 
   beforeEach(async () => {
     await resetUser(victim.userId);
     await resetUser(attacker.userId);
-    await app.model('confirmCode').destroy({ where: {} });
+    await ctx.app.model('confirmCode').destroy({ where: {} });
   });
 
   describe('removed direct mutators', () => {
     it('GET /user/info/setValidPhone does not mark the phone verified', async () => {
-      await app.request().get('/user/info/setValidPhone').query({ access_token: victim.token }).expect(410);
+      await ctx.app.request().get('/user/info/setValidPhone').query({ access_token: victim.token }).expect(410);
       await expectUntouched(victim.userId);
     });
 
     it('legacy /sign_in/requirements_phone_set endpoints do not mark an arbitrary phone verified', async () => {
-      const agent = app.request();
+      const agent = ctx.app.request();
       await agent.post('/sign_in/requirements_phone_set/confirm').send({ phone: ATTACKER_PHONE }).expect(410);
       await agent.get('/sign_in/requirements_phone_set').expect(410);
       await expectUntouched(victim.userId);
@@ -106,7 +102,7 @@ describe('Profile phone verification (ID-07)', () => {
           { valid: { phone: 'true' } },
           { valid: { phone: true } },
         ]) {
-          await app
+          await ctx.app
             .request()
             .post('/user/info')
             .type('form')
@@ -130,7 +126,7 @@ describe('Profile phone verification (ID-07)', () => {
       expect(user.valid?.phone).toBe(true);
       expect(await codeRows({ phone: PHONE })).toHaveLength(0);
 
-      await app.model('user').update({ phone: null as any, valid: { email: false, phone: false } }, { where: { userId: victim.userId } });
+      await ctx.app.model('user').update({ phone: null as any, valid: { email: false, phone: false } }, { where: { userId: victim.userId } });
       await confirm(victim.token, PHONE, CODE).expect(400);
       await expectUntouched(victim.userId);
     });
@@ -174,7 +170,9 @@ describe('Profile phone verification (ID-07)', () => {
     });
 
     it('rejects an expired code', async () => {
-      await app.model('confirmCode').create({ userId: victim.userId, phone: PHONE, code: CODE, counter: 0, expiresIn: new Date(Date.now() - 1000) });
+      await ctx.app
+        .model('confirmCode')
+        .create({ userId: victim.userId, phone: PHONE, code: CODE, counter: 0, expiresIn: new Date(Date.now() - 1000) });
       await confirm(victim.token, PHONE, CODE).expect(400);
       await expectUntouched(victim.userId);
     });
@@ -186,14 +184,14 @@ describe('Profile phone verification (ID-07)', () => {
     });
 
     it('rejects a code issued without an account binding (unauthenticated send)', async () => {
-      await app.request().get('/sign_up/confirmation/phone/send').query({ phone: PHONE }).expect(200);
+      await ctx.app.request().get('/sign_up/confirmation/phone/send').query({ phone: PHONE }).expect(200);
       await confirm(victim.token, PHONE, CODE).expect(400);
       await legacyVerify(victim.token, PHONE, CODE).expect(200, { data: { isConfirmed: false } });
       await expectUntouched(victim.userId);
     });
 
     it('binds a code sent via the GET send route with an access token (task/back-core flow), usable once', async () => {
-      await app.request().get('/sign_up/confirmation/phone/send').query({ phone: PHONE, access_token: victim.token }).expect(200);
+      await ctx.app.request().get('/sign_up/confirmation/phone/send').query({ phone: PHONE, access_token: victim.token }).expect(200);
       expect((await codeRows({ phone: PHONE }))[0].userId).toBe(victim.userId);
 
       await legacyVerify(attacker.token, PHONE, CODE).expect(200, { data: { isConfirmed: false } });
@@ -207,7 +205,7 @@ describe('Profile phone verification (ID-07)', () => {
     });
 
     it('does not bind a code sent with an invalid access token', async () => {
-      await app.request().get('/sign_up/confirmation/phone/send').query({ phone: PHONE, access_token: 'invalid-token' }).expect(200);
+      await ctx.app.request().get('/sign_up/confirmation/phone/send').query({ phone: PHONE, access_token: 'invalid-token' }).expect(200);
       expect((await codeRows({ phone: PHONE }))[0].userId).toBeNull();
       await legacyVerify(victim.token, PHONE, CODE).expect(200, { data: { isConfirmed: false } });
       await expectUntouched(victim.userId);
@@ -227,8 +225,8 @@ describe('Profile phone verification (ID-07)', () => {
     });
 
     it('requires authentication', async () => {
-      await app.request().post('/user/info/phone/confirm').send({ phone: PHONE, code: CODE }).expect(401);
-      await app.request().post('/user/info/phone/send').send({ phone: PHONE }).expect(401);
+      await ctx.app.request().post('/user/info/phone/confirm').send({ phone: PHONE, code: CODE }).expect(401);
+      await ctx.app.request().post('/user/info/phone/send').send({ phone: PHONE }).expect(401);
     });
 
     it('legacy POST /sign_up/confirmation/phone/verify uses the same bound challenge', async () => {
@@ -244,7 +242,7 @@ describe('Profile phone verification (ID-07)', () => {
 
     it('does not change the account through the unauthenticated GET verify', async () => {
       await send(victim.token, PHONE).expect(200);
-      await app.request().get('/sign_up/confirmation/phone/verify').query({ phone: PHONE, code: CODE });
+      await ctx.app.request().get('/sign_up/confirmation/phone/verify').query({ phone: PHONE, code: CODE });
       await expectUntouched(victim.userId);
     });
   });
@@ -252,7 +250,7 @@ describe('Profile phone verification (ID-07)', () => {
   describe('service route POST /sign_up/confirmation/phone/set (KS-32)', () => {
     const LEGACY = () => `Basic ${config.oauth?.secret_key?.[0]}`;
     const setPhone = (userId: string, phone: string, code?: string) =>
-      app
+      ctx.app
         .request()
         .post('/sign_up/confirmation/phone/set')
         .set('Authorization', LEGACY())
@@ -286,7 +284,12 @@ describe('Profile phone verification (ID-07)', () => {
     });
 
     it('still requires basic auth', async () => {
-      await app.request().post('/sign_up/confirmation/phone/set').query({ user_id: victim.userId, phone: PHONE }).send({ code: CODE }).expect(401);
+      await ctx.app
+        .request()
+        .post('/sign_up/confirmation/phone/set')
+        .query({ user_id: victim.userId, phone: PHONE })
+        .send({ code: CODE })
+        .expect(401);
     });
   });
 });

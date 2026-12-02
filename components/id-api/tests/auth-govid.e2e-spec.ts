@@ -6,7 +6,6 @@ import { TestApp, config } from './test_app';
 const GOVID_URL = 'http://govid.example';
 
 describe('AuthController - GovID - state binding', () => {
-  let app: TestApp;
   let baseUrl: string;
   let tokenCalls: number;
 
@@ -30,26 +29,25 @@ describe('AuthController - GovID - state binding', () => {
     return new URL(res.body.totalAuthUrl).searchParams.get('state')!;
   };
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.auth_providers = config.auth_providers || {};
-    config.auth_providers.govid = {
-      authorizationUrl: GOVID_URL,
-      clientId: 'test-client',
-      clientSecret: 'test-secret',
-      redirectUrl: 'http://localhost/authorise/govid',
-    } as any;
-    app = await TestApp.setup();
-    baseUrl = `http://localhost:${config.port}`;
-  });
-
+  // Runs before the app is destroyed, so it is declared above use().
   afterAll(async () => {
     delete (config.auth_providers as any).govid;
-    if (app) {
-      await app.destroy();
-    }
-    await TestApp.afterAll();
+  });
+
+  TestApp.use({
+    configure: () => {
+      config.auth_providers = config.auth_providers || {};
+      config.auth_providers.govid = {
+        authorizationUrl: GOVID_URL,
+        clientId: 'test-client',
+        clientSecret: 'test-secret',
+        redirectUrl: 'http://localhost/authorise/govid',
+      } as any;
+    },
+  });
+
+  beforeAll(async () => {
+    baseUrl = `http://localhost:${config.port}`;
   });
 
   beforeEach(async () => {

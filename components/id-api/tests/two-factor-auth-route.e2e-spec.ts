@@ -5,18 +5,17 @@ import { TestApp, config } from './test_app';
 describe('POST /user/two_factor_auth (ID-09d)', () => {
   const CODE = '123456';
   const PHONE = '+380501110077';
-  let app: TestApp;
   let victim: { userId: string; token: string };
   let readOnly: string;
 
   const createToken = async (userId: string, scope: string[]) => {
-    const client = await app
+    const client = await ctx.app
       .model('client')
       .findOne()
       .then((row) => row?.dataValues as any);
     const random = crypto.randomUUID();
     const token = `${random.slice(0, 14)}1${random.slice(15)}`;
-    await app.model('accessToken').create({
+    await ctx.app.model('accessToken').create({
       accessToken: token,
       clientId: client.clientId,
       expires: new Date(Date.now() + 60 * 60 * 1000),
@@ -26,28 +25,30 @@ describe('POST /user/two_factor_auth (ID-09d)', () => {
     return token;
   };
   const getUser = (userId: string) =>
-    app
+    ctx.app
       .model('user')
       .findOne({ where: { userId } })
       .then((row) => row!.dataValues);
-  const setUser = (values: Record<string, any>) => app.model('user').update(values as any, { where: { userId: victim.userId } });
+  const setUser = (values: Record<string, any>) => ctx.app.model('user').update(values as any, { where: { userId: victim.userId } });
   const call = (body: Record<string, unknown>, token = victim.token) =>
-    app.request().post('/user/two_factor_auth').query({ access_token: token }).send(body);
-  const sendSms = () => app.request().post('/user/info/phone/send').query({ access_token: victim.token }).send({ phone: PHONE });
+    ctx.app.request().post('/user/two_factor_auth').query({ access_token: token }).send(body);
+  const sendSms = () => ctx.app.request().post('/user/info/phone/send').query({ access_token: victim.token }).send({ phone: PHONE });
   const actions = () =>
-    app
+    ctx.app
       .model('userAdminAction')
       .findAll({ where: { user_id: victim.userId } })
       .then((rows) => rows.map((row) => row.dataValues));
 
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+      (config as any).testConfirmations = { codes: [{ phones: [PHONE], confirmationCode: CODE }] };
+    },
+  });
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    (config as any).testConfirmations = { codes: [{ phones: [PHONE], confirmationCode: CODE }] };
-    app = await TestApp.setup();
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn: '#3300000001', provider: 'local', email: 'id09d@email.test', isActive: true } as any, { returning: true })
       .then((row) => row.dataValues);
@@ -55,14 +56,9 @@ describe('POST /user/two_factor_auth (ID-09d)', () => {
     readOnly = await createToken(user.userId, ['userId', 'email']);
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
   beforeEach(async () => {
     await setUser({ phone: PHONE, valid: { email: false, phone: true }, useTwoFactorAuth: false, twoFactorType: null });
-    await app.model('confirmCode').destroy({ where: {} });
+    await ctx.app.model('confirmCode').destroy({ where: {} });
   });
 
   it('refuses enabling for an unverified phone', async () => {

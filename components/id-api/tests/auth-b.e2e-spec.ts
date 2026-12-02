@@ -11,7 +11,6 @@ describe('Auth controller coverage (group B)', () => {
   const REDIRECT = 'http://test-client-site';
   const BASIC = `Basic ${config.oauth?.secret_key?.[0]}`;
   const email = 'authb-1@example.com';
-  let app: TestApp;
   let userId: string;
   let TEST_USER: string;
 
@@ -21,33 +20,34 @@ describe('Auth controller coverage (group B)', () => {
     return agent;
   };
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.confirmCodeLength = 6;
-    config.auth_providers.local = { isEnabled: true } as any;
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    (config as any).testAuth = [
-      { code: 'tcode-1', userId: 'pending', clientId: 'liquio-portal', expires: 600 },
-      { code: 'tcode-2', userId: 'tuser-2' },
-    ] as any;
-    app = await TestApp.setup();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.confirmCodeLength = 6;
+      config.auth_providers.local = { isEnabled: true } as any;
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+      (config as any).testAuth = [
+        { code: 'tcode-1', userId: 'pending', clientId: 'liquio-portal', expires: 600 },
+        { code: 'tcode-2', userId: 'tuser-2' },
+      ] as any;
+    },
+  });
 
-    const user = await app
+  beforeAll(async () => {
+    const user = await ctx.app
       .model('user')
       .create({ ipn: '#7800001', provider: 'local', email, first_name: 'Bob', last_name: 'Tester' }, { returning: true })
       .then((row) => row.dataValues);
     userId = user.userId;
     TEST_USER = userId;
     (config as any).testAuth[0].userId = userId;
-    await app.model('userServices').create({
+    await ctx.app.model('userServices').create({
       provider: 'local',
       provider_id: email,
       userId,
       data: { password: bcrypt.hashSync(PASSWORD, 1), oldPasswords: [], isChangeRequired: false },
     });
-    await app.model('client').create({
+    await ctx.app.model('client').create({
       clientId: 'creds-b',
       secret: 'creds-b-secret',
       need_secret: true,
@@ -59,34 +59,29 @@ describe('Auth controller coverage (group B)', () => {
     });
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
   describe('simple routes', () => {
     it('lists auth providers', async () => {
-      const res = await app.request().get('/auth_providers').expect(200);
+      const res = await ctx.app.request().get('/auth_providers').expect(200);
       expect(res.body).toHaveProperty('providers');
     });
 
     it('redirects sign_in when anonymous and responds when logged in', async () => {
-      await app.request().get('/sign_in').redirects(0).expect(302);
+      await ctx.app.request().get('/sign_in').redirects(0).expect(302);
     });
 
     it('returns 410 for retired phone routes', async () => {
-      await app.request().get('/sign_in/requirements_phone_set').expect(410);
-      await app.request().post('/sign_in/requirements_phone_set/confirm').expect(410);
+      await ctx.app.request().get('/sign_in/requirements_phone_set').expect(410);
+      await ctx.app.request().post('/sign_in/requirements_phone_set/confirm').expect(410);
     });
 
     it('handles sign_in/requirements_phone for anonymous and logged in users', async () => {
-      await app.request().get('/sign_in/requirements_phone').query({ client_id: 'liquio-portal', redirect_uri: REDIRECT }).redirects(0);
+      await ctx.app.request().get('/sign_in/requirements_phone').query({ client_id: 'liquio-portal', redirect_uri: REDIRECT }).redirects(0);
       const agent = await loggedIn();
       await agent.get('/sign_in/requirements_phone').query({ client_id: 'liquio-portal', redirect_uri: REDIRECT }).redirects(0);
     });
 
     it('relogin validates query and redirects', async () => {
-      await app.request().get('/relogin').expect(400);
+      await ctx.app.request().get('/relogin').expect(400);
       const agent = await loggedIn();
       const res = await agent.get('/relogin').query({ client_id: 'liquio-portal', redirect_uri: REDIRECT }).redirects(0);
       expect(res.status).toBe(302);
@@ -94,7 +89,7 @@ describe('Auth controller coverage (group B)', () => {
     });
 
     it('authorise redirects anonymous users to sign_in', async () => {
-      const res = await app
+      const res = await ctx.app
         .request()
         .get('/authorise')
         .query({ client_id: 'liquio-portal', redirect_uri: REDIRECT, response_type: 'code', user: 'x' })
@@ -103,7 +98,7 @@ describe('Auth controller coverage (group B)', () => {
     });
 
     it('GET /auth returns auth info for a logged in user and rejects anonymous', async () => {
-      await app.request().get('/auth').redirects(0);
+      await ctx.app.request().get('/auth').redirects(0);
       const agent = await loggedIn();
       const res = await agent.get('/auth').redirects(0);
       expect(res.status).toBe(200);
@@ -111,7 +106,8 @@ describe('Auth controller coverage (group B)', () => {
   });
 
   describe('POST /oauth/token/test_code', () => {
-    const post = (body: Record<string, unknown>, auth = BASIC) => app.request().post('/oauth/token/test_code').set('Authorization', auth).send(body);
+    const post = (body: Record<string, unknown>, auth = BASIC) =>
+      ctx.app.request().post('/oauth/token/test_code').set('Authorization', auth).send(body);
 
     it('rejects missing params', async () => {
       await post({ code: 'x' }).expect(400);
@@ -143,7 +139,7 @@ describe('Auth controller coverage (group B)', () => {
     });
 
     it('returns 500 when the previous code cannot be deleted', async () => {
-      jest.spyOn(app.model('authCode'), 'destroy').mockRejectedValueOnce(new Error('db down'));
+      jest.spyOn(ctx.app.model('authCode'), 'destroy').mockRejectedValueOnce(new Error('db down'));
       await post({ code: 'tcode-1', userId: TEST_USER }).expect(500);
     });
 
@@ -161,7 +157,7 @@ describe('Auth controller coverage (group B)', () => {
     const tokenFor = async (scope = ['userId', 'email', 'isActive', 'profile']) => {
       const random = crypto.randomUUID();
       const token = `${random.slice(0, 14)}1${random.slice(15)}`;
-      await app.model('accessToken').create({
+      await ctx.app.model('accessToken').create({
         accessToken: token,
         clientId: 'creds-b',
         expires: new Date(Date.now() + 3600 * 1000),
@@ -172,15 +168,15 @@ describe('Auth controller coverage (group B)', () => {
     };
 
     it('GET /oauth/token rejects a missing or bad token', async () => {
-      const res = await app.request().get('/oauth/token');
+      const res = await ctx.app.request().get('/oauth/token');
       expect(res.status).toBeGreaterThanOrEqual(400);
-      const bad = await app.request().get('/oauth/token').set('Authorization', 'Bearer nope');
+      const bad = await ctx.app.request().get('/oauth/token').set('Authorization', 'Bearer nope');
       expect(bad.status).toBeGreaterThanOrEqual(400);
     });
 
     it('GET /oauth/token accepts a valid bearer token and sets jwt cookie', async () => {
       const token = await tokenFor();
-      const res = await app.request().get('/oauth/token').set('Authorization', `Bearer ${token}`);
+      const res = await ctx.app.request().get('/oauth/token').set('Authorization', `Bearer ${token}`);
       expect(res.status).toBe(200);
       expect((res.headers['set-cookie'] as unknown as string[]).join(';')).toContain('jwt=');
     });
@@ -188,11 +184,11 @@ describe('Auth controller coverage (group B)', () => {
     it('GET /oauth/token returns 401 when the user lookup fails', async () => {
       const token = await tokenFor();
       jest.spyOn(Services.service('auth'), 'getUser').mockRejectedValueOnce(new Error('boom'));
-      await app.request().get('/oauth/token').set('Authorization', `Bearer ${token}`).expect(401);
+      await ctx.app.request().get('/oauth/token').set('Authorization', `Bearer ${token}`).expect(401);
     });
 
     it('POST /oauth/token rejects invalid client', async () => {
-      await app
+      await ctx.app
         .request()
         .post('/oauth/token')
         .type('form')
@@ -207,7 +203,7 @@ describe('Auth controller coverage (group B)', () => {
       const loc = cont.headers.location as string | undefined;
       if (!loc?.includes('code=')) return;
       const code = new URL(loc).searchParams.get('code')!;
-      const tok = await app
+      const tok = await ctx.app
         .request()
         .post('/oauth/token')
         .type('form')
@@ -223,7 +219,7 @@ describe('Auth controller coverage (group B)', () => {
       if (!loc?.includes('code=')) return;
       const code = new URL(loc).searchParams.get('code')!;
       jest.spyOn(Services.service('auth'), 'getUser').mockRejectedValueOnce(new Error('boom'));
-      await app
+      await ctx.app
         .request()
         .post('/oauth/token')
         .type('form')
@@ -277,7 +273,7 @@ describe('Auth controller coverage (group B)', () => {
 
     it('returns 500 when the default client lookup fails', async () => {
       const agent = await loggedIn();
-      jest.spyOn(app.model('client'), 'findOne').mockRejectedValueOnce(new Error('db'));
+      jest.spyOn(ctx.app.model('client'), 'findOne').mockRejectedValueOnce(new Error('db'));
       await agent.get('/authorise/continue').redirects(0).expect(500);
     });
 

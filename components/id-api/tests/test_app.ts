@@ -279,6 +279,23 @@ export class TestApp extends Application {
     if (failed) throw failed.reason;
   }
 
+  // Register the hooks that boot the shared containers and one app for the spec file, and return the handle holding the app.
+  // `configure` runs after the containers are up and before the app is created (adjust `config` there).
+  static use(options: { configure?: () => void | Promise<void> } = {}): { readonly app: TestApp } {
+    const handle: { app: TestApp } = { app: undefined as unknown as TestApp };
+    beforeAll(async () => {
+      await TestApp.beforeAll();
+      await TestApp.beforeEach();
+      await options.configure?.();
+      handle.app = await TestApp.setup();
+    });
+    afterAll(async () => {
+      await handle.app?.destroy();
+      await TestApp.afterAll();
+    });
+    return handle;
+  }
+
   request() {
     const address = `http://localhost:${config.port}`;
     return supertest(address);

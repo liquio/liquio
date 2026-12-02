@@ -5,7 +5,6 @@ import { TOTP } from '../src/lib/totp';
 import { Services } from '../src/services';
 
 describe('TOTP enable/generate authorization (KS-31)', () => {
-  let app: TestApp;
   let counter = 0;
 
   const LEGACY = `Basic ${config.oauth?.secret_key?.[0]}`;
@@ -13,7 +12,7 @@ describe('TOTP enable/generate authorization (KS-31)', () => {
 
   const newUser = async (data: Record<string, unknown> = {}) => {
     counter += 1;
-    return app
+    return ctx.app
       .model('user')
       .create(
         { ipn: `#99000000${counter}`, provider: 'local', email: `totp-ks31-${counter}@example.com`, role: 'individual', ...data },
@@ -22,42 +21,36 @@ describe('TOTP enable/generate authorization (KS-31)', () => {
       .then((row) => row.dataValues);
   };
   const reload = (userId: string) =>
-    app
+    ctx.app
       .model('user')
       .findOne({ where: { userId } })
       .then((row) => row!.dataValues);
   const generate = (userId: string, authorization = LEGACY) =>
-    app.request().get('/totp/generate').query({ userId }).set('Authorization', authorization);
+    ctx.app.request().get('/totp/generate').query({ userId }).set('Authorization', authorization);
   const enable = (body: Record<string, unknown>, authorization = LEGACY) =>
-    app.request().post('/totp/enable').set('Authorization', authorization).send(body);
-  const disable = (body: Record<string, unknown>) => app.request().post('/totp/disable').set('Authorization', LEGACY).send(body);
+    ctx.app.request().post('/totp/enable').set('Authorization', authorization).send(body);
+  const disable = (body: Record<string, unknown>) => ctx.app.request().post('/totp/disable').set('Authorization', LEGACY).send(body);
   const makeToken = async (userId: string) => {
-    const client = await app
+    const client = await ctx.app
       .model('client')
       .findOne()
       .then((row) => row?.dataValues as any);
     const random = crypto.randomUUID();
     const accessToken = `${random.slice(0, 14)}1${random.slice(15)}`;
-    await app
+    await ctx.app
       .model('accessToken')
       .create({ accessToken, clientId: client.clientId, expires: new Date(Date.now() + 3600 * 1000), userId, scope: ['userId'] } as any);
     return accessToken;
   };
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.basic_auth = {
-      allowLegacySharedSecret: true,
-      clients: [{ name: 'no-totp', secret: 'no-totp-s3cret', scopes: ['user:read'] }],
-    };
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.basic_auth = {
+        allowLegacySharedSecret: true,
+        clients: [{ name: 'no-totp', secret: 'no-totp-s3cret', scopes: ['user:read'] }],
+      };
+    },
   });
 
   it('rejects a client without the totp scope', async () => {
@@ -74,7 +67,7 @@ describe('TOTP enable/generate authorization (KS-31)', () => {
     // No generate call: nothing is pending.
     await enable({ userId: user.userId, secret, code }).expect(400);
     expect((await reload(user.userId)).useTwoFactorAuth).toBeFalsy();
-    expect(await app.model('userTotpSecret').findOne({ where: { userId: user.userId } })).toBeNull();
+    expect(await ctx.app.model('userTotpSecret').findOne({ where: { userId: user.userId } })).toBeNull();
 
     // Generate stores another secret: a code for the caller's own secret is refused.
     const generated = await generate(user.userId).expect(201);
@@ -92,20 +85,20 @@ describe('TOTP enable/generate authorization (KS-31)', () => {
 
     await enable({ userId: user.userId, secret: evil, code: new TOTP(generated.body.secret).generate(), access_token: keep }).expect(201);
 
-    const stored = await app.model('userTotpSecret').findOne({ where: { userId: user.userId } });
+    const stored = await ctx.app.model('userTotpSecret').findOne({ where: { userId: user.userId } });
     expect(stored?.dataValues.secret).toBe(generated.body.secret);
     const updated = await reload(user.userId);
     expect(updated.useTwoFactorAuth).toBe(true);
     expect(updated.twoFactorType).toBe('totp');
 
-    const tokens = await app
+    const tokens = await ctx.app
       .model('accessToken')
       .findAll({ where: { userId: user.userId } })
       .then((rows) => rows.map((row) => row.dataValues.accessToken));
     expect(tokens).toContain(keep);
     expect(tokens).not.toContain(other);
 
-    const actions = await app.model('userAdminAction').findAll({ where: { user_id: user.userId } });
+    const actions = await ctx.app.model('userAdminAction').findAll({ where: { user_id: user.userId } });
     expect(actions).toHaveLength(1);
     expect(actions[0].dataValues.created_by).toEqual({ service: 'legacy-shared-secret' });
 
@@ -118,7 +111,7 @@ describe('TOTP enable/generate authorization (KS-31)', () => {
     const token = await makeToken(user.userId);
     const generated = await generate(user.userId).expect(201);
     await enable({ userId: user.userId, code: new TOTP(generated.body.secret).generate() }).expect(201);
-    expect(await app.model('accessToken').findOne({ where: { accessToken: token } })).not.toBeNull();
+    expect(await ctx.app.model('accessToken').findOne({ where: { accessToken: token } })).not.toBeNull();
   });
 
   it('refuses an expired pending secret', async () => {
@@ -199,7 +192,7 @@ describe('TOTP enable/generate authorization (KS-31)', () => {
       const user = await newUser();
       const token = await makeToken(user.userId);
 
-      const generated = await withToken(app.request().get('/totp/generate').set('Authorization', LEGACY), token).expect(201);
+      const generated = await withToken(ctx.app.request().get('/totp/generate').set('Authorization', LEGACY), token).expect(201);
       // Enable without a body userId; a wrong code is refused (re-authentication by the pending secret code).
       await withToken(enable({ code: '000000' }), token).expect(401);
       await withToken(enable({ userId: user.userId, code: new TOTP(generated.body.secret).generate() }), token).expect(201);

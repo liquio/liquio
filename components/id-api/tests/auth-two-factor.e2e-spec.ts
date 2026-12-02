@@ -10,7 +10,6 @@ describe('AuthController - two-factor authentication on local login', () => {
   const PHONE_CODE = '123456';
   const PHONE = '+380501112233';
   const OTHER_PHONE = '+380501112244';
-  let app: TestApp;
   let totpSecret: string;
 
   const users: Record<'plain' | 'phone' | 'otherPhone' | 'totp' | 'totpLock' | 'noType', { email: string; userId: string }> = {
@@ -24,11 +23,11 @@ describe('AuthController - two-factor authentication on local login', () => {
 
   async function createUser(key: keyof typeof users, ipn: string, extra: Record<string, any> = {}) {
     const { email } = users[key];
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn, provider: 'local', email, ...extra }, { returning: true })
       .then((row) => row.dataValues);
-    await app.model('userServices').create({
+    await ctx.app.model('userServices').create({
       provider: 'local',
       provider_id: email,
       userId: user.userId,
@@ -79,19 +78,18 @@ describe('AuthController - two-factor authentication on local login', () => {
 
   const completeTotp = (agent: supertest.Agent) => agent.post('/authorise/totp').send({ code: new TOTP(totpSecret).generate() });
 
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true };
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+      (config as any).testConfirmations = {
+        codes: [{ phones: [PHONE, OTHER_PHONE], confirmationCode: PHONE_CODE }],
+      };
+    },
+  });
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true };
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    (config as any).testConfirmations = {
-      codes: [{ phones: [PHONE, OTHER_PHONE], confirmationCode: PHONE_CODE }],
-    };
-
-    app = await TestApp.setup();
-
     await createUser('plain', '#2000000001');
     await createUser('phone', '#2000000002', { phone: PHONE, useTwoFactorAuth: true, twoFactorType: 'phone' });
     await createUser('otherPhone', '#2000000003', { phone: OTHER_PHONE, useTwoFactorAuth: true, twoFactorType: 'phone' });
@@ -100,13 +98,8 @@ describe('AuthController - two-factor authentication on local login', () => {
     await createUser('noType', '#2000000005', { useTwoFactorAuth: true });
 
     totpSecret = TOTP.createSecret();
-    await app.model('userTotpSecret').create({ userId: users.totp.userId, secret: totpSecret });
-    await app.model('userTotpSecret').create({ userId: users.totpLock.userId, secret: totpSecret });
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+    await ctx.app.model('userTotpSecret').create({ userId: users.totp.userId, secret: totpSecret });
+    await ctx.app.model('userTotpSecret').create({ userId: users.totpLock.userId, secret: totpSecret });
   });
 
   describe('account without 2FA', () => {
@@ -300,11 +293,11 @@ describe('AuthController - two-factor authentication on local login', () => {
         .redirects(0)
         .expect(302);
 
-      await app.model('user').update({ twoFactorType: 'totp' }, { where: { userId: users.phone.userId } });
+      await ctx.app.model('user').update({ twoFactorType: 'totp' }, { where: { userId: users.phone.userId } });
       try {
         expectNoCode(await goOn(agent), '/totp');
       } finally {
-        await app.model('user').update({ twoFactorType: 'phone' }, { where: { userId: users.phone.userId } });
+        await ctx.app.model('user').update({ twoFactorType: 'phone' }, { where: { userId: users.phone.userId } });
       }
     });
   });
@@ -312,11 +305,11 @@ describe('AuthController - two-factor authentication on local login', () => {
   describe('2FA settings source', () => {
     it('should require 2FA enabled after login, even when it was off at login time', async () => {
       const agent = await startFlow('plain');
-      await app.model('user').update({ useTwoFactorAuth: true, twoFactorType: 'totp' }, { where: { userId: users.plain.userId } });
+      await ctx.app.model('user').update({ useTwoFactorAuth: true, twoFactorType: 'totp' }, { where: { userId: users.plain.userId } });
       try {
         expectNoCode(await goOn(agent), '/totp');
       } finally {
-        await app.model('user').update({ useTwoFactorAuth: false, twoFactorType: null as any }, { where: { userId: users.plain.userId } });
+        await ctx.app.model('user').update({ useTwoFactorAuth: false, twoFactorType: null as any }, { where: { userId: users.plain.userId } });
       }
     });
   });
@@ -324,11 +317,11 @@ describe('AuthController - two-factor authentication on local login', () => {
   describe('fail closed', () => {
     it('should not issue a code for a user deleted after login', async () => {
       const email = 'deleted-2fa@email';
-      const user = await app
+      const user = await ctx.app
         .model('user')
         .create({ ipn: '#2000000098', provider: 'local', email }, { returning: true })
         .then((row) => row.dataValues);
-      await app.model('userServices').create({
+      await ctx.app.model('userServices').create({
         provider: 'local',
         provider_id: email,
         userId: user.userId,
@@ -343,9 +336,9 @@ describe('AuthController - two-factor authentication on local login', () => {
         .redirects(0)
         .expect(302);
 
-      await app.model('loginHistory').destroy({ where: { user_id: user.userId } });
-      await app.model('userServices').destroy({ where: { userId: user.userId } });
-      await app.model('user').destroy({ where: { userId: user.userId } });
+      await ctx.app.model('loginHistory').destroy({ where: { user_id: user.userId } });
+      await ctx.app.model('userServices').destroy({ where: { userId: user.userId } });
+      await ctx.app.model('user').destroy({ where: { userId: user.userId } });
 
       const response = await goOn(agent);
       expect(response.headers.location ?? '').not.toContain(REGISTERED_URI);
@@ -355,12 +348,12 @@ describe('AuthController - two-factor authentication on local login', () => {
 
   // Rewrites the stored session data of a user, to simulate a stale or forged session state.
   async function patchSession(userId: string, patch: (data: any) => void) {
-    const sessions = await app.model('sessions').findAll({ where: { userId } });
+    const sessions = await ctx.app.model('sessions').findAll({ where: { userId } });
     expect(sessions.length).toBeGreaterThan(0);
     for (const row of sessions) {
       const data = JSON.parse(row.dataValues.data);
       patch(data);
-      await app.model('sessions').update({ data: JSON.stringify(data) }, { where: { sid: row.dataValues.sid } });
+      await ctx.app.model('sessions').update({ data: JSON.stringify(data) }, { where: { sid: row.dataValues.sid } });
     }
   }
 

@@ -16,7 +16,6 @@ const verifyOf = (req: any, info: any) =>
   });
 
 describe('GovID strategy (group D)', () => {
-  let app: TestApp;
   let baseUrl: string;
   const govidCfg = () => config.auth_providers!.govid as any;
 
@@ -33,25 +32,26 @@ describe('GovID strategy (group D)', () => {
     return agent.post('/authorise/govid').send({ code: 'c', state, ...opts.body });
   };
 
-  beforeAll(async () => {
-    config.confirmCodeLength = 6;
-    config.auth_providers = config.auth_providers || {};
-    config.auth_providers.govid = {
-      authorizationUrl: GOVID_URL,
-      clientId: 'cid',
-      clientSecret: 'csecret',
-      redirectUrl: 'http://localhost/authorise/govid',
-    } as any;
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    app = await TestApp.setup();
-    baseUrl = `http://localhost:${config.port}`;
-  });
-
+  // Runs before the app is destroyed, so it is declared above use().
   afterAll(async () => {
     if (config.auth_providers) delete (config.auth_providers as any).govid;
-    if (app) await app.destroy();
-    await TestApp.afterAll();
+  });
+
+  const ctx = TestApp.use({
+    configure: () => {
+      config.confirmCodeLength = 6;
+      config.auth_providers = config.auth_providers || {};
+      config.auth_providers.govid = {
+        authorizationUrl: GOVID_URL,
+        clientId: 'cid',
+        clientSecret: 'csecret',
+        redirectUrl: 'http://localhost/authorise/govid',
+      } as any;
+    },
+  });
+
+  beforeAll(() => {
+    baseUrl = `http://localhost:${config.port}`;
   });
 
   afterEach(() => {
@@ -131,14 +131,14 @@ describe('GovID strategy (group D)', () => {
     });
 
     it('signs in an existing user and updates names', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3100000003', provider: 'local', first_name: 'Old' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000003', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000003', data: {} });
       const res = await login({ lastname: 'New', givenname: 'Anna', middlename: 'Maria', drfocode: '3100000003', o: 'Org', ou: 'Unit' });
       expect(res.status).toBe(200);
-      const row = (await app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
+      const row = (await ctx.app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
       expect(row.provider).toBe('govid');
     });
 
@@ -219,11 +219,11 @@ describe('GovID strategy (group D)', () => {
     });
 
     it('flashes services_error when the govid service already exists', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3100000011', provider: 'local' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000011', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000011', data: {} });
       const r = req({ isAuthenticated: () => true, user: { userId: u.userId, ipn: '3100000011' } });
       const { user } = await verifyOf(r, info('3100000011'));
       expect(await user).toBe(r.user);
@@ -231,11 +231,11 @@ describe('GovID strategy (group D)', () => {
     });
 
     it('sets provider when client_requirements exist', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3100000012', provider: 'local' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000012', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000012', data: {} });
       const r = req({ isAuthenticated: () => true, user: { userId: u.userId, ipn: '3100000012' }, session: { client_requirements: ['x'] } });
       const { user } = await verifyOf(r, info('3100000012'));
       await user;
@@ -243,7 +243,7 @@ describe('GovID strategy (group D)', () => {
     });
 
     it('links govid for an authenticated user without the service', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3100000013', provider: 'local' } as any)
         .then((r) => r.dataValues);
@@ -253,28 +253,28 @@ describe('GovID strategy (group D)', () => {
     });
 
     it('keeps names for a locked existing user', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3100000014', provider: 'local', first_name: 'Keep', lockUserInfo: true } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000014', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000014', data: {} });
       const { user } = await verifyOf(req(), info('3100000014', { givenName: 'Changed Name' }));
       expect(user).toBeTruthy();
-      const row = (await app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
+      const row = (await ctx.app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
       expect(row.first_name).toBe('Keep');
     });
 
     it('splits names and updates company fields for an unlocked user', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3100000015', provider: 'local', first_name: 'Old' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000015', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'govid', provider_id: '3100000015', data: {} });
       await verifyOf(
         req(),
         info('3100000015', { givenName: 'A B C', organizationName: 'Org', organizationalUnitName: 'Unit', normalizedIpn: { EDRPOU: '12345678' } }),
       );
-      const row = (await app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
+      const row = (await ctx.app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
       expect(row).toMatchObject({ first_name: 'A', last_name: 'S', middle_name: 'B C', companyName: 'Org', edrpou: '12345678' });
     });
 
@@ -287,7 +287,7 @@ describe('GovID strategy (group D)', () => {
 
   describe('passport normalization', () => {
     it('normalizes names and identification fields', () => {
-      const p = (app as any).express.passport;
+      const p = (ctx.app as any).express.passport;
       const n = p.normalization.govid;
       expect(n.first_name('')).toBe('');
       expect(n.middle_name(undefined)).toBe('');

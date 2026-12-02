@@ -3,12 +3,11 @@ import crypto from 'node:crypto';
 import { TestApp } from './test_app';
 
 describe('POST /user/info honours the token scope (GI-20)', () => {
-  let app: TestApp;
   let userId: string;
   let clientId: string;
 
   const getUser = () =>
-    app
+    ctx.app
       .model('user')
       .findOne({ where: { userId } })
       .then((row) => row!.dataValues);
@@ -16,7 +15,7 @@ describe('POST /user/info honours the token scope (GI-20)', () => {
   const tokenWith = async (scope: unknown) => {
     const random = crypto.randomUUID();
     const accessToken = `${random.slice(0, 14)}1${random.slice(15)}`;
-    await app.model('accessToken').create({
+    await ctx.app.model('accessToken').create({
       accessToken,
       clientId,
       expires: new Date(Date.now() + 60 * 60 * 1000),
@@ -26,30 +25,24 @@ describe('POST /user/info honours the token scope (GI-20)', () => {
     return accessToken;
   };
   const write = (token: string, body: Record<string, unknown>) =>
-    app
+    ctx.app
       .request()
       .post('/user/info')
       .type('form')
       .send({ access_token: token, ...body });
 
+  const ctx = TestApp.use();
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    app = await TestApp.setup();
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn: '#3200000020', provider: 'local', email: 'gi20@email.test', isActive: true, gender: 'male' } as any, { returning: true })
       .then((row) => row.dataValues);
     userId = user.userId;
-    clientId = await app
+    clientId = await ctx.app
       .model('client')
       .findOne()
       .then((row) => (row?.dataValues as any).clientId);
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
   });
 
   it('rejects a write with a read-only scope and persists nothing', async () => {

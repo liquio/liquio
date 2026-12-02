@@ -9,17 +9,16 @@ describe('Password mutation revokes access and reset tokens', () => {
   const CLIENT = { id: 'revocation-client', secret: 'revocation-client-s3cret' };
   const OLD_PASSWORD = 'V4l!dPassW0rd';
   const NEW_PASSWORD = 'NewP4ssw0!rd';
-  let app: TestApp;
   let counter = 0;
 
   const newUser = async (data: Record<string, unknown> = {}) => {
     counter += 1;
     const email = `revocation-${counter}@example.com`;
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn: `#99000000${counter}`, provider: 'local', email }, { returning: true })
       .then((row) => row.dataValues);
-    await app.model('userServices').create({
+    await ctx.app.model('userServices').create({
       provider: 'local',
       provider_id: email,
       userId: user.userId,
@@ -29,7 +28,7 @@ describe('Password mutation revokes access and reset tokens', () => {
   };
 
   const localData = (userId: string) =>
-    app
+    ctx.app
       .model('userServices')
       .findOne({ where: { userId, provider: 'local' } })
       .then((row) => row!.dataValues.data as any);
@@ -49,7 +48,7 @@ describe('Password mutation revokes access and reset tokens', () => {
       .expect(302);
     const response = await agent.get('/authorise/continue').redirects(0).expect(302);
     const code = new URL(response.headers.location).searchParams.get('code')!;
-    const { body } = await app
+    const { body } = await ctx.app
       .request()
       .post('/oauth/token')
       .type('form')
@@ -69,31 +68,30 @@ describe('Password mutation revokes access and reset tokens', () => {
     expect(next.headers.location ?? '').not.toContain('code=');
   };
 
-  const userInfo = (accessToken: string) => app.request().get('/user/info').query({ access_token: accessToken });
+  const userInfo = (accessToken: string) => ctx.app.request().get('/user/info').query({ access_token: accessToken });
   const refresh = (refreshToken: string) =>
-    app
+    ctx.app
       .request()
       .post('/oauth/token')
       .type('form')
       .send({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: CLIENT.id, client_secret: CLIENT.secret });
   const changePassword = (email: string, oldPassword = OLD_PASSWORD, newPassword = NEW_PASSWORD) =>
-    app.request().post('/authorise/local/change_password').send({ email, oldPassword, newPassword });
+    ctx.app.request().post('/authorise/local/change_password').send({ email, oldPassword, newPassword });
   const adminSetPassword = (userId: string, password = NEW_PASSWORD) =>
-    app.request().post('/user/password/set').set('Authorization', `Basic ${config.oauth?.secret_key?.[0]}`).send({ userId, password });
+    ctx.app.request().post('/user/password/set').set('Authorization', `Basic ${config.oauth?.secret_key?.[0]}`).send({ userId, password });
   const resetPassword = (email: string, token: string, password = NEW_PASSWORD) =>
-    app.request().post('/user/password/reset').send({ email, token, password });
+    ctx.app.request().post('/user/password/reset').send({ email, token, password });
+
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true, isForgotPasswordEnabled: true };
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+    },
+  });
 
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true, isForgotPasswordEnabled: true };
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-
-    app = await TestApp.setup();
-
-    await app.model('client').create({
+    await ctx.app.model('client').create({
       clientId: CLIENT.id,
       secret: CLIENT.secret,
       need_secret: true,
@@ -103,11 +101,6 @@ describe('Password mutation revokes access and reset tokens', () => {
       client_name: 'Revocation client',
       need_scope_approve: false,
     });
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
   });
 
   describe.each([
@@ -130,29 +123,29 @@ describe('Password mutation revokes access and reset tokens', () => {
       });
 
       await userInfo(accessToken).expect(200);
-      expect(await app.model('sessions').count({ where: { userId: user.userId } })).toBeGreaterThan(0);
+      expect(await ctx.app.model('sessions').count({ where: { userId: user.userId } })).toBeGreaterThan(0);
 
       await mutate(user).expect(200);
 
       await userInfo(accessToken).expect(401);
       await refresh(refreshToken).expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
-      await app
+      await ctx.app
         .request()
         .post('/oauth/token')
         .type('form')
         .send({ grant_type: 'authorization_code', code: pending, client_id: CLIENT.id, client_secret: CLIENT.secret, redirect_uri: REDIRECT })
         .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
       await expectNoSession(agent);
-      expect(await app.model('accessToken').count({ where: { userId: user.userId } })).toBe(0);
-      expect(await app.model('refreshToken').count({ where: { userId: user.userId } })).toBe(0);
-      expect(await app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
+      expect(await ctx.app.model('accessToken').count({ where: { userId: user.userId } })).toBe(0);
+      expect(await ctx.app.model('refreshToken').count({ where: { userId: user.userId } })).toBe(0);
+      expect(await ctx.app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
     });
 
     it('keeps the user able to log in and to get new tokens with the new password', async () => {
       const user = await newUser();
       await mutate(user).expect(200);
 
-      await app.request().post('/authorise/local').send({ email: user.email, password: OLD_PASSWORD }).expect(401);
+      await ctx.app.request().post('/authorise/local').send({ email: user.email, password: OLD_PASSWORD }).expect(401);
       const agent = await login(user.email, NEW_PASSWORD);
       const { accessToken } = await issueTokens(agent);
       await userInfo(accessToken).expect(200);
@@ -173,19 +166,19 @@ describe('Password mutation revokes access and reset tokens', () => {
   it('does not accept a stale session resaved after the password change', async () => {
     const user = await newUser();
     const agent = await login(user.email);
-    const rows = await app.model('sessions').findAll({ where: { userId: user.userId } });
+    const rows = await ctx.app.model('sessions').findAll({ where: { userId: user.userId } });
     expect(rows.length).toBeGreaterThan(0);
 
     await adminSetPassword(user.userId).expect(200);
     // Simulate a concurrent request that resaved the deleted session.
-    for (const row of rows) await app.model('sessions').create(row.dataValues);
+    for (const row of rows) await ctx.app.model('sessions').create(row.dataValues);
 
     await agent.get('/authorise/continue').redirects(0).expect(401);
   });
 
   describe('reset token', () => {
     const seedToken = (userId: string, expiresIn = 60_000, token = 'reset-token-1') =>
-      app.model('userServices').update(
+      ctx.app.model('userServices').update(
         {
           data: {
             ...({ password: bcrypt.hashSync(OLD_PASSWORD, 1), oldPasswords: [], isChangeRequired: false } as any),
@@ -226,7 +219,7 @@ describe('Password mutation revokes access and reset tokens', () => {
       await seedToken(user.userId);
       const data = await localData(user.userId);
       delete data.resetPasswordTokenExpireAt;
-      await app.model('userServices').update({ data }, { where: { userId: user.userId, provider: 'local' } });
+      await ctx.app.model('userServices').update({ data }, { where: { userId: user.userId, provider: 'local' } });
 
       await resetPassword(user.email, 'reset-token-1').expect(400);
 
@@ -264,7 +257,7 @@ describe('Password mutation revokes access and reset tokens', () => {
       expect(digest).not.toContain('reset-token-1');
 
       await resetPassword(user.email, digest).expect(400);
-      await app
+      await ctx.app
         .model('userServices')
         .update(
           { data: { ...data, resetPasswordToken: 'legacy-token', resetPasswordTokenHash: undefined } },
@@ -279,7 +272,7 @@ describe('Password mutation revokes access and reset tokens', () => {
       const user = await newUser();
       const sendMail = jest.spyOn(Services.service('notify'), 'sendMail').mockResolvedValue({} as any);
       const emailedToken = async () => {
-        await app.request().post('/user/password/forgot').send({ email: user.email }).expect(200);
+        await ctx.app.request().post('/user/password/forgot').send({ email: user.email }).expect(200);
         const body: string = sendMail.mock.calls[sendMail.mock.calls.length - 1][1];
         const params = new URL(`http://x/${body.slice(body.indexOf('?'))}`).searchParams;
         expect(params.get('email')).toBe(user.email);
@@ -307,8 +300,8 @@ describe('Password mutation revokes access and reset tokens', () => {
       const sendMail = jest.spyOn(Services.service('notify'), 'sendMail').mockResolvedValue({} as any);
       (config.auth_providers.local as any).resetPasswordUrl = 'http://front/reset';
       const max = config.confirmCode?.sendLimit?.recipientMax ?? 10;
-      for (let i = 0; i < max; i++) await app.request().post('/user/password/forgot').send({ email: user.email }).expect(200);
-      await app.request().post('/user/password/forgot').send({ email: user.email }).expect(429);
+      for (let i = 0; i < max; i++) await ctx.app.request().post('/user/password/forgot').send({ email: user.email }).expect(200);
+      await ctx.app.request().post('/user/password/forgot').send({ email: user.email }).expect(429);
       expect(sendMail).toHaveBeenCalledTimes(max);
       sendMail.mockRestore();
     });

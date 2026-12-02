@@ -11,18 +11,17 @@ describe('POST /user/password/set (KS-26)', () => {
   const LEGACY = `Basic ${config.oauth?.secret_key?.[0]}`;
   const SETTER = basic('pw-setter', 'pw-setter-s3cret');
   const READER = basic('pw-reader', 'pw-reader-s3cret');
-  let app: TestApp;
   let counter = 0;
 
   const newUser = async (data: Record<string, unknown> = {}, withService = true) => {
     counter += 1;
     const email = `pwset-${counter}@example.com`;
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create({ ipn: `#97000000${counter}`, provider: 'local', email }, { returning: true })
       .then((row) => row.dataValues);
     if (withService) {
-      await app.model('userServices').create({
+      await ctx.app.model('userServices').create({
         provider: 'local',
         provider_id: email,
         userId: user.userId,
@@ -32,12 +31,12 @@ describe('POST /user/password/set (KS-26)', () => {
     return { email, userId: user.userId };
   };
   const localData = (userId: string) =>
-    app
+    ctx.app
       .model('userServices')
       .findOne({ where: { userId, provider: 'local' } })
       .then((row) => row!.dataValues.data as any);
   const actions = (userId: string) =>
-    app
+    ctx.app
       .model('userAdminAction')
       .findAll({ where: { user_id: userId } })
       .then((rows) => rows.map((row) => row.dataValues));
@@ -47,27 +46,21 @@ describe('POST /user/password/set (KS-26)', () => {
     return agent;
   };
   const setPassword = (body: Record<string, unknown>, authorization = SETTER) =>
-    app.request().post('/user/password/set').set('Authorization', authorization).send(body);
+    ctx.app.request().post('/user/password/set').set('Authorization', authorization).send(body);
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true, isForgotPasswordEnabled: true, resetPasswordUrl: 'http://front/reset' } as any;
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    config.basic_auth = {
-      allowLegacySharedSecret: true,
-      clients: [
-        { name: 'pw-setter', secret: 'pw-setter-s3cret', scopes: ['password:set'] },
-        { name: 'pw-reader', secret: 'pw-reader-s3cret', scopes: ['user:read'] },
-      ],
-    };
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true, isForgotPasswordEnabled: true, resetPasswordUrl: 'http://front/reset' } as any;
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+      config.basic_auth = {
+        allowLegacySharedSecret: true,
+        clients: [
+          { name: 'pw-setter', secret: 'pw-setter-s3cret', scopes: ['password:set'] },
+          { name: 'pw-reader', secret: 'pw-reader-s3cret', scopes: ['user:read'] },
+        ],
+      };
+    },
   });
 
   beforeEach(() => {
@@ -91,7 +84,7 @@ describe('POST /user/password/set (KS-26)', () => {
   it('rejects the email field and does not change the user email', async () => {
     const user = await newUser();
     await setPassword({ userId: user.userId, email: 'attacker@example.com', password: NEW_PASSWORD }).expect(400);
-    const row = await app.model('user').findOne({ where: { userId: user.userId } });
+    const row = await ctx.app.model('user').findOne({ where: { userId: user.userId } });
     expect(row!.dataValues.email).toBe(user.email);
     expect(bcrypt.compareSync(OLD_PASSWORD, (await localData(user.userId)).password)).toBe(true);
   });
@@ -100,13 +93,13 @@ describe('POST /user/password/set (KS-26)', () => {
     const user = await newUser({}, false);
     config.auth_providers.local = { isEnabled: false } as any;
     await setPassword({ userId: user.userId, password: NEW_PASSWORD }).expect(404);
-    expect(await app.model('userServices').count({ where: { userId: user.userId, provider: 'local' } })).toBe(0);
+    expect(await ctx.app.model('userServices').count({ where: { userId: user.userId, provider: 'local' } })).toBe(0);
   });
 
   it('with the flag on: sets the password, keeps other data keys, clears reset tokens, revokes sessions and audits the service', async () => {
     const user = await newUser({ custom: 'keep-me', resetPasswordTokenHash: 'h', resetPasswordTokenExpireAt: Date.now() + 60_000 });
     await login(user.email);
-    expect(await app.model('sessions').count({ where: { userId: user.userId } })).toBeGreaterThan(0);
+    expect(await ctx.app.model('sessions').count({ where: { userId: user.userId } })).toBeGreaterThan(0);
 
     await setPassword({ userId: user.userId, password: NEW_PASSWORD }).expect(200, { success: true });
 
@@ -116,7 +109,7 @@ describe('POST /user/password/set (KS-26)', () => {
     expect(data.custom).toBe('keep-me');
     expect(data.resetPasswordTokenHash).toBeUndefined();
     expect(data.resetPasswordTokenExpireAt).toBeUndefined();
-    expect(await app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
+    expect(await ctx.app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
     const rows = await actions(user.userId);
     expect(rows).toHaveLength(1);
     expect(rows[0].created_by).toEqual({ service: 'pw-setter' });
@@ -127,7 +120,7 @@ describe('POST /user/password/set (KS-26)', () => {
     const user = await newUser();
     await setPassword({ userId: user.userId, password: '1' }).expect(400);
     const noEmail = await newUser();
-    await app.model('user').update({ email: null as any }, { where: { userId: noEmail.userId } });
+    await ctx.app.model('user').update({ email: null as any }, { where: { userId: noEmail.userId } });
     await setPassword({ userId: noEmail.userId, password: NEW_PASSWORD }).expect(400);
   });
 
@@ -163,12 +156,12 @@ describe('POST /user/password/set (KS-26)', () => {
       expect(data.custom).toBe('keep-me');
       expect(data.resetPasswordTokenHash).toBe(Services.service('passwordManager').hashToken(token));
       expect(JSON.stringify(data)).not.toContain(token);
-      expect(await app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
+      expect(await ctx.app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
       const rows = await actions(user.userId);
       expect(rows).toHaveLength(1);
       expect(rows[0].created_by).toEqual({ service: 'pw-setter' });
 
-      await app.request().post('/user/password/reset').send({ email: user.email, token, password: NEW_PASSWORD }).expect(200);
+      await ctx.app.request().post('/user/password/reset').send({ email: user.email, token, password: NEW_PASSWORD }).expect(200);
     });
 
     it('answers 409 for a user without a local login and works with the legacy secret', async () => {

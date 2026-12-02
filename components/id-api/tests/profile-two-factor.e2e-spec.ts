@@ -3,39 +3,37 @@ import crypto from 'node:crypto';
 import { TestApp, config } from './test_app';
 
 describe('Profile 2FA settings (ID-09)', () => {
-  let app: TestApp;
   let victim: { userId: string; token: string };
 
   const getUser = (userId: string) =>
-    app
+    ctx.app
       .model('user')
       .findOne({ where: { userId } })
       .then((row) => row!.dataValues);
   const updateInfo = (body: Record<string, unknown>) =>
-    app
+    ctx.app
       .request()
       .post('/user/info')
       .type('form')
       .send({ access_token: victim.token, ...body });
 
+  const ctx = TestApp.use();
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    app = await TestApp.setup();
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create(
         { ipn: '#3200000001', provider: 'local', email: 'id09@email.test', isActive: true, useTwoFactorAuth: true, twoFactorType: 'totp' } as any,
         { returning: true },
       )
       .then((row) => row.dataValues);
-    const client = await app
+    const client = await ctx.app
       .model('client')
       .findOne()
       .then((row) => row?.dataValues as any);
     const random = crypto.randomUUID();
     const token = `${random.slice(0, 14)}1${random.slice(15)}`;
-    await app.model('accessToken').create({
+    await ctx.app.model('accessToken').create({
       accessToken: token,
       clientId: client.clientId,
       expires: new Date(Date.now() + 60 * 60 * 1000),
@@ -43,11 +41,6 @@ describe('Profile 2FA settings (ID-09)', () => {
       scope: ['userId', 'email', 'isActive', 'profile:write'],
     } as any);
     victim = { userId: user.userId, token };
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
   });
 
   it('keeps 2FA enabled when a profile update omits the 2FA fields', async () => {

@@ -5,13 +5,12 @@ import { AuthMiddleware } from '../src/middleware/authenticate';
 
 describe('Auth middleware coverage (group B)', () => {
   const BASIC = `Basic ${config.oauth?.secret_key?.[0]}`;
-  let app: TestApp;
   let counter = 0;
   const mw = () => AuthMiddleware.get();
 
   const newUser = async (extra: Record<string, unknown> = {}) => {
     counter += 1;
-    const user = await app
+    const user = await ctx.app
       .model('user')
       .create(
         { ipn: `#7600000${counter}`, provider: 'local', email: `mwb-${counter}@example.com`, first_name: 'Mia', last_name: 'Mw', ...extra },
@@ -22,13 +21,13 @@ describe('Auth middleware coverage (group B)', () => {
   };
 
   const tokenFor = async (userId: string, scope: string[] = ['userId', 'email', 'profile']) => {
-    const client = await app
+    const client = await ctx.app
       .model('client')
       .findOne()
       .then((row) => row?.dataValues as any);
     const random = crypto.randomUUID();
     const token = `${random.slice(0, 14)}1${random.slice(15)}`;
-    await app.model('accessToken').create({
+    await ctx.app.model('accessToken').create({
       accessToken: token,
       clientId: client.clientId,
       expires: new Date(Date.now() + 3600 * 1000),
@@ -67,18 +66,12 @@ describe('Auth middleware coverage (group B)', () => {
     return { res, next };
   };
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true } as any;
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true } as any;
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+    },
   });
 
   beforeEach(() => {
@@ -180,7 +173,7 @@ describe('Auth middleware coverage (group B)', () => {
     });
 
     it('returns 503 when the user lookup fails', async () => {
-      jest.spyOn(app.model('user'), 'findOne').mockRejectedValue(new Error('db down'));
+      jest.spyOn(ctx.app.model('user'), 'findOne').mockRejectedValue(new Error('db down'));
       const r = await run(mw().checkUserAccess({ requireUser: true }), sessionWith({ userId: crypto.randomUUID(), isActive: true }));
       expect(r.res.statusCode).toBe(503);
     });
