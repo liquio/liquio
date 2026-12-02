@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Meta type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('Meta type events', () => {
     it('should create and process meta update event', async () => {
@@ -31,7 +13,7 @@ describe('EventBusiness - Meta type events', () => {
       const TASK_ID = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -45,7 +27,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create meta event template with metaFunction that updates meta
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: META_EVENT_TEMPLATE_ID,
@@ -62,7 +44,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create meta eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -80,7 +62,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Create task with initial meta
-      await app
+      await ctx.app
         .model('task')
         .create({
           id: TASK_ID,
@@ -98,7 +80,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create task'));
 
       // Trigger meta event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: META_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -106,7 +88,7 @@ describe('EventBusiness - Meta type events', () => {
       expect(result).toBe(true);
 
       // Verify meta event was created
-      const metaEvent = await app.model('event').findOne({
+      const metaEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: META_EVENT_TEMPLATE_ID },
       });
       expect(metaEvent).toBeDefined();
@@ -114,7 +96,7 @@ describe('EventBusiness - Meta type events', () => {
       expect(metaEvent.done).toBe(true);
 
       // Verify task meta was updated
-      const updatedTask = await app.model('task').findOne({
+      const updatedTask = await ctx.app.model('task').findOne({
         where: { id: TASK_ID },
       });
       expect(updatedTask.meta).toEqual({
@@ -140,7 +122,7 @@ describe('EventBusiness - Meta type events', () => {
       const TASK_ID = 'c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -154,7 +136,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create meta delete event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: META_EVENT_TEMPLATE_ID,
@@ -171,7 +153,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create meta delete eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -189,7 +171,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Create task with meta fields
-      await app
+      await ctx.app
         .model('task')
         .create({
           id: TASK_ID,
@@ -209,7 +191,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create task'));
 
       // Trigger meta delete event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: META_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -217,7 +199,7 @@ describe('EventBusiness - Meta type events', () => {
       expect(result).toBe(true);
 
       // Verify meta delete event was created
-      const metaEvent = await app.model('event').findOne({
+      const metaEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: META_EVENT_TEMPLATE_ID },
       });
       expect(metaEvent).toBeDefined();
@@ -225,7 +207,7 @@ describe('EventBusiness - Meta type events', () => {
       expect(metaEvent.done).toBe(true);
 
       // Verify task meta was updated (department removed, others remain)
-      const updatedTask = await app.model('task').findOne({
+      const updatedTask = await ctx.app.model('task').findOne({
         where: { id: TASK_ID },
       });
       expect(updatedTask.meta).toEqual({
@@ -249,7 +231,7 @@ describe('EventBusiness - Meta type events', () => {
       const TASK_ID = 'd4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -263,7 +245,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create meta event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: META_EVENT_TEMPLATE_ID,
@@ -280,7 +262,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create meta eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -298,7 +280,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Create task
-      await app
+      await ctx.app
         .model('task')
         .create({
           id: TASK_ID,
@@ -318,7 +300,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create task'));
 
       // Trigger meta event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: META_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -326,7 +308,7 @@ describe('EventBusiness - Meta type events', () => {
       expect(result).toBe(true);
 
       // Retrieve event
-      const metaEvent = await app.model('event').findOne({
+      const metaEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: META_EVENT_TEMPLATE_ID },
       });
       expect(metaEvent).toBeDefined();
@@ -348,7 +330,7 @@ describe('EventBusiness - Meta type events', () => {
       const TASK_ID = 'e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -362,7 +344,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create meta event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: META_EVENT_TEMPLATE_ID,
@@ -379,7 +361,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create meta eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -397,7 +379,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Create task
-      await app
+      await ctx.app
         .model('task')
         .create({
           id: TASK_ID,
@@ -417,7 +399,7 @@ describe('EventBusiness - Meta type events', () => {
         .catch(TestApp.catch('Failed to create task'));
 
       // Trigger meta event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: META_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -425,7 +407,7 @@ describe('EventBusiness - Meta type events', () => {
       expect(result).toBe(true);
 
       // Verify meta event properties
-      const metaEvent = await app.model('event').findOne({
+      const metaEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: META_EVENT_TEMPLATE_ID },
       });
       expect(metaEvent.done).toBe(true);

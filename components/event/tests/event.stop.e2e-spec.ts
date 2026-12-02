@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Stop type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('Stop type events', () => {
     it('should complete stop event immediately with no other events', async () => {
@@ -29,7 +11,7 @@ describe('EventBusiness - Stop type events', () => {
       const WORKFLOW_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -43,7 +25,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create stop event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: STOP_EVENT_TEMPLATE_ID,
@@ -56,7 +38,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create stop eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -74,7 +56,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger stop event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
         eventTemplateId: STOP_EVENT_TEMPLATE_ID,
@@ -82,7 +64,7 @@ describe('EventBusiness - Stop type events', () => {
       expect(result).toBe(true);
 
       // Verify stop event created
-      const [stopEvent] = await app.model('event').findAll({
+      const [stopEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: STOP_EVENT_TEMPLATE_ID },
       });
       expect(stopEvent).toBeDefined();
@@ -95,7 +77,7 @@ describe('EventBusiness - Stop type events', () => {
       expect(stopEvent.data.result.stop).toBeDefined();
 
       // Verify stop event itself was not cancelled
-      const [verifyStopEvent] = await app.model('event').findAll({
+      const [verifyStopEvent] = await ctx.app.model('event').findAll({
         where: { id: stopEvent.id },
       });
       expect(verifyStopEvent.cancellation_type_id).toBeNull();
@@ -110,7 +92,7 @@ describe('EventBusiness - Stop type events', () => {
       const WORKFLOW_ID = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -124,7 +106,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create first event template that will be stopped
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: EVENT_TEMPLATE_ID_1,
@@ -141,7 +123,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create eventTemplate 1'));
 
       // Create second event template that will be stopped
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: EVENT_TEMPLATE_ID_2,
@@ -158,7 +140,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create eventTemplate 2'));
 
       // Create stop event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: STOP_EVENT_TEMPLATE_ID,
@@ -171,7 +153,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create stop eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -189,7 +171,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Create first in-progress event that will be stopped
-      const event1 = await app
+      const event1 = await ctx.app
         .model('event')
         .create({
           workflow_id: WORKFLOW_ID,
@@ -204,7 +186,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create event1'));
 
       // Create second in-progress event that will be stopped
-      const event2 = await app
+      const event2 = await ctx.app
         .model('event')
         .create({
           workflow_id: WORKFLOW_ID,
@@ -219,7 +201,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create event2'));
 
       // Trigger stop event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
         eventTemplateId: STOP_EVENT_TEMPLATE_ID,
@@ -227,7 +209,7 @@ describe('EventBusiness - Stop type events', () => {
       expect(result).toBe(true);
 
       // Get stop event
-      const [stopEvent] = await app.model('event').findAll({
+      const [stopEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: STOP_EVENT_TEMPLATE_ID },
       });
 
@@ -237,14 +219,14 @@ describe('EventBusiness - Stop type events', () => {
       expect(stopEvent.data.result.stop.stoppedEventsIds.length).toBe(2);
 
       // Verify event 1 is cancelled
-      const [cancelledEvent1] = await app.model('event').findAll({
+      const [cancelledEvent1] = await ctx.app.model('event').findAll({
         where: { id: event1.id },
       });
       expect(cancelledEvent1.cancellation_type_id).toBe(1);
       expect(cancelledEvent1.done).toBe(true);
 
       // Verify event 2 is cancelled
-      const [cancelledEvent2] = await app.model('event').findAll({
+      const [cancelledEvent2] = await ctx.app.model('event').findAll({
         where: { id: event2.id },
       });
       expect(cancelledEvent2.cancellation_type_id).toBe(1);
@@ -260,7 +242,7 @@ describe('EventBusiness - Stop type events', () => {
       const WORKFLOW_ID = 'c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -274,7 +256,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create event templates
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: EVENT_TEMPLATE_ID_1,
@@ -290,7 +272,7 @@ describe('EventBusiness - Stop type events', () => {
         })
         .catch(TestApp.catch('Failed to create eventTemplate 1'));
 
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: EVENT_TEMPLATE_ID_2,
@@ -307,7 +289,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create eventTemplate 2'));
 
       // Create stop event template with eventTemplateIdsFilter
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: STOP_EVENT_TEMPLATE_ID,
@@ -322,7 +304,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create stop eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -340,7 +322,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Create in-progress events
-      const event1 = await app
+      const event1 = await ctx.app
         .model('event')
         .create({
           workflow_id: WORKFLOW_ID,
@@ -354,7 +336,7 @@ describe('EventBusiness - Stop type events', () => {
         })
         .catch(TestApp.catch('Failed to create event1'));
 
-      const event2 = await app
+      const event2 = await ctx.app
         .model('event')
         .create({
           workflow_id: WORKFLOW_ID,
@@ -369,7 +351,7 @@ describe('EventBusiness - Stop type events', () => {
         .catch(TestApp.catch('Failed to create event2'));
 
       // Trigger filtered stop event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
         eventTemplateId: STOP_EVENT_TEMPLATE_ID,
@@ -377,7 +359,7 @@ describe('EventBusiness - Stop type events', () => {
       expect(result).toBe(true);
 
       // Get stop event
-      const [stopEvent] = await app.model('event').findAll({
+      const [stopEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: STOP_EVENT_TEMPLATE_ID },
       });
 
@@ -386,14 +368,14 @@ describe('EventBusiness - Stop type events', () => {
       expect(stopEvent.data.result.stop.stoppedEventsIds).not.toContain(event2.id);
 
       // Verify event 1 is cancelled
-      const [cancelledEvent1] = await app.model('event').findAll({
+      const [cancelledEvent1] = await ctx.app.model('event').findAll({
         where: { id: event1.id },
       });
       expect(cancelledEvent1.cancellation_type_id).toBe(1);
       expect(cancelledEvent1.done).toBe(true);
 
       // Verify event 2 is still in progress
-      const [unaffectedEvent2] = await app.model('event').findAll({
+      const [unaffectedEvent2] = await ctx.app.model('event').findAll({
         where: { id: event2.id },
       });
       expect(unaffectedEvent2.done).toBe(false);

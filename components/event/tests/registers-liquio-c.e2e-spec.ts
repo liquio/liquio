@@ -10,27 +10,21 @@ import { TestApp } from './test-app';
 const REG = 'http://reg.test';
 
 describe('Group C - liquio registers provider', () => {
-  let app: TestApp;
   let provider: LiquioProvider;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup({});
-    LiquioProvider.singleton = undefined as any;
-    provider = new LiquioProvider({ url: REG, token: 'fake-token' });
-  });
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
+  // Declared before use(): must run before the nock pending check in TestApp.afterEach.
   afterEach(async () => {
     delete (Object.prototype as any).polluted;
     provider.sandbox = undefined;
     jest.restoreAllMocks();
     nock.cleanAll();
-    await TestApp.afterEach(app);
   });
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
+
+  const testApp = TestApp.use();
+
+  beforeAll(async () => {
+    LiquioProvider.singleton = undefined as any;
+    provider = new LiquioProvider({ url: REG, token: 'fake-token' });
   });
 
   // The real sandbox invokes the evaluated function with no arguments, so a record filter factory is stubbed.
@@ -162,7 +156,7 @@ describe('Group C - liquio registers provider', () => {
         .query(true)
         .reply(200, { data: [{ v: 1 }] });
       await expect(provider.getRecords({ registerId: 1, keyId: 2 }, ctx({}, { additionalFilter: 'FILTER' }))).rejects.toThrow();
-      expect(app.log.logs.find((l) => l.type === 'get-records-from-registers|error-calling-additional-filter-function')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-records-from-registers|error-calling-additional-filter-function')).toBeDefined();
     });
 
     it('POST: sends a body with merged filters', async () => {
@@ -198,7 +192,7 @@ describe('Group C - liquio registers provider', () => {
     it('logs and rethrows http errors with a status-only message', async () => {
       nock(REG).get('/records').query(true).reply(500, { error: 'boom' });
       await expect(provider.getRecords({ registerId: 1, keyId: 2 }, ctx())).rejects.toThrow('Request failed with status code 500');
-      expect(app.log.logs.find((l) => l.type === 'get-records-from-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-records-from-registers|error')).toBeDefined();
     });
 
     it('includes only the register error message, truncated, and keeps cause', async () => {
@@ -229,7 +223,7 @@ describe('Group C - liquio registers provider', () => {
       expect(await provider.getRecord('r1')).toEqual({ id: 'r1' });
       nock(REG).get('/records/r2').reply(404, { error: 'missing' });
       await expect(provider.getRecord('r2')).rejects.toThrow('Request failed with status code 404');
-      expect(app.log.logs.find((l) => l.type === 'get-from-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-from-registers|error')).toBeDefined();
     });
 
     it('sends the trace id header', async () => {
@@ -266,7 +260,7 @@ describe('Group C - liquio registers provider', () => {
       expect(await provider.getKeyById('k1')).toEqual({ id: 'k1' });
       nock(REG).get('/keys/k2').reply(404, { error: 'nokey' });
       await expect(provider.getKeyById('k2')).rejects.toThrow('Request failed with status code 404');
-      expect(app.log.logs.find((l) => l.type === 'get-key-from-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-key-from-registers|error')).toBeDefined();
     });
   });
 
@@ -285,7 +279,7 @@ describe('Group C - liquio registers provider', () => {
     it('createRecord logs and rethrows', async () => {
       nock(REG).post('/records').reply(500, { error: 'cr' });
       await expect(provider.createRecord({ a: 1 }, ctx())).rejects.toThrow('Request failed with status code 500');
-      expect(app.log.logs.find((l) => l.type === 'save-to-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'save-to-registers|error')).toBeDefined();
     });
 
     it('updateRecord merges data by property path into the existing record', async () => {
@@ -321,7 +315,7 @@ describe('Group C - liquio registers provider', () => {
       await provider.updateRecord('r1', { data }, ctx());
       expect(scope.isDone()).toBe(true);
       expect(({} as any).polluted).toBeUndefined();
-      const entry: any = app.log.logs.find((l) => l.type === 'update-record|unsafe-key-skipped');
+      const entry: any = testApp.app.log.logs.find((l) => l.type === 'update-record|unsafe-key-skipped');
       expect(entry.data.count).toBe(4);
       expect(JSON.stringify(entry.data)).not.toContain('"v"');
     });
@@ -329,7 +323,7 @@ describe('Group C - liquio registers provider', () => {
     it('updateRecord fails when the record has no data', async () => {
       nock(REG).get('/records/r1').reply(200, {});
       await expect(provider.updateRecord('r1', { data: {} }, ctx())).rejects.toThrow('Can not find existing record data.');
-      expect(app.log.logs.find((l) => l.type === 'get-data-from-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-data-from-registers|error')).toBeDefined();
     });
 
     it('updateRecord logs and rethrows put errors', async () => {
@@ -338,7 +332,7 @@ describe('Group C - liquio registers provider', () => {
         .reply(200, { data: { data: { a: 1 } } });
       nock(REG).put('/records/r1').reply(500, { error: 'put-bad' });
       await expect(provider.updateRecord('r1', { data: { b: 2 } }, ctx())).rejects.toThrow('Request failed with status code 500');
-      expect(app.log.logs.find((l) => l.type === 'update-in-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'update-in-registers|error')).toBeDefined();
     });
 
     it('deleteRecord sends DELETE or rethrows', async () => {
@@ -346,7 +340,7 @@ describe('Group C - liquio registers provider', () => {
       expect(await provider.deleteRecord('r1', ctx())).toEqual({ data: 'deleted' });
       nock(REG).delete('/records/r2').reply(500, { error: 'del-bad' });
       await expect(provider.deleteRecord('r2', ctx())).rejects.toThrow('Request failed with status code 500');
-      expect(app.log.logs.find((l) => l.type === 'delete-from-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'delete-from-registers|error')).toBeDefined();
     });
   });
 
@@ -362,7 +356,7 @@ describe('Group C - liquio registers provider', () => {
     it('returns undefined and logs when the request fails', async () => {
       nock(REG).get('/test/ping').reply(500, {});
       expect(await provider.sendPingRequest()).toBeUndefined();
-      expect(app.log.logs.find((l) => l.type === 'send-ping-request-to-register')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'send-ping-request-to-register')).toBeDefined();
     });
   });
 
@@ -460,7 +454,7 @@ describe('Group C - liquio registers provider', () => {
         .reply(200, () => csvStream());
       documentModel.create.mockRejectedValue(new Error('db-bad'));
       await expect(run()).rejects.toThrow('db-bad');
-      expect(app.log.logs.find((l) => l.type === 'get-csv-records-from-registers-save-document|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-csv-records-from-registers-save-document|error')).toBeDefined();
     });
 
     it('fails when the saved document has no id', async () => {
@@ -475,8 +469,8 @@ describe('Group C - liquio registers provider', () => {
     it('logs and rethrows an http error', async () => {
       nock(REG).post('/records/filter').query(true).reply(500, 'x');
       await expect(run()).rejects.toThrow('500');
-      expect(app.log.logs.find((l) => l.type === 'get-csv-records-from-registers|request-error')).toBeDefined();
-      expect(app.log.logs.find((l) => l.type === 'get-csv-records-from-registers|error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-csv-records-from-registers|request-error')).toBeDefined();
+      expect(testApp.app.log.logs.find((l) => l.type === 'get-csv-records-from-registers|error')).toBeDefined();
     });
   });
 });

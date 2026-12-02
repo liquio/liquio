@@ -41,25 +41,23 @@ const trembitaConfig = () => ({
 const envelope = (body: string, ns = 'SOAP-ENV') => `junk<${ns}:Envelope><${ns}:Body>${body}</${ns}:Body></${ns}:Envelope>junk`;
 
 describe('Group C - external service providers', () => {
-  let app: TestApp;
   let originalTrembita: any;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup({});
-    originalTrembita = getConfig().requester.externalService.trembita;
-  });
+  // Declared before use(): these run before the TestApp teardown steps.
   afterAll(async () => {
     getConfig().requester.externalService.trembita = originalTrembita;
-    await TestApp.afterAll(app);
   });
   afterEach(async () => {
     jest.restoreAllMocks();
     nock.cleanAll();
-    await TestApp.afterEach(app);
+  });
+
+  const ctx = TestApp.use();
+
+  beforeAll(async () => {
+    originalTrembita = getConfig().requester.externalService.trembita;
   });
   beforeEach(async () => {
-    await TestApp.beforeEach(app);
     getConfig().requester.externalService.trembita = trembitaConfig();
   });
 
@@ -107,7 +105,7 @@ describe('Group C - external service providers', () => {
 
     it('getProvidersConfig logs and returns undefined for a missing file', () => {
       expect(provider.getProvidersConfig('/nonexistent/providers.json')).toBeUndefined();
-      expect(app.log.logs.find((l) => l.type === 'standard-providers-config-definition-error')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'standard-providers-config-definition-error')).toBeDefined();
     });
 
     it('getProviderConfig: fails when discovery is disabled or the service is unknown', () => {
@@ -119,7 +117,7 @@ describe('Group C - external service providers', () => {
 
     it('send: fails for a service without url or amqp', async () => {
       await expect(send('empty')).rejects.toThrow('Custom provider type not defined.');
-      expect(app.log.logs.find((l) => l.type === 'standard-provider-method-error')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'standard-provider-method-error')).toBeDefined();
     });
 
     it('send REST: appends the external id', async () => {
@@ -152,7 +150,7 @@ describe('Group C - external service providers', () => {
       nock(EXT).post('/retry').times(3).reply(500, {});
       const error: any = await send('retry').catch((e) => e);
       expect(error.message).toBe(Array(3).fill('Request failed with status code 500').join('|'));
-      expect(app.log.logs.find((l) => l.type === 'send-to-standard-provider|all|exception')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'send-to-standard-provider|all|exception')).toBeDefined();
     });
 
     it('send REST: succeeds on a retry', async () => {
@@ -194,7 +192,7 @@ describe('Group C - external service providers', () => {
         .post('/api')
         .reply(200, { data: { id: 'ext-5' }, file: { name: 'a' } });
       await expect(send('rest')).rejects.toThrow('Response file is not valid.');
-      expect(app.log.logs.find((l) => l.type === 'standard-provider-rest-response-file-error')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'standard-provider-rest-response-file-error')).toBeDefined();
     });
 
     describe('saveDocument', () => {
@@ -220,7 +218,7 @@ describe('Group C - external service providers', () => {
       it('logs and rethrows document create errors', async () => {
         documentModel.create.mockRejectedValue(new Error('db'));
         await expect(provider.saveDocument({ file, filestorage, documentModel })).rejects.toThrow('db');
-        expect(app.log.logs.find((l) => l.type === 'standard-provider-create-document-error')).toBeDefined();
+        expect(ctx.app.log.logs.find((l) => l.type === 'standard-provider-create-document-error')).toBeDefined();
       });
 
       it('adds the p7s signature', async () => {
@@ -369,7 +367,7 @@ describe('Group C - external service providers', () => {
     it('send: invalid xml is logged and treated as an empty answer', async () => {
       nock(TREMBITA).post('/soap').reply(200, '<s:Envelope><broken></s:Envelope>');
       expect((await provider.send(sendData('unknown'))).isDone).toBe(false);
-      expect(app.log.logs.find((l) => l.type === 'send-to-trembita|parse-response-error')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'send-to-trembita|parse-response-error')).toBeDefined();
     });
 
     it('send: PostPetition fault throws with masked details', async () => {
@@ -408,7 +406,7 @@ describe('Group C - external service providers', () => {
       const big = 'a'.repeat(100e3);
       nock(TREMBITA).post('/soap').reply(200, envelope('<Other/>'));
       await debug.send(sendData('unknown', big));
-      const log = app.log.logs.find((l) => l.type === 'send-to-trembita|request-options');
+      const log = ctx.app.log.logs.find((l) => l.type === 'send-to-trembita|request-options');
       expect(JSON.stringify(log)).toContain('<...cut>');
     });
 

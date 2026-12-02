@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Notification type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('Notification type events', () => {
     it('should send notification with subject and email list', async () => {
@@ -29,7 +11,7 @@ describe('EventBusiness - Notification type events', () => {
       const WORKFLOW_ID = 'd4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -43,7 +25,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create notification event template with empty schema (no actual sending required)
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: NOTIFICATION_EVENT_TEMPLATE_ID,
@@ -56,7 +38,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create notification eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -74,7 +56,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger notification event (with empty schema, it won't actually try to send)
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
         eventTemplateId: NOTIFICATION_EVENT_TEMPLATE_ID,
@@ -82,7 +64,7 @@ describe('EventBusiness - Notification type events', () => {
       expect(result).toBe(true);
 
       // Verify notification event created
-      const [notificationEvent] = await app.model('event').findAll({
+      const [notificationEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: NOTIFICATION_EVENT_TEMPLATE_ID },
       });
       expect(notificationEvent).toBeDefined();
@@ -101,7 +83,7 @@ describe('EventBusiness - Notification type events', () => {
       const WORKFLOW_ID = 'e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -115,7 +97,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create notification event template with empty schema
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: NOTIFICATION_EVENT_TEMPLATE_ID,
@@ -128,7 +110,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create dynamic notification eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -146,7 +128,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger notification event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
         eventTemplateId: NOTIFICATION_EVENT_TEMPLATE_ID,
@@ -154,7 +136,7 @@ describe('EventBusiness - Notification type events', () => {
       expect(result).toBe(true);
 
       // Verify notification event created
-      const [notificationEvent] = await app.model('event').findAll({
+      const [notificationEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: NOTIFICATION_EVENT_TEMPLATE_ID },
       });
       expect(notificationEvent).toBeDefined();
@@ -173,7 +155,7 @@ describe('EventBusiness - Notification type events', () => {
       const WORKFLOW_ID = 'f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -187,7 +169,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create notification event template with empty schema
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: NOTIFICATION_EVENT_TEMPLATE_ID,
@@ -200,7 +182,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create multi-email notification eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -218,7 +200,7 @@ describe('EventBusiness - Notification type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger notification event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
         eventTemplateId: NOTIFICATION_EVENT_TEMPLATE_ID,
@@ -226,7 +208,7 @@ describe('EventBusiness - Notification type events', () => {
       expect(result).toBe(true);
 
       // Verify notification event created
-      const [notificationEvent] = await app.model('event').findAll({
+      const [notificationEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: NOTIFICATION_EVENT_TEMPLATE_ID },
       });
       expect(notificationEvent).toBeDefined();

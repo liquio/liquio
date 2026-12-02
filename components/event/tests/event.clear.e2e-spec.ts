@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Clear type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('Clear type events', () => {
     it('should create and process clear event', async () => {
@@ -29,7 +11,7 @@ describe('EventBusiness - Clear type events', () => {
       const WORKFLOW_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -43,7 +25,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create clear event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: CLEAR_EVENT_TEMPLATE_ID,
@@ -56,7 +38,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create clear eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -74,7 +56,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger clear event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: CLEAR_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -82,7 +64,7 @@ describe('EventBusiness - Clear type events', () => {
       expect(result).toBe(true);
 
       // Verify clear event was created
-      const [clearEvent] = await app.model('event').findAll({
+      const [clearEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: CLEAR_EVENT_TEMPLATE_ID },
       });
       expect(clearEvent).toBeDefined();
@@ -104,7 +86,7 @@ describe('EventBusiness - Clear type events', () => {
       const WORKFLOW_ID_2 = 'c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create first workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID_1,
@@ -118,7 +100,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate 1'));
 
       // Create second workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID_2,
@@ -132,7 +114,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate 2'));
 
       // Create clear event template for first workflow
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: CLEAR_EVENT_TEMPLATE_ID_1,
@@ -145,7 +127,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create clear eventTemplate 1'));
 
       // Create clear event template for second workflow
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: CLEAR_EVENT_TEMPLATE_ID_2,
@@ -158,7 +140,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create clear eventTemplate 2'));
 
       // Create first workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID_1,
@@ -176,7 +158,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflow 1'));
 
       // Create second workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID_2,
@@ -194,7 +176,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflow 2'));
 
       // Trigger clear event for first workflow
-      const result1 = await app.eventBusiness.createFromMessage({
+      const result1 = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID_1,
         eventTemplateId: CLEAR_EVENT_TEMPLATE_ID_1,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID_1,
@@ -202,7 +184,7 @@ describe('EventBusiness - Clear type events', () => {
       expect(result1).toBe(true);
 
       // Trigger clear event for second workflow
-      const result2 = await app.eventBusiness.createFromMessage({
+      const result2 = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID_2,
         eventTemplateId: CLEAR_EVENT_TEMPLATE_ID_2,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID_2,
@@ -210,14 +192,14 @@ describe('EventBusiness - Clear type events', () => {
       expect(result2).toBe(true);
 
       // Verify both clear events were created
-      const [clearEvent1] = await app.model('event').findAll({
+      const [clearEvent1] = await ctx.app.model('event').findAll({
         where: { event_template_id: CLEAR_EVENT_TEMPLATE_ID_1 },
       });
       expect(clearEvent1).toBeDefined();
       expect(clearEvent1.workflow_id).toBe(WORKFLOW_ID_1);
       expect(clearEvent1.done).toBe(true);
 
-      const [clearEvent2] = await app.model('event').findAll({
+      const [clearEvent2] = await ctx.app.model('event').findAll({
         where: { event_template_id: CLEAR_EVENT_TEMPLATE_ID_2 },
       });
       expect(clearEvent2).toBeDefined();
@@ -232,7 +214,7 @@ describe('EventBusiness - Clear type events', () => {
       const WORKFLOW_ID = 'd4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -246,7 +228,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create clear event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: CLEAR_EVENT_TEMPLATE_ID,
@@ -259,7 +241,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create clear eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -277,7 +259,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger clear event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: CLEAR_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -285,7 +267,7 @@ describe('EventBusiness - Clear type events', () => {
       expect(result).toBe(true);
 
       // Verify clear event contains result
-      const [clearEvent] = await app.model('event').findAll({
+      const [clearEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: CLEAR_EVENT_TEMPLATE_ID },
       });
       expect(clearEvent).toBeDefined();
@@ -308,7 +290,7 @@ describe('EventBusiness - Clear type events', () => {
       const WORKFLOW_ID = 'e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -322,7 +304,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create clear event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: CLEAR_EVENT_TEMPLATE_ID,
@@ -335,7 +317,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create clear eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -353,7 +335,7 @@ describe('EventBusiness - Clear type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger clear event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: CLEAR_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -361,7 +343,7 @@ describe('EventBusiness - Clear type events', () => {
       expect(result).toBe(true);
 
       // Verify clear event completed successfully
-      const [clearEvent] = await app.model('event').findAll({
+      const [clearEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: CLEAR_EVENT_TEMPLATE_ID },
       });
 

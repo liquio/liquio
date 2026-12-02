@@ -326,6 +326,25 @@ class TestApp extends App {
     }
   }
 
+  // Register the hooks that boot the shared containers and the app once for the spec file, and return the handle holding the app.
+  static use(options: { config?: object } = {}): { readonly app: TestApp } {
+    const handle: { app: TestApp } = { app: undefined as any };
+    beforeAll(async () => {
+      await TestApp.beforeAll();
+      handle.app = await TestApp.setup(options.config ?? {});
+    });
+    afterAll(async () => {
+      await TestApp.afterAll(handle.app);
+    });
+    beforeEach(async () => {
+      await TestApp.beforeEach(handle.app);
+    });
+    afterEach(async () => {
+      await TestApp.afterEach(handle.app);
+    });
+    return handle;
+  }
+
   // Run this after all tests
   static async afterAll(app) {
     // Stop the application

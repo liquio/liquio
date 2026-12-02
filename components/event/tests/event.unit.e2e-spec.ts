@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Unit type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('Unit type events', () => {
     it('should create and process unit event', async () => {
@@ -29,7 +11,7 @@ describe('EventBusiness - Unit type events', () => {
       const WORKFLOW_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -43,7 +25,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create unit event template with unit creation config
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: UNIT_EVENT_TEMPLATE_ID,
@@ -61,7 +43,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create unit eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -79,7 +61,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger unit event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: UNIT_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -87,7 +69,7 @@ describe('EventBusiness - Unit type events', () => {
       expect(result).toBe(true);
 
       // Verify unit event was created
-      const [unitEvent] = await app.model('event').findAll({
+      const [unitEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: UNIT_EVENT_TEMPLATE_ID },
       });
       expect(unitEvent).toBeDefined();
@@ -98,7 +80,7 @@ describe('EventBusiness - Unit type events', () => {
 
       // Verify unit was actually created as a side effect
       const createdUnitId = unitEvent.data.result.create.unitId;
-      const unit = await app.model('unit').findOne({
+      const unit = await ctx.app.model('unit').findOne({
         where: { id: createdUnitId },
       });
       expect(unit).toBeDefined();
@@ -113,7 +95,7 @@ describe('EventBusiness - Unit type events', () => {
       const WORKFLOW_ID = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -127,7 +109,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create unit event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: UNIT_EVENT_TEMPLATE_ID,
@@ -145,7 +127,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create unit eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -163,7 +145,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger unit event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: UNIT_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -171,7 +153,7 @@ describe('EventBusiness - Unit type events', () => {
       expect(result).toBe(true);
 
       // Get unit event and verify result structure
-      const [unitEvent] = await app.model('event').findAll({
+      const [unitEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: UNIT_EVENT_TEMPLATE_ID },
       });
 
@@ -186,7 +168,7 @@ describe('EventBusiness - Unit type events', () => {
 
       // Verify unit was actually created in the database
       const createdUnitId = unitEvent.data.result.create.unitId;
-      const unit = await app.model('unit').findOne({
+      const unit = await ctx.app.model('unit').findOne({
         where: { id: createdUnitId },
       });
       expect(unit).toBeDefined();
@@ -201,7 +183,7 @@ describe('EventBusiness - Unit type events', () => {
       const WORKFLOW_ID = 'c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -215,7 +197,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create unit event template
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: UNIT_EVENT_TEMPLATE_ID,
@@ -233,7 +215,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create unit eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -251,7 +233,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger unit event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: UNIT_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -259,7 +241,7 @@ describe('EventBusiness - Unit type events', () => {
       expect(result).toBe(true);
 
       // Verify unit event completed successfully
-      const [unitEvent] = await app.model('event').findAll({
+      const [unitEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: UNIT_EVENT_TEMPLATE_ID },
       });
 
@@ -270,7 +252,7 @@ describe('EventBusiness - Unit type events', () => {
 
       // Verify unit was actually created in the database
       const createdUnitId = unitEvent.data.result.create.unitId;
-      const unit = await app.model('unit').findOne({
+      const unit = await ctx.app.model('unit').findOne({
         where: { id: createdUnitId },
       });
       expect(unit).toBeDefined();
@@ -280,7 +262,7 @@ describe('EventBusiness - Unit type events', () => {
 
     it('should update unit with new heads', async () => {
       // Mock LiquioId HTTP calls for user searches by IPN (needed during unit update)
-      app
+      ctx.app
         .nock('https://id-dev-oe.liquio.local:443', { allowUnmocked: true })
         .post('/user/info/ipn')
         .reply(200, [{ userId: 'mocked-user-1', ipn: '1111111111' }])
@@ -296,7 +278,7 @@ describe('EventBusiness - Unit type events', () => {
       const CREATE_WORKFLOW_ID = 'd4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: CREATE_WORKFLOW_TEMPLATE_ID,
@@ -310,7 +292,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create unit event template for creation
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: CREATE_UNIT_EVENT_TEMPLATE_ID,
@@ -328,7 +310,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create unit eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: CREATE_WORKFLOW_ID,
@@ -346,7 +328,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger unit creation event
-      const createResult = await app.eventBusiness.createFromMessage({
+      const createResult = await ctx.app.eventBusiness.createFromMessage({
         workflowId: CREATE_WORKFLOW_ID,
         eventTemplateId: CREATE_UNIT_EVENT_TEMPLATE_ID,
         workflowTemplateId: CREATE_WORKFLOW_TEMPLATE_ID,
@@ -354,7 +336,7 @@ describe('EventBusiness - Unit type events', () => {
       expect(createResult).toBe(true);
 
       // Get the created unit ID
-      const [createEvent] = await app.model('event').findAll({
+      const [createEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: CREATE_UNIT_EVENT_TEMPLATE_ID },
       });
       expect(createEvent).toBeDefined();
@@ -369,7 +351,7 @@ describe('EventBusiness - Unit type events', () => {
       const UPDATE_WORKFLOW_ID = 'e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b';
 
       // Create workflow template for update
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: UPDATE_WORKFLOW_TEMPLATE_ID,
@@ -383,7 +365,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create update workflowTemplate'));
 
       // Create unit event template for update
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: UPDATE_UNIT_EVENT_TEMPLATE_ID,
@@ -400,7 +382,7 @@ describe('EventBusiness - Unit type events', () => {
         .catch(TestApp.catch('Failed to create update eventTemplate', true));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: UPDATE_WORKFLOW_ID,
@@ -420,7 +402,7 @@ describe('EventBusiness - Unit type events', () => {
       // Trigger unit update event
       let updateResult;
       try {
-        updateResult = await app.eventBusiness.createFromMessage({
+        updateResult = await ctx.app.eventBusiness.createFromMessage({
           workflowId: UPDATE_WORKFLOW_ID,
           eventTemplateId: UPDATE_UNIT_EVENT_TEMPLATE_ID,
           workflowTemplateId: UPDATE_WORKFLOW_TEMPLATE_ID,
@@ -434,7 +416,7 @@ describe('EventBusiness - Unit type events', () => {
       expect(updateResult).toBe(true);
 
       // Verify unit update event was created
-      const [updateEvent] = await app.model('event').findAll({
+      const [updateEvent] = await ctx.app.model('event').findAll({
         where: { event_template_id: UPDATE_UNIT_EVENT_TEMPLATE_ID },
       });
       expect(updateEvent).toBeDefined();
@@ -443,7 +425,7 @@ describe('EventBusiness - Unit type events', () => {
       expect(updateEvent.cancellation_type_id).toBeNull();
 
       // Verify unit was actually updated in the database
-      const updatedUnit = await app.model('unit').findOne({
+      const updatedUnit = await ctx.app.model('unit').findOne({
         where: { id: unitIdToUpdate },
       });
       expect(updatedUnit).toBeDefined();

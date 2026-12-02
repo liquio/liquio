@@ -48,16 +48,20 @@ function makeFakeRedis() {
 }
 
 describe('Group A - message queue consumer, producer, RMQ and event business', () => {
-  let app: TestApp;
   let amqpUrl: string;
   let readingQueue: string;
   let writingQueue: string;
   let raw: { connection: any; channel: any };
 
+  // Declared before use(): the raw AMQP connection must close before TestApp.afterAll stops RabbitMQ.
+  afterAll(async () => {
+    await new Promise<void>((resolve) => raw?.connection.close(() => resolve()));
+  });
+
+  // TestApp.setup() already calls app.init(); a second init would open a second set of channels and break acks.
+  const testApp = TestApp.use();
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    // TestApp.setup() already calls app.init(); a second init would open a second set of channels and break acks.
-    app = await TestApp.setup({});
     const mqConfig = getConfig().message_queue;
     amqpUrl = mqConfig.amqpConnection;
     readingQueue = mqConfig.readingQueueName;
@@ -65,21 +69,8 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     raw = await connect(amqpUrl);
   });
 
-  afterAll(async () => {
-    await new Promise<void>((resolve) => raw?.connection.close(() => resolve()));
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
-
   async function seedDelay(ids: { wfTpl: number; evTpl: number; wf: string }, schema: any = { delay: '2h' }, xml?: string) {
-    await app.model('workflowTemplate').create({
+    await testApp.app.model('workflowTemplate').create({
       id: ids.wfTpl,
       name: 'Group A workflow',
       description: 'Group A',
@@ -88,7 +79,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       is_active: true,
       errors_subscribers: [],
     });
-    await app.model('eventTemplate').create({
+    await testApp.app.model('eventTemplate').create({
       id: ids.evTpl,
       event_type_id: 2,
       name: 'Group A delay',
@@ -96,7 +87,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       json_schema: JSON.stringify(schema),
       html_template: '',
     });
-    await app.model('workflow').create({
+    await testApp.app.model('workflow').create({
       id: ids.wf,
       workflow_template_id: ids.wfTpl,
       name: 'Group A workflow instance',
@@ -111,7 +102,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     });
   }
 
-  const findEvents = (evTpl: number) => app.model('event').findAll({ where: { event_template_id: evTpl } });
+  const findEvents = (evTpl: number) => testApp.app.model('event').findAll({ where: { event_template_id: evTpl } });
   const publishRaw = (queue: string, body: string) => raw.channel.sendToQueue(queue, Buffer.from(body), { persistent: true });
 
   describe('Consumer (reading queue -> createFromMessage)', () => {
@@ -127,7 +118,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       });
       expect(events).toHaveLength(1);
       expect(events[0]).toMatchObject({ workflow_id: ids.wf, event_type_id: 2, done: false });
-      expect(app.messageBus.health().inFlight).toBeGreaterThanOrEqual(0);
+      expect(testApp.app.messageBus.health().inFlight).toBeGreaterThanOrEqual(0);
     });
 
     it('discards a malformed message and keeps consuming the next one', async () => {
@@ -138,8 +129,8 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       publishRaw(readingQueue, JSON.stringify({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl }));
 
       await waitFor(async () => (await findEvents(ids.evTpl)).length > 0);
-      await waitFor(async () => app.messageBus.health().inFlight === 0);
-      const logs = (app as any).logs || [];
+      await waitFor(async () => testApp.app.messageBus.health().inFlight === 0);
+      const logs = (testApp.app as any).logs || [];
       expect(Array.isArray(logs)).toBe(true);
     });
 
@@ -171,15 +162,17 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = { wfTpl: 960004, evTpl: 960004001, wf: 'a0000004-0000-4000-8000-000000000004' };
       await seedDelay(ids, { delay: "() => { throw new Error('boom'); }" });
 
-      expect(await app.eventBusiness.createFromMessage({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl })).toBe(true);
-      const wf = await app.model('workflow').findByPk(ids.wf);
+      expect(
+        await testApp.app.eventBusiness.createFromMessage({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl }),
+      ).toBe(true);
+      const wf = await testApp.app.model('workflow').findByPk(ids.wf);
       expect(wf.has_unresolved_errors).toBe(true);
 
       const debugId = 'dbg-group-a-4';
       expect(
-        await app.eventBusiness.createFromMessage({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl, debugId }),
+        await testApp.app.eventBusiness.createFromMessage({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl, debugId }),
       ).toBe(true);
-      const debugRows = await (app.eventBusiness as any).workflowDebugModel.model.findAll({ where: { id: debugId } });
+      const debugRows = await (testApp.app.eventBusiness as any).workflowDebugModel.model.findAll({ where: { id: debugId } });
       expect(debugRows).toHaveLength(1);
     });
 
@@ -188,9 +181,9 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       await seedDelay(ids);
       const debugId = 'dbg-group-a-5';
       expect(
-        await app.eventBusiness.createFromMessage({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl, debugId }),
+        await testApp.app.eventBusiness.createFromMessage({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl, debugId }),
       ).toBe(true);
-      expect(await (app.eventBusiness as any).workflowDebugModel.model.findAll({ where: { id: debugId } })).toHaveLength(1);
+      expect(await (testApp.app.eventBusiness as any).workflowDebugModel.model.findAll({ where: { id: debugId } })).toHaveLength(1);
     });
 
     describe('with redis de-duplication cache', () => {
@@ -221,7 +214,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
         // The wip marker is never cleared by the consumer; drop it so the duplicate takes the cache path instead of the 5 minute wip wait.
         fakeRedis.store.delete('amqp-message-id.amqp-id-a-1.wip');
         publishRaw(readingQueue, JSON.stringify(body));
-        await waitFor(async () => app.messageBus.health().inFlight === 0);
+        await waitFor(async () => testApp.app.messageBus.health().inFlight === 0);
         await sleep(500);
 
         expect(await findEvents(ids.evTpl)).toHaveLength(1);
@@ -279,7 +272,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
           /* drain */
         }
       }
-      await app.messageBus.publish('manager', { workflowId: 'w1', eventId: 'e1' });
+      await testApp.app.messageBus.publish('manager', { workflowId: 'w1', eventId: 'e1' });
       const msg: any = await waitFor(() => getMessage(raw.channel, writingQueue));
       const body = JSON.parse(msg.content.toString());
       expect(body).toMatchObject({ workflowId: 'w1', eventId: 'e1' });
@@ -294,7 +287,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
         ['unknown', '1d'],
       ];
       for (const [k, label] of cases) {
-        await app.messageBus.publish('event', { k }, { delayMs: getRetryDelayMs(k) });
+        await testApp.app.messageBus.publish('event', { k }, { delayMs: getRetryDelayMs(k) });
         const delayed: any = await waitFor(() => getMessage(raw.channel, `${readingQueue}-errors-${label}`));
         expect(JSON.parse(delayed.content.toString()).k).toBe(k);
       }
@@ -342,8 +335,8 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     it.each(cases)('discards the message once and records a failure row when the handler %s', async (_title, failure, impl, wfTpl) => {
       const ids = { wfTpl, evTpl: wfTpl * 1000 + 1, wf: `a00000${wfTpl % 100}-0000-4000-8000-0000000000${wfTpl % 100}` };
       await seedDelay(ids);
-      const spy = jest.spyOn(app.eventBusiness, 'createFromMessage').mockImplementationOnce(impl as any);
-      const before = app.messageBus.health().counters.handlerErrors;
+      const spy = jest.spyOn(testApp.app.eventBusiness, 'createFromMessage').mockImplementationOnce(impl as any);
+      const before = testApp.app.messageBus.health().counters.handlerErrors;
 
       publishRaw(readingQueue, JSON.stringify({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl }));
       await waitFor(async () => handlerErrors().length > 0, 5000);
@@ -351,8 +344,8 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(await readyCount()).toBe(0);
-      expect(app.messageBus.health().counters.handlerErrors).toBe(before + 1);
-      expect(app.messageBus.health().lastHandlerErrorAt).toBeDefined();
+      expect(testApp.app.messageBus.health().counters.handlerErrors).toBe(before + 1);
+      expect(testApp.app.messageBus.health().lastHandlerErrorAt).toBeDefined();
       expect(handlerErrors()).toHaveLength(1);
       const entry = handlerErrors()[0].data;
       expect(entry).toMatchObject({
@@ -364,23 +357,23 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       expect(entry.errorId).toEqual(expect.any(Number));
       expect(JSON.stringify(getLog().logs)).not.toContain('SENTINEL-MSG');
 
-      const row = await app.model('workflowError').findByPk(entry.errorId);
+      const row = await testApp.app.model('workflowError').findByPk(entry.errorId);
       expect(row.service_name).toBe('event');
       expect(row.workflow_id).toBeNull();
       expect(row.data).toMatchObject({ failure, queueMessage: { workflowId: ids.wf } });
       expect(row.data.error).toEqual(expect.any(String));
-      expect((await app.model('workflow').findByPk(ids.wf)).has_unresolved_errors).toBe(false);
+      expect((await testApp.app.model('workflow').findByPk(ids.wf)).has_unresolved_errors).toBe(false);
       spy.mockRestore();
     });
 
     it('reports one in-flight handler while handling and none afterwards', async () => {
-      const spy = jest.spyOn(app.eventBusiness, 'createFromMessage').mockImplementationOnce((async () => {
+      const spy = jest.spyOn(testApp.app.eventBusiness, 'createFromMessage').mockImplementationOnce((async () => {
         await sleep(800);
         return true;
       }) as any);
       publishRaw(readingQueue, JSON.stringify({ workflowId: wf, eventTemplateId: 1 }));
-      await waitFor(async () => app.messageBus.health().inFlight === 1, 5000, 50);
-      await waitFor(async () => app.messageBus.health().inFlight === 0, 5000, 50);
+      await waitFor(async () => testApp.app.messageBus.health().inFlight === 1, 5000, 50);
+      await waitFor(async () => testApp.app.messageBus.health().inFlight === 0, 5000, 50);
       expect(spy).toHaveBeenCalledTimes(1);
       spy.mockRestore();
     });
@@ -403,23 +396,23 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
         }),
       );
       await waitFor(async () => logsOf('unknown-error').length > 0);
-      await waitFor(async () => app.messageBus.health().inFlight === 0);
+      await waitFor(async () => testApp.app.messageBus.health().inFlight === 0);
       expect(JSON.stringify(getLog().logs)).not.toContain('SENTINEL');
     });
 
     it('logs the failure row id and the error name only for a failed event', async () => {
       const ids = { wfTpl: 960020, evTpl: 960020001, wf: 'a0000020-0000-4000-8000-000000000020' };
       await seedDelay(ids, { delay: failing });
-      const sendEmails = jest.spyOn((app.eventBusiness as any).systemNotifier, 'sendEmails').mockResolvedValue(undefined as any);
+      const sendEmails = jest.spyOn((testApp.app.eventBusiness as any).systemNotifier, 'sendEmails').mockResolvedValue(undefined as any);
 
       publishRaw(readingQueue, JSON.stringify({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl }));
       await waitFor(async () => logsOf('event-handling-by-message-from-queue-error').length > 0);
-      await waitFor(async () => app.messageBus.health().inFlight === 0);
+      await waitFor(async () => testApp.app.messageBus.health().inFlight === 0);
 
       const entry = logsOf('event-handling-by-message-from-queue-error')[0].data;
       expect(entry.error).toEqual({ name: 'EvaluateSchemaFunctionError' });
       expect(entry.errorId).toEqual(expect.any(Number));
-      const row = await app.model('workflowError').findByPk(entry.errorId);
+      const row = await testApp.app.model('workflowError').findByPk(entry.errorId);
       expect(row).toMatchObject({ type: 'error', workflow_id: ids.wf });
       // The sandbox logs the evaluated function failure itself, outside the bus and the business handler.
       const ownLogs = getLog().logs.filter((l: any) => !['sandbox-error', 'eval-error'].includes(l.type));
@@ -430,14 +423,14 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     it('logs the warning row id when the workflow status cannot be set', async () => {
       const ids = { wfTpl: 960021, evTpl: 960021001, wf: 'a0000021-0000-4000-8000-000000000021' };
       await seedDelay(ids);
-      const spy = jest.spyOn(app.eventBusiness as any, 'setWorkflowStatus').mockRejectedValueOnce(new Error('SENTINEL-MSG'));
+      const spy = jest.spyOn(testApp.app.eventBusiness as any, 'setWorkflowStatus').mockRejectedValueOnce(new Error('SENTINEL-MSG'));
 
       publishRaw(readingQueue, JSON.stringify({ workflowId: ids.wf, eventTemplateId: ids.evTpl, workflowTemplateId: ids.wfTpl }));
       await waitFor(async () => logsOf('set-workflow-status-error').length > 0);
 
       const entry = logsOf('set-workflow-status-error')[0].data;
       expect(entry.error).toEqual({ name: 'Error' });
-      const row = await app.model('workflowError').findByPk(entry.errorId);
+      const row = await testApp.app.model('workflowError').findByPk(entry.errorId);
       expect(row).toMatchObject({ type: 'warning', workflow_id: ids.wf });
       expect(JSON.stringify(getLog().logs)).not.toContain('SENTINEL-MSG');
       spy.mockRestore();
@@ -447,13 +440,14 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
   describe('Trusted workflow linking on failure paths', () => {
     const failing = "() => { throw new Error('boom'); }";
     const noEventNode = '<?xml version="1.0" encoding="UTF-8"?><definitions><serviceTask id="event-1" /></definitions>';
-    const errorRows = async (wf: string) => (await app.model('workflowError').findAll()).filter((r: any) => r.data?.queueMessage?.workflowId === wf);
+    const errorRows = async (wf: string) =>
+      (await testApp.app.model('workflowError').findAll()).filter((r: any) => r.data?.queueMessage?.workflowId === wf);
     let publish: jest.SpyInstance;
     let sendEmails: jest.SpyInstance;
 
     beforeEach(() => {
       publish = jest.spyOn(getMessageBus(), 'publish').mockResolvedValue({ messageId: 'x' });
-      sendEmails = jest.spyOn((app.eventBusiness as any).systemNotifier, 'sendEmails').mockResolvedValue(undefined as any);
+      sendEmails = jest.spyOn((testApp.app.eventBusiness as any).systemNotifier, 'sendEmails').mockResolvedValue(undefined as any);
     });
 
     afterEach(() => {
@@ -467,12 +461,12 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = { wfTpl: 960030, evTpl: 960030001, wf: 'a0000030-0000-4000-8000-000000000030' };
       await seedDelay(ids, { delay: failing }, noEventNode);
 
-      expect(await app.eventBusiness.createFromMessage(message(ids))).toBe(true);
+      expect(await testApp.app.eventBusiness.createFromMessage(message(ids))).toBe(true);
 
       const rows = await errorRows(ids.wf);
       expect(rows).toHaveLength(1);
       expect(rows[0].workflow_id).toBeNull();
-      expect((await app.model('workflow').findByPk(ids.wf)).has_unresolved_errors).toBe(false);
+      expect((await testApp.app.model('workflow').findByPk(ids.wf)).has_unresolved_errors).toBe(false);
       expect(await findEvents(ids.evTpl)).toHaveLength(0);
       expect(publish).not.toHaveBeenCalled();
       expect(sendEmails).not.toHaveBeenCalled();
@@ -482,7 +476,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = { wfTpl: 960031, evTpl: 960031001, wf: 'a0000031-0000-4000-8000-000000000031' };
       await seedDelay(ids, { delay: failing, notFailOnError: true }, noEventNode);
 
-      expect(await app.eventBusiness.createFromMessage(message(ids))).toBe(true);
+      expect(await testApp.app.eventBusiness.createFromMessage(message(ids))).toBe(true);
 
       expect((await errorRows(ids.wf))[0].workflow_id).toBeNull();
       expect(await findEvents(ids.evTpl)).toHaveLength(0);
@@ -493,7 +487,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = { wfTpl: 960032, evTpl: 960032001, wf: 'a0000032-0000-4000-8000-000000000032' };
       await seedDelay(ids, { delay: failing, retryIfError: ['10m'] }, noEventNode);
 
-      expect(await app.eventBusiness.createFromMessage(message(ids))).toBe(true);
+      expect(await testApp.app.eventBusiness.createFromMessage(message(ids))).toBe(true);
       await waitFor(async () => ((await errorRows(ids.wf)).length ? true : null));
       await sleep(200);
 
@@ -506,10 +500,10 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = { wfTpl: 960033, evTpl: 960033001, wf: 'a0000033-0000-4000-8000-000000000033' };
       await seedDelay(ids, { delay: failing });
 
-      expect(await app.eventBusiness.createFromMessage(message(ids))).toBe(true);
+      expect(await testApp.app.eventBusiness.createFromMessage(message(ids))).toBe(true);
 
       expect((await errorRows(ids.wf))[0]).toMatchObject({ type: 'error', workflow_id: ids.wf });
-      expect((await app.model('workflow').findByPk(ids.wf)).has_unresolved_errors).toBe(true);
+      expect((await testApp.app.model('workflow').findByPk(ids.wf)).has_unresolved_errors).toBe(true);
       expect(sendEmails).toHaveBeenCalledWith(expect.objectContaining({ workflowId: ids.wf }));
     });
 
@@ -517,7 +511,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = { wfTpl: 960034, evTpl: 960034001, wf: 'a0000034-0000-4000-8000-000000000034' };
       await seedDelay(ids, { delay: failing, notFailOnError: true });
 
-      expect(await app.eventBusiness.createFromMessage(message(ids))).toBe(true);
+      expect(await testApp.app.eventBusiness.createFromMessage(message(ids))).toBe(true);
 
       expect((await errorRows(ids.wf))[0]).toMatchObject({ type: 'warning', workflow_id: ids.wf });
       const events: any[] = await findEvents(ids.evTpl);
@@ -640,7 +634,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
 
     it('sends the request through the RMQ decorator', async () => {
       const decorated = new Rmq('group-a-decorator');
-      app
+      testApp.app
         .nock('http://rmq-decorator.local')
         .post('/send')
         .reply(200, { data: { payload: { answer: 7 } } });
@@ -660,7 +654,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
 
     it('decorator errors are logged and then fail on the missing response', async () => {
       const decorated = new Rmq('group-a-decorator');
-      app.nock('http://rmq-decorator.local').post('/send').reply(500, { error: 'x' });
+      testApp.app.nock('http://rmq-decorator.local').post('/send').reply(500, { error: 'x' });
       await expect(
         decorated.sendRequestAndWaitResponseViaDecorator({
           id: 'dec-2',
@@ -708,12 +702,12 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     let inboxSpy: jest.SpyInstance;
 
     beforeEach(() => {
-      requestSpy = jest.spyOn(app.eventBusiness, 'handleRequestEvent').mockImplementation((async ({ type, crudType }: any) => {
+      requestSpy = jest.spyOn(testApp.app.eventBusiness, 'handleRequestEvent').mockImplementation((async ({ type, crudType }: any) => {
         if (type === 'registerKeys') return { keySignature: { validationIdentity: true } };
         return { type, crudType, ok: true };
       }) as any);
-      signSpy = jest.spyOn(app.eventBusiness, 'signRegisterRecord').mockResolvedValue('signature-fake' as any);
-      inboxSpy = jest.spyOn(app.eventBusiness, 'sendToInboxesIfNeedIt').mockResolvedValue(undefined as any);
+      signSpy = jest.spyOn(testApp.app.eventBusiness, 'signRegisterRecord').mockResolvedValue('signature-fake' as any);
+      inboxSpy = jest.spyOn(testApp.app.eventBusiness, 'sendToInboxesIfNeedIt').mockResolvedValue(undefined as any);
     });
 
     afterEach(() => {
@@ -748,7 +742,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
         return { type, crudType };
       }) as any);
 
-      await app.eventBusiness.handleRequest(ctx, calculated, eventContext);
+      await testApp.app.eventBusiness.handleRequest(ctx, calculated, eventContext);
 
       expect(Object.keys(ctx.result)).toEqual(
         expect.arrayContaining([
@@ -772,7 +766,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     });
 
     it('handleRequest validates deleteRegistersList params', async () => {
-      const run = (deleteRegistersList: any) => app.eventBusiness.handleRequest(makeCtx(), { deleteRegistersList }, eventContext);
+      const run = (deleteRegistersList: any) => testApp.app.eventBusiness.handleRequest(makeCtx(), { deleteRegistersList }, eventContext);
       await expect(run({ recordIds: ['a'] })).rejects.toThrow('must be defined');
       await expect(run({ recordIds: 'a', registerId: 1, keyId: 1 })).rejects.toThrow('not empty array');
       await expect(run({ recordIds: [], registerId: 1, keyId: 1 })).rejects.toThrow('not empty array');
@@ -784,7 +778,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       const ids = Array.from({ length: 25 }, (_, i) => `rec${i}`);
       requestSpy.mockImplementation((async ({ crudType }: any) => (crudType === 'get' ? [{ id: 'x' }] : { deleted: true })) as any);
       const ctx: any = makeCtx();
-      await app.eventBusiness.handleRequest(
+      await testApp.app.eventBusiness.handleRequest(
         ctx,
         { deleteRegistersList: { recordIds: ids, registerId: 1, keyId: 2, returnDeletedRecords: true } },
         eventContext,
@@ -796,19 +790,19 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     it('handleRequest rejects deleteRegistersList when a record is missing', async () => {
       requestSpy.mockImplementation((async () => []) as any);
       await expect(
-        app.eventBusiness.handleRequest(makeCtx(), { deleteRegistersList: { recordIds: ['a', 'b'], registerId: 1, keyId: 2 } }, eventContext),
+        testApp.app.eventBusiness.handleRequest(makeCtx(), { deleteRegistersList: { recordIds: ['a', 'b'], registerId: 1, keyId: 2 } }, eventContext),
       ).rejects.toThrow('must be pressent');
     });
 
     it('allows deleting more than 100 records only for whitelisted keys', async () => {
       const many = Array.from({ length: 101 }, (_, i) => `r${i}`);
-      const cfg = (app.eventBusiness as any).config;
+      const cfg = (testApp.app.eventBusiness as any).config;
       const prev = cfg.requester;
       cfg.requester = { registers: { keysAllowedToDeleteMoreThan100Records: [77], deleteRecordsQueue: { concurrent: 500, interval: 1 } } };
       requestSpy.mockImplementation((async ({ crudType }: any) => (crudType === 'get' ? [1] : { deleted: true })) as any);
       try {
         const ctx: any = makeCtx();
-        await app.eventBusiness.handleRequest(ctx, { deleteRegistersList: { recordIds: many, registerId: 1, keyId: 77 } }, eventContext);
+        await testApp.app.eventBusiness.handleRequest(ctx, { deleteRegistersList: { recordIds: many, registerId: 1, keyId: 77 } }, eventContext);
         expect(ctx.result.deleteRegistersList.recordsCount).toBe(101);
       } finally {
         cfg.requester = prev;
@@ -819,56 +813,60 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       requestSpy.mockImplementation((async () => {
         throw new Error('lookup failed');
       }) as any);
-      const rows = await app.eventBusiness.getRecordsToDelete(['a', 'b'], { interval: 1 }, { registerId: 1, keyId: 1 });
+      const rows = await testApp.app.eventBusiness.getRecordsToDelete(['a', 'b'], { interval: 1 }, { registerId: 1, keyId: 1 });
       expect(rows).toEqual([]);
     });
 
     it('handleNotification validates required options and wraps send failures', async () => {
-      await expect(app.eventBusiness.handleNotification(makeCtx(), {}, eventContext, { someKey: 1 })).rejects.toThrow(
+      await expect(testApp.app.eventBusiness.handleNotification(makeCtx(), {}, eventContext, { someKey: 1 })).rejects.toThrow(
         'Required options were not passed',
       );
     });
 
     it('recursiveSort sorts nested object keys only', () => {
-      expect(JSON.stringify(app.eventBusiness.recursiveSort({ b: 1, a: { d: 1, c: 2 }, arr: [{ z: 1, y: 2 }] }))).toBe(
+      expect(JSON.stringify(testApp.app.eventBusiness.recursiveSort({ b: 1, a: { d: 1, c: 2 }, arr: [{ z: 1, y: 2 }] }))).toBe(
         '{"a":{"c":2,"d":1},"arr":[{"z":1,"y":2}],"b":1}',
       );
-      expect(app.eventBusiness.recursiveSort('x')).toBe('x');
-      expect(app.eventBusiness.recursiveSort({})).toEqual({});
+      expect(testApp.app.eventBusiness.recursiveSort('x')).toBe('x');
+      expect(testApp.app.eventBusiness.recursiveSort({})).toEqual({});
     });
 
     it('signRegisterRecord returns the signature data and rethrows sign errors', async () => {
       signSpy.mockRestore();
-      const sign = jest.spyOn((app.eventBusiness as any).sign, 'sign').mockResolvedValueOnce({ data: 'sig-ok' } as any);
-      expect(await app.eventBusiness.signRegisterRecord({ b: 1, a: 2 })).toBe('sig-ok');
+      const sign = jest.spyOn((testApp.app.eventBusiness as any).sign, 'sign').mockResolvedValueOnce({ data: 'sig-ok' } as any);
+      expect(await testApp.app.eventBusiness.signRegisterRecord({ b: 1, a: 2 })).toBe('sig-ok');
       sign.mockRejectedValueOnce(new Error('sign down'));
-      await expect(app.eventBusiness.signRegisterRecord({ a: 1 })).rejects.toThrow('sign down');
+      await expect(testApp.app.eventBusiness.signRegisterRecord({ a: 1 })).rejects.toThrow('sign down');
       sign.mockRestore();
-      signSpy = jest.spyOn(app.eventBusiness, 'signRegisterRecord').mockResolvedValue('x' as any);
+      signSpy = jest.spyOn(testApp.app.eventBusiness, 'signRegisterRecord').mockResolvedValue('x' as any);
     });
 
     it('getRetryInfo returns the next retry message or nothing', () => {
-      expect(app.eventBusiness.getRetryInfo({ retryIterator: 0 }, {})).toBeUndefined();
-      expect(app.eventBusiness.getRetryInfo({ retryIterator: 2 }, { retryIfError: ['10m', '1h'] })).toBeUndefined();
-      expect(app.eventBusiness.getRetryInfo({ a: 1 }, { retryIfError: ['10m', '1h'] })).toEqual({
+      expect(testApp.app.eventBusiness.getRetryInfo({ retryIterator: 0 }, {})).toBeUndefined();
+      expect(testApp.app.eventBusiness.getRetryInfo({ retryIterator: 2 }, { retryIfError: ['10m', '1h'] })).toBeUndefined();
+      expect(testApp.app.eventBusiness.getRetryInfo({ a: 1 }, { retryIfError: ['10m', '1h'] })).toEqual({
         retryMessage: { a: 1, retryIterator: 1 },
         postponedTime: '10m',
       });
     });
 
     it('transformFunctionToAsync adds async/await only where needed', () => {
-      expect(app.eventBusiness.transformFunctionToAsync('() => 1')).toBe('() => 1');
-      expect(app.eventBusiness.transformFunctionToAsync('() => await plinkFromFilestoragePdf(x)')).toBe('() => await plinkFromFilestoragePdf(x)');
-      expect(app.eventBusiness.transformFunctionToAsync('() => plinkFromFilestoragePdf(x)')).toBe('async () => await plinkFromFilestoragePdf(x)');
-      expect(app.eventBusiness.transformFunctionToAsync('async () => plinkFromFilestorageAttach(x)')).toBe(
+      expect(testApp.app.eventBusiness.transformFunctionToAsync('() => 1')).toBe('() => 1');
+      expect(testApp.app.eventBusiness.transformFunctionToAsync('() => await plinkFromFilestoragePdf(x)')).toBe(
+        '() => await plinkFromFilestoragePdf(x)',
+      );
+      expect(testApp.app.eventBusiness.transformFunctionToAsync('() => plinkFromFilestoragePdf(x)')).toBe(
+        'async () => await plinkFromFilestoragePdf(x)',
+      );
+      expect(testApp.app.eventBusiness.transformFunctionToAsync('async () => plinkFromFilestorageAttach(x)')).toBe(
         'async () => await plinkFromFilestorageAttach(x)',
       );
     });
 
     it('getUsersListForInboxes combines workflow creator and sandbox function results', async () => {
-      const wfSpy = jest.spyOn((app.eventBusiness as any).workflowModel, 'findById').mockResolvedValue({ createdBy: 'user-creator' } as any);
+      const wfSpy = jest.spyOn((testApp.app.eventBusiness as any).workflowModel, 'findById').mockResolvedValue({ createdBy: 'user-creator' } as any);
       inboxSpy.mockRestore();
-      const users = await app.eventBusiness.getUsersListForInboxes({
+      const users = await testApp.app.eventBusiness.getUsersListForInboxes({
         inboxesJsonSchema: { workflowCreator: true, users: "() => ['user-a', 'user-creator']" },
         workflowId: 'wf',
         workflowTemplateId: 1,
@@ -876,30 +874,34 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       });
       expect(users).toEqual(['user-creator', 'user-a']);
       expect(
-        await app.eventBusiness.getUsersListForInboxes({ inboxesJsonSchema: { users: "() => 'single'" }, workflowTemplateId: 1, documents: [] }),
+        await testApp.app.eventBusiness.getUsersListForInboxes({
+          inboxesJsonSchema: { users: "() => 'single'" },
+          workflowTemplateId: 1,
+          documents: [],
+        }),
       ).toEqual(['single']);
       expect(
-        await app.eventBusiness.getUsersListForInboxes({ inboxesJsonSchema: { users: '() => 5' }, workflowTemplateId: 1, documents: [] }),
+        await testApp.app.eventBusiness.getUsersListForInboxes({ inboxesJsonSchema: { users: '() => 5' }, workflowTemplateId: 1, documents: [] }),
       ).toEqual([]);
       expect(
-        await app.eventBusiness.getUsersListForInboxes({
+        await testApp.app.eventBusiness.getUsersListForInboxes({
           inboxesJsonSchema: { users: '() => { throw new Error("x"); }' },
           workflowTemplateId: 1,
           documents: [],
         }),
       ).toEqual([]);
       wfSpy.mockRestore();
-      inboxSpy = jest.spyOn(app.eventBusiness, 'sendToInboxesIfNeedIt').mockResolvedValue(undefined as any);
+      inboxSpy = jest.spyOn(testApp.app.eventBusiness, 'sendToInboxesIfNeedIt').mockResolvedValue(undefined as any);
     });
 
     it('sendToInboxesIfNeedIt creates an inbox entry for each user', async () => {
       inboxSpy.mockRestore();
       const tplSpy = jest
-        .spyOn((app.eventBusiness as any).documentTemplateModel, 'findByIdCached')
+        .spyOn((testApp.app.eventBusiness as any).documentTemplateModel, 'findByIdCached')
         .mockResolvedValue({ name: 'Doc name', jsonSchema: {} } as any);
-      const usersSpy = jest.spyOn(app.eventBusiness, 'getUsersListForInboxes').mockResolvedValue(['u1', 'u2']);
-      const createSpy = jest.spyOn((app.eventBusiness as any).userInboxModel, 'create').mockResolvedValue({} as any);
-      await app.eventBusiness.sendToInboxesIfNeedIt({
+      const usersSpy = jest.spyOn(testApp.app.eventBusiness, 'getUsersListForInboxes').mockResolvedValue(['u1', 'u2']);
+      const createSpy = jest.spyOn((testApp.app.eventBusiness as any).userInboxModel, 'create').mockResolvedValue({} as any);
+      await testApp.app.eventBusiness.sendToInboxesIfNeedIt({
         workflowId: 'wf',
         inboxesJsonSchema: { fileName: "(documents) => 'inbox-name'" },
         document: { id: 'doc-1', documentTemplateId: 1, number: '12' },
@@ -911,15 +913,15 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       tplSpy.mockRestore();
       usersSpy.mockRestore();
       createSpy.mockRestore();
-      inboxSpy = jest.spyOn(app.eventBusiness, 'sendToInboxesIfNeedIt').mockResolvedValue(undefined as any);
+      inboxSpy = jest.spyOn(testApp.app.eventBusiness, 'sendToInboxesIfNeedIt').mockResolvedValue(undefined as any);
     });
 
     it('getEmailsByUserIdFromUnit merges users from every unit kind', async () => {
       const spy = jest
-        .spyOn((app.eventBusiness as any).unitModel, 'getUsersFromUnits')
+        .spyOn((testApp.app.eventBusiness as any).unitModel, 'getUsersFromUnits')
         .mockResolvedValue({ all: ['a', 'b'], heads: ['b', 'c'], members: ['d'] } as any);
-      expect((await app.eventBusiness.getEmailsByUserIdFromUnit([1], [2], [3])).sort()).toEqual(['a', 'b', 'c', 'd']);
-      expect(await app.eventBusiness.getEmailsByUserIdFromUnit([], [], [])).toEqual([]);
+      expect((await testApp.app.eventBusiness.getEmailsByUserIdFromUnit([1], [2], [3])).sort()).toEqual(['a', 'b', 'c', 'd']);
+      expect(await testApp.app.eventBusiness.getEmailsByUserIdFromUnit([], [], [])).toEqual([]);
       spy.mockRestore();
     });
 
@@ -929,7 +931,8 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
         setStatus = jest.spyOn(getModels().workflow, 'setStatus').mockResolvedValue(undefined as any);
       });
       afterEach(() => setStatus.mockRestore());
-      const run = (statuses: any) => app.eventBusiness.setWorkflowStatus('wf', { id: 1, data: { statuses } }, 10, 1, { documents: [], events: [] });
+      const run = (statuses: any) =>
+        testApp.app.eventBusiness.setWorkflowStatus('wf', { id: 1, data: { statuses } }, 10, 1, { documents: [], events: [] });
       const status = (type: string, extra: any = {}) => ({ type, label: 'l', description: 'd', ...extra });
 
       it('ignores templates without a matching status', async () => {
@@ -964,7 +967,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
       });
 
       it('substitutes frontUrl into the calculate function', async () => {
-        const cfg = (app.eventBusiness as any).config;
+        const cfg = (testApp.app.eventBusiness as any).config;
         const prev = cfg.notifier;
         cfg.notifier = { email: { templateParams: { frontUrl: 'http://front.local' } } };
         try {
@@ -977,7 +980,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     });
 
     it('runDaemon sends due delay events and retries postponed notifications', async () => {
-      const bus: any = app.eventBusiness;
+      const bus: any = testApp.app.eventBusiness;
       const publish = jest.spyOn(getMessageBus(), 'publish').mockResolvedValue({ messageId: 'x' });
       const running = jest.spyOn(bus.runningEvents, 'lockAndGetRunningEvents').mockResolvedValue([{ id: 'e-delay' }]);
       const setDone = jest.spyOn(bus.eventModel, 'setDone').mockResolvedValue({ workflowId: 'wf-d' } as any);
@@ -1014,7 +1017,7 @@ describe('Group A - message queue consumer, producer, RMQ and event business', (
     });
 
     it('runDaemon logs errors thrown by the loaders', async () => {
-      const bus: any = app.eventBusiness;
+      const bus: any = testApp.app.eventBusiness;
       const running = jest.spyOn(bus.runningEvents, 'lockAndGetRunningEvents').mockRejectedValue(new Error('lock failed'));
       const postponed = jest.spyOn(bus.eventModel, 'getPostponedEvents').mockRejectedValue(new Error('postponed failed'));
       const prevDelayer = getConfig().delayer;

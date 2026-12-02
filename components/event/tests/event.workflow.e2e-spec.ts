@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Workflow type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('createWorkflows', () => {
     it('should create and process createWorkflows workflow event', async () => {
@@ -29,7 +11,7 @@ describe('EventBusiness - Workflow type events', () => {
       const CHILD_WORKFLOW_TEMPLATE_ID = 700002;
 
       // Create parent workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -43,7 +25,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create parent workflowTemplate'));
 
       // Create child workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: CHILD_WORKFLOW_TEMPLATE_ID,
@@ -57,7 +39,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create child workflowTemplate'));
 
       // Create workflow event template for createWorkflows
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: WORKFLOW_EVENT_TEMPLATE_ID,
@@ -73,7 +55,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflow eventTemplate'));
 
       // Create parent workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -90,14 +72,14 @@ describe('EventBusiness - Workflow type events', () => {
         })
         .catch(TestApp.catch('Failed to create workflow'));
 
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: WORKFLOW_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
       });
       expect(result).toBe(true);
 
-      const workflowEvent = await app.model('event').findOne({
+      const workflowEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: WORKFLOW_EVENT_TEMPLATE_ID },
       });
       expect(workflowEvent).toBeDefined();
@@ -114,7 +96,7 @@ describe('EventBusiness - Workflow type events', () => {
       const WORKFLOW_ID = 'b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -128,7 +110,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create workflow event template for createWorkflowsExternal
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: WORKFLOW_EVENT_TEMPLATE_ID,
@@ -144,7 +126,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflow eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -161,14 +143,14 @@ describe('EventBusiness - Workflow type events', () => {
         })
         .catch(TestApp.catch('Failed to create workflow'));
 
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: WORKFLOW_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
       });
       expect(result).toBe(true);
 
-      const workflowEvent = await app.model('event').findOne({
+      const workflowEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: WORKFLOW_EVENT_TEMPLATE_ID },
       });
       expect(workflowEvent).toBeDefined();
@@ -185,7 +167,7 @@ describe('EventBusiness - Workflow type events', () => {
       const WORKFLOW_ID = 'c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -199,7 +181,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create workflow event template for sendStatusExternal
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: WORKFLOW_EVENT_TEMPLATE_ID,
@@ -216,7 +198,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflow eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -233,14 +215,14 @@ describe('EventBusiness - Workflow type events', () => {
         })
         .catch(TestApp.catch('Failed to create workflow'));
 
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: WORKFLOW_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
       });
       expect(result).toBe(true);
 
-      const workflowEvent = await app.model('event').findOne({
+      const workflowEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: WORKFLOW_EVENT_TEMPLATE_ID },
       });
       expect(workflowEvent).toBeDefined();
@@ -258,7 +240,7 @@ describe('EventBusiness - Workflow type events', () => {
       const STATUS_NAME = 'processing';
 
       // Create workflow template with status definition
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -279,7 +261,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create workflow event template for sendStatus
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: WORKFLOW_EVENT_TEMPLATE_ID,
@@ -295,7 +277,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflow eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -312,14 +294,14 @@ describe('EventBusiness - Workflow type events', () => {
         })
         .catch(TestApp.catch('Failed to create workflow'));
 
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: WORKFLOW_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
       });
       expect(result).toBe(true);
 
-      const workflowEvent = await app.model('event').findOne({
+      const workflowEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: WORKFLOW_EVENT_TEMPLATE_ID },
       });
       expect(workflowEvent).toBeDefined();
@@ -337,7 +319,7 @@ describe('EventBusiness - Workflow type events', () => {
       const NEW_PERFORMER_USER_ID = '000000000000000000000099';
 
       // Create workflow template with task
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -351,7 +333,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create workflow event template for setNewTasksPerformers
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: WORKFLOW_EVENT_TEMPLATE_ID,
@@ -367,7 +349,7 @@ describe('EventBusiness - Workflow type events', () => {
         .catch(TestApp.catch('Failed to create workflow eventTemplate'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -384,14 +366,14 @@ describe('EventBusiness - Workflow type events', () => {
         })
         .catch(TestApp.catch('Failed to create workflow'));
 
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: WORKFLOW_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
       });
       expect(result).toBe(true);
 
-      const workflowEvent = await app.model('event').findOne({
+      const workflowEvent = await ctx.app.model('event').findOne({
         where: { workflow_id: WORKFLOW_ID, event_template_id: WORKFLOW_EVENT_TEMPLATE_ID },
       });
       expect(workflowEvent).toBeDefined();
