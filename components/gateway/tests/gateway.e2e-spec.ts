@@ -30,12 +30,9 @@ async function waitForRow(query: () => Promise<any[]>, timeoutMs = 5000, interva
 }
 
 describe('Gateway Business (via RabbitMQ)', () => {
-  let app: TestApp;
+  const ctx = TestApp.use();
 
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
     // Seed a parallel gateway template (branch-free: always forwards every incoming sequence).
     await getDb().query(
       `INSERT INTO gateway_templates (id, gateway_type_id, "name", description, json_schema, created_at, updated_at)
@@ -69,19 +66,6 @@ describe('Gateway Business (via RabbitMQ)', () => {
     }
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
   it('processes a parallel gateway and forwards every incoming sequence unchanged', async () => {
     const workflowId = randomUUID();
     const sequenceIds = ['Flow_parallel_a', 'Flow_parallel_b'];
@@ -92,14 +76,14 @@ describe('Gateway Business (via RabbitMQ)', () => {
       { replacements: { workflowId, workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID } },
     );
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
       sequenceIds,
     });
 
-    const outMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueName);
+    const outMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueName);
     expect(outMessage).toMatchObject({ workflowId });
     expect(typeof outMessage.gatewayId).toBe('string');
     expect(typeof outMessage.amqpMessageId).toBe('string');
@@ -122,14 +106,14 @@ describe('Gateway Business (via RabbitMQ)', () => {
       { replacements: { workflowId, workflowTemplateId: INCLUSIVE_GATEWAY_TEMPLATE_ID } },
     );
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: INCLUSIVE_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: INCLUSIVE_GATEWAY_TEMPLATE_ID,
       sequenceIds,
     });
 
-    const outMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueName);
+    const outMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueName);
     expect(outMessage).toMatchObject({ workflowId });
 
     const [gatewayRow] = await getDb().query('SELECT gateway_type_id, "data" FROM gateways WHERE id = :id', {
@@ -170,14 +154,14 @@ describe('Gateway Business (via RabbitMQ)', () => {
       { replacements: { taskId, workflowId, taskTemplateId: EXCLUSIVE_TASK_TEMPLATE_ID, documentId } },
     );
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: EXCLUSIVE_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: 988191,
       sequenceIds,
     });
 
-    const outMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueName);
+    const outMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueName);
     expect(outMessage).toMatchObject({ workflowId });
 
     const [gatewayRow] = await getDb().query('SELECT gateway_type_id, "data" FROM gateways WHERE id = :id', {
@@ -202,7 +186,7 @@ describe('Gateway Business (via RabbitMQ)', () => {
       { replacements: { workflowId, workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID } },
     );
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
@@ -231,14 +215,14 @@ describe('Gateway Business (via RabbitMQ)', () => {
     );
 
     // Valid gateway template, but it belongs to another workflow template.
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: INCLUSIVE_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
       sequenceIds: ['Flow_forged'],
     });
 
-    const [, logData] = await app.log.waitForLog('gateway-handling|template-workflow-mismatch');
+    const [, logData] = await ctx.app.log.waitForLog('gateway-handling|template-workflow-mismatch');
     expect(logData).toMatchObject({ workflowId, gatewayTemplateId: INCLUSIVE_GATEWAY_TEMPLATE_ID });
 
     const rows = await getDb().query('SELECT id FROM gateways WHERE workflow_id = :workflowId', { replacements: { workflowId }, type: 'SELECT' });
@@ -249,7 +233,7 @@ describe('Gateway Business (via RabbitMQ)', () => {
   async function waitForLogWhere(type: string, predicate: (data: any) => boolean, timeoutMs = 5000): Promise<any> {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
-      const entry = app.log.getLogs().find(([entryType, data]) => entryType === type && predicate(data));
+      const entry = ctx.app.log.getLogs().find(([entryType, data]) => entryType === type && predicate(data));
       if (entry) return entry[1];
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -287,7 +271,7 @@ describe('Gateway Business (via RabbitMQ)', () => {
   it('logs and swallows a gateway-template-not-found error instead of crashing the consumer', async () => {
     const workflowId = randomUUID();
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: 999999999,
       sequenceIds: [],
@@ -303,9 +287,9 @@ describe('Gateway Business (via RabbitMQ)', () => {
   it('discards a message whose handler fails, records it unlinked and logs no payload (once, no redelivery)', async () => {
     const workflowId = await insertWorkflow(PARALLEL_GATEWAY_TEMPLATE_ID);
     // Force a throw out of the handler itself (from the catch block).
-    const spy = jest.spyOn(app.gatewayBusiness, 'verifyMessageWorkflowId').mockRejectedValueOnce(new Error('forced failure'));
+    const spy = jest.spyOn(ctx.app.gatewayBusiness, 'verifyMessageWorkflowId').mockRejectedValueOnce(new Error('forced failure'));
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: 999999998,
       workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
@@ -318,9 +302,9 @@ describe('Gateway Business (via RabbitMQ)', () => {
     expect(logData).toMatchObject({ workflowId, gatewayTemplateId: 999999998, failure: 'threw', error: { name: 'Error' } });
     expect(JSON.stringify(logData)).not.toContain('forced failure');
 
-    const connection = await app.getTestConnection();
+    const connection = await ctx.app.getTestConnection();
     const channel = await connection.createChannel();
-    const { messageCount } = await channel.checkQueue(app.config.message_queue.readingQueueName);
+    const { messageCount } = await channel.checkQueue(ctx.app.config.message_queue.readingQueueName);
     await channel.close();
     expect(messageCount).toBe(0);
     expect(getMessageBus().health().counters.handlerErrors).toBe(1);
@@ -335,7 +319,7 @@ describe('Gateway Business (via RabbitMQ)', () => {
     expect(await hasUnresolvedErrors(workflowId)).toBeFalsy();
 
     // Bus logs never carry message bodies.
-    const busLogs = app.log.getLogs().filter(([type]) => String(type).startsWith('message-bus'));
+    const busLogs = ctx.app.log.getLogs().filter(([type]) => String(type).startsWith('message-bus'));
     expect(JSON.stringify(busLogs)).not.toContain('SENTINEL');
   });
 
@@ -343,7 +327,7 @@ describe('Gateway Business (via RabbitMQ)', () => {
     const foreignWorkflowId = await insertWorkflow(INCLUSIVE_GATEWAY_TEMPLATE_ID);
 
     // Valid gateway template that is not part of the foreign workflow; fails on the unknown type id before the check passes.
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId: foreignWorkflowId,
       gatewayTemplateId: 999999997,
       workflowTemplateId: INCLUSIVE_GATEWAY_TEMPLATE_ID,
@@ -355,15 +339,15 @@ describe('Gateway Business (via RabbitMQ)', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].workflow_id).toBeNull();
     expect(await hasUnresolvedErrors(foreignWorkflowId)).toBeFalsy();
-    expect(app.log.getLogs().some(([type, data]) => type === 'system-notifier-error' && data)).toBe(false);
+    expect(ctx.app.log.getLogs().some(([type, data]) => type === 'system-notifier-error' && data)).toBe(false);
   });
 
   it('links and marks the workflow on a normal failure (invalid gateway type)', async () => {
     const workflowId = await insertWorkflow(PARALLEL_GATEWAY_TEMPLATE_ID);
-    const spy = jest.spyOn(app.gatewayBusiness.gatewayTypeModel, 'findById').mockResolvedValueOnce({ name: 'unknown' });
-    const notifier = jest.spyOn(app.gatewayBusiness.systemNotifier, 'sendEmails').mockResolvedValue(undefined);
+    const spy = jest.spyOn(ctx.app.gatewayBusiness.gatewayTypeModel, 'findById').mockResolvedValueOnce({ name: 'unknown' });
+    const notifier = jest.spyOn(ctx.app.gatewayBusiness.systemNotifier, 'sendEmails').mockResolvedValue(undefined);
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
@@ -383,10 +367,14 @@ describe('Gateway Business (via RabbitMQ)', () => {
 
   it('consumes from queues declared raw before the bus starts', async () => {
     const config = {
-      ...app.config,
-      message_queue: { ...app.config.message_queue, readingQueueName: `compat-in-${randomUUID()}`, writingQueueName: `compat-out-${randomUUID()}` },
+      ...ctx.app.config,
+      message_queue: {
+        ...ctx.app.config.message_queue,
+        readingQueueName: `compat-in-${randomUUID()}`,
+        writingQueueName: `compat-out-${randomUUID()}`,
+      },
     };
-    const connection = await app.getTestConnection();
+    const connection = await ctx.app.getTestConnection();
     const channel = await connection.createChannel();
     const channelError = jest.fn();
     channel.on('error', channelError);
@@ -415,26 +403,26 @@ describe('Gateway Business (via RabbitMQ)', () => {
     const store = new Map<string, string>();
     const fake = { get: async (key: string) => store.get(key) ?? null, set: async (key: string, value: string) => void store.set(key, value) };
     setAppContext({ redisClient: fake });
-    app.config.redis = { ...app.config.redis, amqpMessageCache: { isEnabled: true, ttl: 60 } };
-    const spy = jest.spyOn(app.gatewayBusiness.gatewayTemplateModel, 'findById');
+    ctx.app.config.redis = { ...ctx.app.config.redis, amqpMessageCache: { isEnabled: true, ttl: 60 } };
+    const spy = jest.spyOn(ctx.app.gatewayBusiness.gatewayTemplateModel, 'findById');
     const workflowId = randomUUID();
     const message = { workflowId, gatewayTemplateId: 999999996, sequenceIds: [], amqpMessageId: `dedup-${randomUUID()}` };
 
     try {
-      await app.publishToReadingQueue(message);
+      await ctx.app.publishToReadingQueue(message);
       await waitForLogWhere('document-creating-by-message-from-queue-error', (data) => data.workflowId === workflowId);
-      await app.publishToReadingQueue(message);
+      await ctx.app.publishToReadingQueue(message);
       await new Promise((resolve) => setTimeout(resolve, 1500));
       expect(spy).toHaveBeenCalledTimes(1);
     } finally {
-      app.config.redis.amqpMessageCache.isEnabled = false;
+      ctx.app.config.redis.amqpMessageCache.isEnabled = false;
       spy.mockRestore();
     }
   });
 
   it('drains in-flight work on SIGTERM, then exits', async () => {
     const workflowId = await insertWorkflow(PARALLEL_GATEWAY_TEMPLATE_ID);
-    const model = app.gatewayBusiness.gatewayTemplateModel;
+    const model = ctx.app.gatewayBusiness.gatewayTemplateModel;
     const original = model.findById.bind(model);
     let started: () => void;
     const startedPromise = new Promise<void>((resolve) => (started = resolve));
@@ -446,9 +434,9 @@ describe('Gateway Business (via RabbitMQ)', () => {
 
     const emitter = new EventEmitter();
     const exit = jest.fn();
-    registerShutdown({ routerService: app.routerService, messageBus: getMessageBus() }, { processLike: emitter, exit });
+    registerShutdown({ routerService: ctx.app.routerService, messageBus: getMessageBus() }, { processLike: emitter, exit });
 
-    await app.publishToReadingQueue({
+    await ctx.app.publishToReadingQueue({
       workflowId,
       gatewayTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
       workflowTemplateId: PARALLEL_GATEWAY_TEMPLATE_ID,
@@ -464,9 +452,9 @@ describe('Gateway Business (via RabbitMQ)', () => {
     }
     expect(exit).toHaveBeenCalledTimes(1);
 
-    const outMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueName);
+    const outMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueName);
     expect(outMessage).toMatchObject({ workflowId });
-    expect(await app.countQueueMessages(app.config.message_queue.readingQueueName)).toBe(0);
-    expect(app.log.getLogs().some(([type]) => type === 'message-bus-settle-error')).toBe(false);
+    expect(await ctx.app.countQueueMessages(ctx.app.config.message_queue.readingQueueName)).toBe(0);
+    expect(ctx.app.log.getLogs().some(([type]) => type === 'message-bus-settle-error')).toBe(false);
   });
 });

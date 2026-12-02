@@ -3,35 +3,17 @@ import type { Response as SupertestResponse } from 'supertest';
 import { TestApp } from './test-app';
 
 describe('Monitor Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use();
 
   describe('GET /monitors/system without token', () => {
     it('should return 403', async () => {
-      await app.request().get('/monitors/system').expect(403);
+      await ctx.app.request().get('/monitors/system').expect(403);
     });
   });
 
   describe('GET /monitors/system', () => {
     it('should return system info', async () => {
-      await app
+      await ctx.app
         .request()
         .get('/monitors/system')
         .set('x-monitoring-token', TestApp.MONITORING_TOKEN)
