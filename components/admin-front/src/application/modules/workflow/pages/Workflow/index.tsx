@@ -908,7 +908,7 @@ class WorkflowPage extends ModulePage<WorkflowPageProps> {
         // nothing to do
       }
       if ((selection as BpmnElementLike).id !== elementData.id) {
-        actions.onElementSelect(sequenceFlowElement.get((selection as BpmnElementLike).id));
+        actions.onElementSelect(sequenceFlowElement.get(elementData.id));
       }
     }
     waiter.addAction(

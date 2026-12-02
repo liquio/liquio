@@ -13,22 +13,22 @@ const run = (strategy: any, req: any, ...args: any[]) =>
   });
 
 describe('BankID strategy (group D)', () => {
-  let app: TestApp;
   let tmpDir: string;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.confirmCodeLength = 6;
-    app = await TestApp.setup();
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bankid-d-'));
-  });
-
+  // Runs before the app is destroyed, so it is declared above use().
   afterAll(async () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     delete (config.auth_providers as any)?.bankid;
-    if (app) await app.destroy();
-    await TestApp.afterAll();
+  });
+
+  const ctx = TestApp.use({
+    configure: () => {
+      config.confirmCodeLength = 6;
+    },
+  });
+
+  beforeAll(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bankid-d-'));
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -52,21 +52,21 @@ describe('BankID strategy (group D)', () => {
         authorizationUrl: 'http://bankid.example',
         redirectUrl: 'http://localhost/cb',
       };
-      await bankid((app as any).express);
-      strategy = (app as any).express.passport._strategy('bankid');
+      await bankid((ctx.app as any).express);
+      strategy = (ctx.app as any).express.passport._strategy('bankid');
     });
 
     it('throws when not configured or key file missing', async () => {
       const saved = (config.auth_providers as any).bankid;
       delete (config.auth_providers as any).bankid;
-      await expect(bankid((app as any).express)).rejects.toThrow("'bankid' provider is not configured");
+      await expect(bankid((ctx.app as any).express)).rejects.toThrow("'bankid' provider is not configured");
       (config.auth_providers as any).bankid = { ...saved, privateKey: path.join(tmpDir, 'missing.pem') };
-      await expect(bankid((app as any).express)).rejects.toThrow('Private key file not found');
+      await expect(bankid((ctx.app as any).express)).rejects.toThrow('Private key file not found');
       (config.auth_providers as any).bankid = saved;
     });
 
     it('registers mapping, normalization and valid fields', () => {
-      const p = (app as any).express.passport;
+      const p = (ctx.app as any).express.passport;
       expect(p.mapping.bankid.gender).toBe('sex');
       expect(p.valid.bankid).toEqual(['last_name', 'first_name', 'middle_name', 'gender', 'birthday']);
       expect(p.normalization.bankid.gender('M')).toBe('male');
@@ -83,19 +83,19 @@ describe('BankID strategy (group D)', () => {
     });
 
     it('signs in an existing user linked to bankid', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3000000001', provider: 'local' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'bankid', provider_id: 'bid-known', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'bankid', provider_id: 'bid-known', data: {} });
       const { user } = await run(strategy, req(), 'at', 'rt', profile('bid-known'));
       expect(user.userId).toBe(u.userId);
-      const row = (await app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
+      const row = (await ctx.app.model('user').findOne({ where: { userId: u.userId } }))!.dataValues;
       expect(row.provider).toBe('bankid');
     });
 
     it('links bankid to an authenticated user', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3000000002', provider: 'local' } as any)
         .then((r) => r.dataValues);
@@ -105,11 +105,11 @@ describe('BankID strategy (group D)', () => {
     });
 
     it('flashes services_error when the bankid service already exists', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3000000003', provider: 'local' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'bankid', provider_id: 'bid-dup', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'bankid', provider_id: 'bid-dup', data: {} });
       const r = req({ isAuthenticated: () => true, user: { userId: u.userId } });
       const { user } = await run(strategy, r, 'at', 'rt', profile('bid-dup'));
       expect(user).toBe(r.user);
@@ -117,11 +117,11 @@ describe('BankID strategy (group D)', () => {
     });
 
     it('sets provider when client_requirements exist', async () => {
-      const u = await app
+      const u = await ctx.app
         .model('user')
         .create({ ipn: '3000000004', provider: 'local' } as any)
         .then((r) => r.dataValues);
-      await app.model('userServices').create({ userId: u.userId, provider: 'bankid', provider_id: 'bid-req', data: {} });
+      await ctx.app.model('userServices').create({ userId: u.userId, provider: 'bankid', provider_id: 'bid-req', data: {} });
       const r = req({ isAuthenticated: () => true, user: { userId: u.userId }, session: { client_requirements: ['bankid'] } });
       const { user } = await run(strategy, r, 'at', 'rt', profile('bid-req'));
       expect(user.provider).toBe('bankid');

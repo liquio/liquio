@@ -1,31 +1,13 @@
 import { TestApp, TEST_AUTH_HEADER } from './test-app';
 
 describe('Templates Controller', () => {
-  let app: TestApp;
+  const ctx = TestApp.use();
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  const create = (body: any) => app.request().post('/template').set('Authorization', TEST_AUTH_HEADER).send(body);
+  const create = (body: any) => ctx.app.request().post('/template').set('Authorization', TEST_AUTH_HEADER).send(body);
 
   describe('POST /template', () => {
     it('rejects requests without Basic auth', async () => {
-      await app.request().post('/template').send({ type: 'sms', text: 'x', title: 'x' }).expect(401);
+      await ctx.app.request().post('/template').send({ type: 'sms', text: 'x', title: 'x' }).expect(401);
     });
 
     it.each([[{ text: 'x', title: 't' }], [{ type: 'push', text: 'x', title: 't' }], [{ type: '  ', text: 'x', title: 't' }]])(
@@ -61,39 +43,39 @@ describe('Templates Controller', () => {
     });
 
     it('returns a single template with its params', async () => {
-      const res = await app.request().get('/template').query({ template_id: id }).expect(200);
+      const res = await ctx.app.request().get('/template').query({ template_id: id }).expect(200);
       expect(res.body).toMatchObject({ template_id: id, type: 'sms', params: ['code', 'name'] });
     });
 
     it('returns a list when no filter is given', async () => {
-      const res = await app.request().get('/template').expect(200);
+      const res = await ctx.app.request().get('/template').expect(200);
       expect(Array.isArray(res.body)).toBe(true);
       expect(res.body.length).toBeGreaterThan(0);
     });
 
     it('returns an empty list for an unknown template', async () => {
-      const res = await app.request().get('/template').query({ template_id: 999999 }).expect(200);
+      const res = await ctx.app.request().get('/template').query({ template_id: 999999 }).expect(200);
       expect(res.body).toEqual([]);
     });
 
     it('answers 400 when both template_id and template_ids are passed', async () => {
-      await app.request().get(`/template?template_id=${id}&template_ids=${id}`).expect(400);
+      await ctx.app.request().get(`/template?template_id=${id}&template_ids=${id}`).expect(400);
     });
 
     it('answers 500 for a non-numeric template_id filter', async () => {
-      await app.request().get('/template').query({ template_id: 'abc' }).expect(500);
+      await ctx.app.request().get('/template').query({ template_id: 'abc' }).expect(500);
     });
 
     it('filters by template_ids', async () => {
       const other = (await create({ type: 'sms', text: 'other', title: 'Other' })).body.template_id;
-      const res = await app.request().get(`/template?template_ids=${id}&template_ids=${other}`).expect(200);
+      const res = await ctx.app.request().get(`/template?template_ids=${id}&template_ids=${other}`).expect(200);
       expect(res.body.map((t: any) => t.template_id).sort()).toEqual([id, other].sort());
     });
   });
 
   describe('PUT /template/:template_id', () => {
     it('answers 400 for invalid payloads', async () => {
-      const put = (body: any) => app.request().put('/template/1').set('Authorization', TEST_AUTH_HEADER).send(body);
+      const put = (body: any) => ctx.app.request().put('/template/1').set('Authorization', TEST_AUTH_HEADER).send(body);
       await put({ text: 'x' }).expect(400);
       await put({ type: 'sms', text: '' }).expect(400);
     });
@@ -101,7 +83,7 @@ describe('Templates Controller', () => {
     it('updates a template', async () => {
       const created = await create({ type: 'sms', text: 'old', title: 'Old' });
       const id = created.body.template_id;
-      const res = await app
+      const res = await ctx.app
         .request()
         .put(`/template/${id}`)
         .set('Authorization', TEST_AUTH_HEADER)
@@ -111,31 +93,31 @@ describe('Templates Controller', () => {
     });
 
     it('answers 500 for a non-numeric id', async () => {
-      await app.request().put('/template/abc').set('Authorization', TEST_AUTH_HEADER).send({ type: 'sms', text: 'x', title: 't' }).expect(500);
+      await ctx.app.request().put('/template/abc').set('Authorization', TEST_AUTH_HEADER).send({ type: 'sms', text: 'x', title: 't' }).expect(500);
     });
   });
 
   describe('DELETE /template/:template_id', () => {
     it('requires Basic auth', async () => {
-      await app.request().delete('/template/1').expect(401);
+      await ctx.app.request().delete('/template/1').expect(401);
     });
 
     it('deletes a template', async () => {
       const created = await create({ type: 'sms', text: 'tmp', title: 'Tmp' });
       const id = created.body.template_id;
-      await app.request().delete(`/template/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
-      const res = await app.request().get('/template').query({ template_id: id }).expect(200);
+      await ctx.app.request().delete(`/template/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
+      const res = await ctx.app.request().get('/template').query({ template_id: id }).expect(200);
       expect(res.body).toEqual([]);
     });
 
     it('answers 500 for a non-numeric id', async () => {
-      await app.request().delete('/template/abc').set('Authorization', TEST_AUTH_HEADER).expect(500);
+      await ctx.app.request().delete('/template/abc').set('Authorization', TEST_AUTH_HEADER).expect(500);
     });
   });
 
   describe('POST /prepareMessageByTemplateId', () => {
     let id: number;
-    const prepare = (body: any) => app.request().post('/prepareMessageByTemplateId').send(body);
+    const prepare = (body: any) => ctx.app.request().post('/prepareMessageByTemplateId').send(body);
 
     beforeAll(async () => {
       id = (await create({ type: 'sms', text: 'Hi ${name}, code ${code}', title: 'Prep' })).body.template_id;
@@ -194,10 +176,10 @@ describe('Templates Controller', () => {
       jest.restoreAllMocks();
     });
 
-    const imp = (body: any) => app.request().post('/import/template').set('Authorization', TEST_AUTH_HEADER).send(body);
+    const imp = (body: any) => ctx.app.request().post('/import/template').set('Authorization', TEST_AUTH_HEADER).send(body);
 
     it('requires Basic auth', async () => {
-      await app.request().post('/import/template').send({}).expect(401);
+      await ctx.app.request().post('/import/template').send({}).expect(401);
     });
 
     it('answers 500 for a body without dataToImport', async () => {
@@ -225,7 +207,7 @@ describe('Templates Controller', () => {
       }).expect(200);
       expect(second.body).toEqual({ createdTemplatesCount: 2, updatedTemplatesCount: 1 });
 
-      const rewritten = await app.request().get('/template').query({ template_id: base }).expect(200);
+      const rewritten = await ctx.app.request().get('/template').query({ template_id: base }).expect(200);
       expect(rewritten.body.text).toBe('a2');
     });
 

@@ -4,35 +4,25 @@ import supertest from 'supertest';
 import { TestApp, config } from './test_app';
 
 describe('AuthController - OIDC - PKCE', () => {
-  let app: TestApp;
   let dexUrl: string;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    dexUrl = TestApp.dexUrl;
+  TestApp.use({
+    configure: () => {
+      dexUrl = TestApp.dexUrl;
 
-    config.auth_providers = config.auth_providers || {};
-    config.auth_providers.oidc = {
-      dex: {
-        isEnabled: true,
-        issuer: dexUrl,
-        clientID: 'test-oidc-client-id',
-        clientSecret: 'test-oidc-secret',
-        callbackURL: `http://localhost:${config.port}/authorise/oidc/dex/callback`,
-        usePKCE: true,
-      },
-    };
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    if (app) {
-      await app.destroy();
-    }
-    await TestApp.afterAll();
+      config.auth_providers = config.auth_providers || {};
+      config.auth_providers.oidc = {
+        dex: {
+          isEnabled: true,
+          issuer: dexUrl,
+          clientID: 'test-oidc-client-id',
+          clientSecret: 'test-oidc-secret',
+          callbackURL: `http://localhost:${config.port}/authorise/oidc/dex/callback`,
+          usePKCE: true,
+        },
+      };
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+    },
   });
 
   beforeEach(async () => {

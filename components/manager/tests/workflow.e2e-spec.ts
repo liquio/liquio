@@ -16,14 +16,11 @@ const EVENT_TEMPLATE_ID = 988191002;
 const NEXT_EVENT_TEMPLATE_ID = 988191004;
 
 describe('Workflow Business (via RabbitMQ)', () => {
-  let app: TestApp;
+  const ctx = TestApp.use();
   let workflowId: string;
   let taskId: string;
 
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
     // Seed a fresh, in-progress workflow and its current task.
     workflowId = randomUUID();
     taskId = randomUUID();
@@ -41,24 +38,19 @@ describe('Workflow Business (via RabbitMQ)', () => {
     );
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
   it('forwards only whitelisted fields of a forwardToTask message to the task queue', async () => {
     const message = { forwardToTask: true, taskTemplateId: TASK_TEMPLATE_ID, userId: 'system' };
-    await app.publishToReadingQueue({ ...message, foo: 'bar' });
+    await ctx.app.publishToReadingQueue({ ...message, foo: 'bar' });
 
-    const taskMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueTask);
+    const taskMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueTask);
 
     expect(taskMessage).toEqual({ ...message, amqpMessageId: expect.any(String) });
   });
 
   it('processes a task-completion message from the reading queue and forwards it to the gateway queue', async () => {
-    await app.publishToReadingQueue({ taskId });
+    await ctx.app.publishToReadingQueue({ taskId });
 
-    const gatewayMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueGateway);
+    const gatewayMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueGateway);
 
     expect(gatewayMessage).toMatchObject({
       workflowId,
@@ -85,9 +77,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
       },
     );
 
-    await app.publishToReadingQueue({ gatewayId });
+    await ctx.app.publishToReadingQueue({ gatewayId });
 
-    const eventMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueEvent);
+    const eventMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueEvent);
 
     expect(eventMessage).toMatchObject({
       workflowId,
@@ -106,9 +98,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
       { replacements: { eventId, eventTemplateId: EVENT_TEMPLATE_ID, workflowId } },
     );
 
-    await app.publishToReadingQueue({ eventId });
+    await ctx.app.publishToReadingQueue({ eventId });
 
-    const eventMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueEvent);
+    const eventMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueEvent);
 
     expect(eventMessage).toMatchObject({
       workflowId,
@@ -119,9 +111,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
   });
 
   it('logs and swallows an unrecognized message shape instead of crashing the consumer', async () => {
-    await app.publishToReadingQueue({ unknownField: true });
+    await ctx.app.publishToReadingQueue({ unknownField: true });
 
-    const [, logData] = await app.log.waitForLog('workflow-processing-by-message-from-queue-error');
+    const [, logData] = await ctx.app.log.waitForLog('workflow-processing-by-message-from-queue-error');
 
     expect(logData.error).toEqual({ name: 'Error' });
     expect(typeof logData.errorId).toBe('number');
@@ -130,7 +122,7 @@ describe('Workflow Business (via RabbitMQ)', () => {
   async function waitForLogWhere(type: string, predicate: (data: any) => boolean, timeoutMs = 5000): Promise<any> {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
-      const entry = app.log.getLogs().find(([entryType, data]) => entryType === type && predicate(data));
+      const entry = ctx.app.log.getLogs().find(([entryType, data]) => entryType === type && predicate(data));
       if (entry) return entry[1];
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
@@ -153,7 +145,7 @@ describe('Workflow Business (via RabbitMQ)', () => {
   }
 
   async function queueMessageCount(queueName: string) {
-    const connection = await app.getTestConnection();
+    const connection = await ctx.app.getTestConnection();
     const channel = await connection.createChannel();
     const { messageCount } = await channel.checkQueue(queueName);
     await channel.close();
@@ -162,9 +154,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
 
   // Make the handler itself throw: the business catch cannot record the error and its last-resort log throws.
   function forceHandlerThrow() {
-    jest.spyOn(app.workflowBusiness.workflowErrorModel, 'create').mockRejectedValueOnce(new Error('row insert failed'));
-    const originalSave = app.log.save.bind(app.log);
-    jest.spyOn(app.log, 'save').mockImplementation(((type: string, ...rest: any[]) => {
+    jest.spyOn(ctx.app.workflowBusiness.workflowErrorModel, 'create').mockRejectedValueOnce(new Error('row insert failed'));
+    const originalSave = ctx.app.log.save.bind(ctx.app.log);
+    jest.spyOn(ctx.app.log, 'save').mockImplementation(((type: string, ...rest: any[]) => {
       if (type === 'workflow-id-not-found-error') throw new Error('forced failure');
       return originalSave(type, ...rest);
     }) as any);
@@ -183,17 +175,17 @@ describe('Workflow Business (via RabbitMQ)', () => {
         { replacements: { foreignWorkflowId, workflowTemplateId: WORKFLOW_TEMPLATE_ID } },
       );
       const before = await workflowRow(foreignWorkflowId);
-      const handlerErrorsBefore = app.messageBus.health().counters.handlerErrors;
+      const handlerErrorsBefore = ctx.app.messageBus.health().counters.handlerErrors;
       forceHandlerThrow();
 
-      await app.publishToReadingQueue({ taskId: randomUUID(), workflowId: foreignWorkflowId, initData: 'SENTINEL' });
+      await ctx.app.publishToReadingQueue({ taskId: randomUUID(), workflowId: foreignWorkflowId, initData: 'SENTINEL' });
 
       const logData = await waitForLogWhere('message-bus-handler-error', (data) => data.workflowId === foreignWorkflowId);
       await new Promise((resolve) => setTimeout(resolve, 1500));
       expect(logData).toMatchObject({ failure: 'threw', error: { name: 'Error' } });
       expect(JSON.stringify(logData)).not.toContain('forced failure');
-      expect(app.messageBus.health().counters.handlerErrors).toBe(handlerErrorsBefore + 1);
-      expect(await queueMessageCount(app.config.message_queue.readingQueueName)).toBe(0);
+      expect(ctx.app.messageBus.health().counters.handlerErrors).toBe(handlerErrorsBefore + 1);
+      expect(await queueMessageCount(ctx.app.config.message_queue.readingQueueName)).toBe(0);
 
       const rows = await errorRows(foreignWorkflowId);
       expect(rows).toHaveLength(1);
@@ -203,16 +195,16 @@ describe('Workflow Business (via RabbitMQ)', () => {
       expect(logData.errorId).toBe(rows[0].id);
       expect(await workflowRow(foreignWorkflowId)).toEqual(before);
 
-      const busLogs = app.log.getLogs().filter(([type]) => String(type).startsWith('message-bus'));
+      const busLogs = ctx.app.log.getLogs().filter(([type]) => String(type).startsWith('message-bus'));
       expect(JSON.stringify(busLogs)).not.toContain('SENTINEL');
     });
 
     it('links the row to the workflow of the seeded task, not to the one in the message', async () => {
       const foreignWorkflowId = randomUUID();
-      jest.spyOn(app.workflowBusiness.workflowModel, 'findById').mockRejectedValueOnce(new Error('lookup failed'));
+      jest.spyOn(ctx.app.workflowBusiness.workflowModel, 'findById').mockRejectedValueOnce(new Error('lookup failed'));
       forceHandlerThrow();
 
-      await app.publishToReadingQueue({ taskId, workflowId: foreignWorkflowId });
+      await ctx.app.publishToReadingQueue({ taskId, workflowId: foreignWorkflowId });
 
       await waitForLogWhere('message-bus-handler-error', (data) => data.workflowId === foreignWorkflowId);
       const rows = await errorRows(foreignWorkflowId);
@@ -236,10 +228,10 @@ describe('Workflow Business (via RabbitMQ)', () => {
 
       for (const key of [{ gatewayId }, { eventId }]) {
         const foreignWorkflowId = randomUUID();
-        jest.spyOn(app.workflowBusiness.workflowModel, 'findById').mockRejectedValueOnce(new Error('lookup failed'));
+        jest.spyOn(ctx.app.workflowBusiness.workflowModel, 'findById').mockRejectedValueOnce(new Error('lookup failed'));
         forceHandlerThrow();
 
-        await app.publishToReadingQueue({ ...key, workflowId: foreignWorkflowId });
+        await ctx.app.publishToReadingQueue({ ...key, workflowId: foreignWorkflowId });
 
         await waitForLogWhere('message-bus-handler-error', (data) => data.workflowId === foreignWorkflowId);
         const rows = await errorRows(foreignWorkflowId);
@@ -251,10 +243,10 @@ describe('Workflow Business (via RabbitMQ)', () => {
 
     it('records an unlinked row and still logs the error id when the entity lookup throws', async () => {
       const foreignWorkflowId = randomUUID();
-      jest.spyOn(app.workflowBusiness.taskModel, 'findById').mockRejectedValue(new Error('db down'));
+      jest.spyOn(ctx.app.workflowBusiness.taskModel, 'findById').mockRejectedValue(new Error('db down'));
       forceHandlerThrow();
 
-      await app.publishToReadingQueue({ taskId, workflowId: foreignWorkflowId });
+      await ctx.app.publishToReadingQueue({ taskId, workflowId: foreignWorkflowId });
 
       const logData = await waitForLogWhere('message-bus-handler-error', (data) => data.workflowId === foreignWorkflowId);
       const rows = await errorRows(foreignWorkflowId);
@@ -291,21 +283,25 @@ describe('Workflow Business (via RabbitMQ)', () => {
       { replacements: { malformedTaskId, malformedWorkflowId, taskTemplateId: TASK_TEMPLATE_ID } },
     );
 
-    await app.publishToReadingQueue({ taskId: malformedTaskId });
+    await ctx.app.publishToReadingQueue({ taskId: malformedTaskId });
 
     const logData = await waitForLogWhere('message-bus-handler-error', (data) => data.taskId === malformedTaskId);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     expect(logData.failure).toBe('invalid-result');
-    expect(app.log.getLogs().filter(([type, data]) => type === 'message-bus-handler-error' && data.taskId === malformedTaskId)).toHaveLength(1);
-    expect(await queueMessageCount(app.config.message_queue.readingQueueName)).toBe(0);
+    expect(ctx.app.log.getLogs().filter(([type, data]) => type === 'message-bus-handler-error' && data.taskId === malformedTaskId)).toHaveLength(1);
+    expect(await queueMessageCount(ctx.app.config.message_queue.readingQueueName)).toBe(0);
   });
 
   it('works when the manager queues were declared raw before the bus starts', async () => {
     const config = {
-      ...app.config,
-      message_queue: { ...app.config.message_queue, readingQueueName: `compat-in-${randomUUID()}`, writingQueueTask: `compat-task-${randomUUID()}` },
+      ...ctx.app.config,
+      message_queue: {
+        ...ctx.app.config.message_queue,
+        readingQueueName: `compat-in-${randomUUID()}`,
+        writingQueueTask: `compat-task-${randomUUID()}`,
+      },
     };
-    const connection = await app.getTestConnection();
+    const connection = await ctx.app.getTestConnection();
     const channel = await connection.createChannel();
     const channelError = jest.fn();
     channel.on('error', channelError);
@@ -358,9 +354,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
       },
     );
 
-    await app.publishToReadingQueue({ gatewayId: specialGatewayId });
+    await ctx.app.publishToReadingQueue({ gatewayId: specialGatewayId });
 
-    const eventMessage = await app.consumeFromQueue(`${app.config.message_queue.writingQueueEvent}-special`);
+    const eventMessage = await ctx.app.consumeFromQueue(`${ctx.app.config.message_queue.writingQueueEvent}-special`);
     expect(eventMessage).toMatchObject({
       workflowId: specialWorkflowId,
       workflowTemplateId: SPECIAL_WORKFLOW_TEMPLATE_ID,
@@ -381,10 +377,10 @@ describe('Workflow Business (via RabbitMQ)', () => {
        VALUES (:drainTaskId, :drainWorkflowId, :taskTemplateId, '{}', '{}', '{}', '{}', '{}'::json, true, false, 'system', 'system', NOW(), NOW())`,
       { replacements: { drainTaskId, drainWorkflowId, taskTemplateId: TASK_TEMPLATE_ID } },
     );
-    const original = app.workflowBusiness.pushMessageToWorkflow.bind(app.workflowBusiness);
+    const original = ctx.app.workflowBusiness.pushMessageToWorkflow.bind(ctx.app.workflowBusiness);
     let started: () => void;
     const startedPromise = new Promise<void>((resolve) => (started = resolve));
-    jest.spyOn(app.workflowBusiness, 'pushMessageToWorkflow').mockImplementation(async (...args: any[]) => {
+    jest.spyOn(ctx.app.workflowBusiness, 'pushMessageToWorkflow').mockImplementation(async (...args: any[]) => {
       started();
       await new Promise((resolve) => setTimeout(resolve, 1000));
       return original(...(args as [any, any, any, any]));
@@ -392,9 +388,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
 
     const emitter = new EventEmitter();
     const exit = jest.fn();
-    registerShutdown({ routerService: app.routerService, messageBus: app.messageBus }, { processLike: emitter, exit });
+    registerShutdown({ routerService: ctx.app.routerService, messageBus: ctx.app.messageBus }, { processLike: emitter, exit });
 
-    await app.publishToReadingQueue({ taskId: drainTaskId });
+    await ctx.app.publishToReadingQueue({ taskId: drainTaskId });
     await startedPromise;
     emitter.emit('SIGTERM');
     expect(exit).not.toHaveBeenCalled();
@@ -405,9 +401,9 @@ describe('Workflow Business (via RabbitMQ)', () => {
     }
     expect(exit).toHaveBeenCalledTimes(1);
 
-    const outMessage = await app.consumeFromQueue(app.config.message_queue.writingQueueGateway);
+    const outMessage = await ctx.app.consumeFromQueue(ctx.app.config.message_queue.writingQueueGateway);
     expect(outMessage).toMatchObject({ workflowId: drainWorkflowId });
-    expect(await app.countQueueMessages(app.config.message_queue.readingQueueName)).toBe(0);
-    expect(app.log.getLogs().some(([type]) => type === 'message-bus-settle-error')).toBe(false);
+    expect(await ctx.app.countQueueMessages(ctx.app.config.message_queue.readingQueueName)).toBe(0);
+    expect(ctx.app.log.getLogs().some(([type]) => type === 'message-bus-settle-error')).toBe(false);
   });
 });

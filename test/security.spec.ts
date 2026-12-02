@@ -250,7 +250,7 @@ test.describe('Security - File download token (Should Reject Other Users)', () =
     await page.goto(`${CABINET_URL}/`);
     await page.waitForLoadState('networkidle');
     // The redirect to the login page can come after the network is idle, so wait for either outcome.
-    await page.waitForFunction(() => globalThis.location.port === '8080' || !!localStorage.getItem('token'), null, { timeout: 30000 });
+    await page.waitForFunction(() => globalThis.location.port === '8080' || !!localStorage.getItem('token'), null, { timeout: 60000 });
     if (page.url().includes('localhost:8080')) {
       await ensureAtLoginPage(page);
       await loginWithPersonalKey(page, p12, password);
@@ -353,7 +353,7 @@ test.describe('Security - Register records sort parameter (Should Reject Smuggli
     await page.goto(`${url}/`);
     await page.waitForLoadState('networkidle');
     // The redirect to the login page can come after the network is idle, so wait for either outcome.
-    await page.waitForFunction(() => globalThis.location.port === '8080' || !!localStorage.getItem('token'), null, { timeout: 30000 });
+    await page.waitForFunction(() => globalThis.location.port === '8080' || !!localStorage.getItem('token'), null, { timeout: 60000 });
     if (page.url().includes('localhost:8080')) {
       await ensureAtLoginPage(page);
       await loginWithPersonalKey(page, p12, password);

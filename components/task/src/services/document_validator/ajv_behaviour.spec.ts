@@ -36,6 +36,20 @@ describe('ajv error shape via ValidatorError', () => {
   });
 });
 
+describe('ValidatorError ajv 6 wording', () => {
+  test.each([
+    ['minLength', { limit: 3 }, 'must NOT have fewer than 3 characters', 'should NOT be shorter than 3 characters'],
+    ['maxLength', { limit: 5 }, 'must NOT have more than 5 characters', 'should NOT be longer than 5 characters'],
+    ['contains', { minContains: 1 }, 'must contain at least 1 valid item(s)', 'should contain a valid item'],
+    ['propertyNames', { propertyName: 'x' }, 'property name must be valid', "property name 'x' is invalid"],
+    ['minItems', { limit: 2 }, 'must NOT have fewer than 2 items', 'should NOT have fewer than 2 items'],
+    ['enum', { allowedValues: ['a'] }, 'must be equal to one of the allowed values', 'should be equal to one of the allowed values'],
+    ['type', { type: 'string' }, 'must be string', 'should be string'],
+  ])('%s', (keyword, params, message, expected) => {
+    expect(new ValidatorError({ keyword, instancePath: '', params, message }).message).toBe(expected);
+  });
+});
+
 describe('DocumentValidatorService ajv errors', () => {
   beforeEach(() => {
     setAppContext({ config: { register: {} } });

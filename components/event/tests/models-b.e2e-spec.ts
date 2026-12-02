@@ -8,30 +8,20 @@ const DOC = 'd1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 const MISSING = 'e1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
 describe('Group B - task, document, workflow, workflow history and raw query models', () => {
-  let app: TestApp;
   let models: any;
 
+  const ctx = TestApp.use();
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup({});
-    models = (app as any).models.models;
-  });
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
+    models = (ctx.app as any).models.models;
   });
 
   async function fixtures(withTasks = false) {
-    await app.model('task').destroy({ where: { workflow_id: WF } });
-    await app
+    await ctx.app.model('task').destroy({ where: { workflow_id: WF } });
+    await ctx.app
       .model('workflowTemplate')
       .upsert({ id: 720001, name: 'T', description: 'd', xml_bpmn_schema: '<x/>', data: {}, is_active: true, errors_subscribers: [] });
-    await app.model('workflow').upsert({
+    await ctx.app.model('workflow').upsert({
       id: WF,
       workflow_template_id: 720001,
       name: 'W',
@@ -44,9 +34,9 @@ describe('Group B - task, document, workflow, workflow history and raw query mod
       has_unresolved_errors: false,
       statuses: {},
     });
-    await app.model('documentTemplate').upsert({ id: 720001, name: 'D', json_schema: '{}', html_template: '' });
-    await app.model('taskTemplate').upsert({ id: 720001, name: 'TT', document_template_id: 720001, json_schema: '{}', html_template: '' });
-    await app.model('document').upsert({
+    await ctx.app.model('documentTemplate').upsert({ id: 720001, name: 'D', json_schema: '{}', html_template: '' });
+    await ctx.app.model('taskTemplate').upsert({ id: 720001, name: 'TT', document_template_id: 720001, json_schema: '{}', html_template: '' });
+    await ctx.app.model('document').upsert({
       id: DOC,
       document_template_id: 720001,
       document_state_id: 1,
@@ -63,7 +53,7 @@ describe('Group B - task, document, workflow, workflow history and raw query mod
     });
     const document = { id: DOC };
     const mk = (id: string, extra: any = {}) =>
-      app.model('task').upsert({
+      ctx.app.model('task').upsert({
         id,
         workflow_id: WF,
         task_template_id: 720001,

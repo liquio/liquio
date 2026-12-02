@@ -3,28 +3,10 @@ import type { Response as SupertestResponse } from 'supertest';
 import { TestApp } from './test-app';
 
 describe('Ping', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
+  const ctx = TestApp.use();
 
   it('GET /test/ping answers pong with identification headers', async () => {
-    await app
+    await ctx.app
       .request()
       .get('/test/ping')
       .expect(200)
@@ -39,7 +21,7 @@ describe('Ping', () => {
   });
 
   it('sets CORS headers', async () => {
-    await app
+    await ctx.app
       .request()
       .get('/test/ping')
       .set('Origin', 'http://front.test')

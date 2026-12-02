@@ -8,27 +8,25 @@ import { getConfig, getMessageBus, getModels } from '../src/lib/context';
 const WF = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
 describe('Group B - event workflow service', () => {
-  let app: TestApp;
   let service: EventWorkflow;
   let originalExternal: any;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup({});
-    service = new EventWorkflow();
-    originalExternal = getConfig().external_bpmn;
-  });
+  // Declared before use(): these run before the TestApp teardown steps.
   afterAll(async () => {
     getConfig().external_bpmn = originalExternal;
-    await TestApp.afterAll(app);
   });
   afterEach(async () => {
     jest.restoreAllMocks();
     nock.cleanAll();
-    await TestApp.afterEach(app);
+  });
+
+  TestApp.use();
+
+  beforeAll(async () => {
+    service = new EventWorkflow();
+    originalExternal = getConfig().external_bpmn;
   });
   beforeEach(async () => {
-    await TestApp.beforeEach(app);
     getConfig().external_bpmn = {
       ext: { url: 'http://ext-bpmn.test', token: 'fake-token', queryParams: { a: '1' }, requestHeaders: { 'X-Test': 'y' } },
       noToken: { url: 'http://ext-bpmn.test' },

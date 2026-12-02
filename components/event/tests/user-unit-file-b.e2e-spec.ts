@@ -5,7 +5,6 @@ import { TestApp } from './test-app';
 const WF = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
 
 describe('Group B - event user service, unit model, file service', () => {
-  let app: TestApp;
   let unitModel: any;
   let accessHistoryModel: any;
   let taskModel: any;
@@ -26,12 +25,12 @@ describe('Group B - event user service, unit model, file service', () => {
   const mkUnit = (extra: any = {}) =>
     unitModel.create({ id: nextId++, name: `Unit ${nextId}`, description: 'd', members: [], heads: [], membersIpn: [], headsIpn: [], ...extra });
 
+  const ctx = TestApp.use();
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup({});
-    unitModel = (app as any).models.models.unit;
-    accessHistoryModel = (app as any).models.models.accessHistory;
-    taskModel = (app as any).models.models.task;
+    unitModel = (ctx.app as any).models.models.unit;
+    accessHistoryModel = (ctx.app as any).models.models.accessHistory;
+    taskModel = (ctx.app as any).models.models.task;
     user = new EventUser({});
     idApi = {
       updateUserById: jest.fn(async (id: string, data: any) => ({ id, ...data })),
@@ -44,15 +43,6 @@ describe('Group B - event user service, unit model, file service', () => {
       getBriefUserInfo: jest.fn((u: any) => ({ userId: u.userId, name: 'n' })),
     };
     user.idApiClient = idApi;
-  });
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
   });
 
   describe('UnitModel', () => {

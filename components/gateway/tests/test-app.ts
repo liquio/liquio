@@ -210,6 +210,26 @@ export class TestApp {
     this.config.server.port = port;
   }
 
+  // Register the hooks that boot the shared containers and the app once for the spec file, and return the handle holding the app.
+  static use(): { readonly app: TestApp } {
+    const handle: { app: TestApp } = { app: undefined as any };
+    beforeAll(async () => {
+      await TestApp.beforeAll();
+      handle.app = await TestApp.setup();
+    });
+    afterAll(async () => {
+      await handle.app?.destroy();
+      await TestApp.afterAll();
+    });
+    beforeEach(async () => {
+      await TestApp.beforeEach();
+    });
+    afterEach(async () => {
+      await TestApp.afterEach();
+    });
+    return handle;
+  }
+
   // Run this before each test.
   static async beforeEach() {
     jest.clearAllMocks();

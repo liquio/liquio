@@ -303,7 +303,7 @@ interface TaskElementProps {
     changeTaskData: (taskId: number, data: unknown) => unknown;
     addMessage: (message: unknown) => void;
   };
-  onChange?: () => void;
+  onChange?: (elementData?: { id: string; name?: string }) => void;
   t: (key: string, params?: Record<string, unknown>) => string;
   handleSave?: boolean;
   busy?: boolean;
@@ -540,9 +540,10 @@ const TaskElement = (props: TaskElementProps) => {
 
       if (isLocalId(element.businessObject.id)) {
         const nextTaskId = getNextTaskId(element);
-        element.businessObject.id = ['task', nextTaskId].join('-');
-        element.businessObject.name = t('NewTask');
-        onChange?.();
+        onChange?.({
+          id: ['task', nextTaskId].join('-'),
+          name: element.businessObject.name || t('NewTask'),
+        });
         return;
       }
 

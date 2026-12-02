@@ -193,7 +193,7 @@ class ToggleComponent extends React.Component<ToggleComponentProps> {
                 onChange={this.handleChange}
                 color="primary"
                 inputProps={{
-                  'aria-label': t('ToggleSwitchTitle'),
+                  'aria-label': description || t('ToggleSwitchTitle'),
                 }}
                 classes={{
                   switchBase: classNames({

@@ -11,14 +11,19 @@ const REPO = 'http://repo.test';
 const PAY = 'http://pay.test';
 
 describe('Group C - services repository and payment receipt', () => {
-  let app: TestApp;
   let repo: ServicesRepositoryRequester;
   let privateKeyBase64: string;
 
+  // Declared before use(): must run before the nock pending check in TestApp.afterEach.
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    nock.cleanAll();
+  });
+
+  const ctx = TestApp.use();
+
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup({});
-    setAppContext({ httpClient: app.httpClient });
+    setAppContext({ httpClient: ctx.app.httpClient });
     const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     privateKeyBase64 = Buffer.from(privateKey.export({ type: 'pkcs8', format: 'pem' }) as string).toString('base64');
     ServicesRepositoryRequester.singleton = undefined as any;
@@ -36,17 +41,6 @@ describe('Group C - services repository and payment receipt', () => {
         checkHealth: '/health',
       },
     });
-  });
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-  afterEach(async () => {
-    jest.restoreAllMocks();
-    nock.cleanAll();
-    await TestApp.afterEach(app);
-  });
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
   });
 
   describe('ServicesRepositoryRequester', () => {
@@ -102,7 +96,7 @@ describe('Group C - services repository and payment receipt', () => {
     it('createRequestToOrderService: logs and rethrows http errors', async () => {
       nock(REPO).post('/create').reply(500, { message: 'boom' });
       await expect(repo.createRequestToOrderService('1234567890', 'req', 'svc')).rejects.toThrow('500');
-      expect(app.log.logs.find((l) => l.type === 'create-request-in-services-repository|exception')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'create-request-in-services-repository|exception')).toBeDefined();
     });
 
     it('save: changes the request status', async () => {
@@ -113,7 +107,7 @@ describe('Group C - services repository and payment receipt', () => {
     it('changeRequestStatus: logs and rethrows http errors', async () => {
       nock(REPO).post('/status').reply(400, {});
       await expect(repo.changeRequestStatus('r1', 3, 'c')).rejects.toThrow('400');
-      expect(app.log.logs.find((l) => l.type === 'create-status-in-services-repository|exception')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'create-status-in-services-repository|exception')).toBeDefined();
     });
 
     it('getRequestToOrderService: validates and requests', async () => {
@@ -122,7 +116,7 @@ describe('Group C - services repository and payment receipt', () => {
       expect(await repo.getRequestToOrderService('1234567890', 'r1')).toEqual({ s: 1 });
       nock(REPO).get('/get/1234567890/r2').reply(404, {});
       await expect(repo.getRequestToOrderService('1234567890', 'r2')).rejects.toThrow('404');
-      expect(app.log.logs.find((l) => l.type === 'get-request-in-services-repository|exception')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'get-request-in-services-repository|exception')).toBeDefined();
     });
 
     it('getRequestStatus: validates and requests', async () => {
@@ -131,7 +125,7 @@ describe('Group C - services repository and payment receipt', () => {
       expect(await repo.getRequestStatus('s1')).toEqual({ status: 'ok' });
       nock(REPO).get('/gstatus/s2').reply(500, {});
       await expect(repo.getRequestStatus('s2')).rejects.toThrow('500');
-      expect(app.log.logs.find((l) => l.type === 'create-request-status-in-services-repository|exception')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'create-request-status-in-services-repository|exception')).toBeDefined();
     });
 
     it('getAllUserOrderedServices: validates and requests', async () => {
@@ -142,13 +136,13 @@ describe('Group C - services repository and payment receipt', () => {
       expect(await repo.getAllUserOrderedServices('1234567890')).toEqual([{ id: 1 }]);
       nock(REPO).get('/all/0000000000').reply(500, {});
       await expect(repo.getAllUserOrderedServices('0000000000')).rejects.toThrow('500');
-      expect(app.log.logs.find((l) => l.type === 'get-all-user-services-from-repository|exception')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'get-all-user-services-from-repository|exception')).toBeDefined();
     });
 
     it('sendPingRequest: rejects with a SyntaxError even for a successful json answer (axios already parsed it)', async () => {
       nock(REPO).get('/health').reply(200, { status: 'up' });
       await expect(repo.sendPingRequest()).rejects.toBeInstanceOf(SyntaxError);
-      expect(app.log.logs.find((l) => l.type === 'send-ping-request-to-services-repository')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'send-ping-request-to-services-repository')).toBeDefined();
     });
 
     it('sendPingRequest: returns a numeric answer as is', async () => {
@@ -159,7 +153,7 @@ describe('Group C - services repository and payment receipt', () => {
     it('sendPingRequest: rejects with a SyntaxError when the request fails', async () => {
       nock(REPO).get('/health').reply(500, 'x');
       await expect(repo.sendPingRequest()).rejects.toBeInstanceOf(SyntaxError);
-      expect(app.log.logs.find((l) => l.type === 'send-ping-request-to-services-repository')).toBeDefined();
+      expect(ctx.app.log.logs.find((l) => l.type === 'send-ping-request-to-services-repository')).toBeDefined();
     });
 
     it('isPassport matches two cyrillic letters and six digits', () => {
@@ -322,7 +316,9 @@ describe('Group C - services repository and payment receipt', () => {
         cust: { rsaPrivateKeyInBase64: Buffer.from('not a key').toString('base64') },
       });
       expect(() => bad.generateJwtToken({}, 'cust')).toThrow('Cannot generate token');
-      expect(app.log.logs.find((l) => l.type === 'standard-payment-receipt-document-request-provider|generate-jwt-token|sign-error')).toBeDefined();
+      expect(
+        ctx.app.log.logs.find((l) => l.type === 'standard-payment-receipt-document-request-provider|generate-jwt-token|sign-error'),
+      ).toBeDefined();
     });
   });
 });

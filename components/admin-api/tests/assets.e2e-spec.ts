@@ -2,39 +2,25 @@ import nock from 'nock';
 import type { Response as SupertestResponse } from 'supertest';
 
 import { TestApp, TASK_TOKEN } from './test-app';
-import { prepareFixtures } from './fixtures';
 import { AssetsBusiness } from '../src/businesses/assets';
 import { getConfig } from '../src/lib/context';
 
 describe('Assets Controller', () => {
-  let app: TestApp;
   let assetsBusiness: AssetsBusiness;
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-    await prepareFixtures(app);
+  const ctx = TestApp.use({ adminUnits: false });
 
+  beforeAll(async () => {
     assetsBusiness = new AssetsBusiness();
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
   beforeEach(async () => {
-    await TestApp.beforeEach();
     assetsBusiness.resetCache();
   });
 
   describe('GET /assets/to-units', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/assets/to-units').expect(401);
+      await ctx.app.request().get('/assets/to-units').expect(401);
     });
 
     it('should return encrypted data for valid user_ids', async () => {
@@ -42,7 +28,7 @@ describe('Assets Controller', () => {
 
       nock('http://eds-service:80').post('/encrypt').matchHeader('token', 'test-sign-token').once().reply(200, { data: 'mocked-encrypted-data' });
 
-      await app
+      await ctx.app
         .request()
         .get('/assets/to-units')
         .set('token', serverToken)
@@ -59,7 +45,7 @@ describe('Assets Controller', () => {
       // Mock sign service encrypt calls to return an error response (not network error)
       nock('http://eds-service:80').post('/encrypt').matchHeader('token', 'test-sign-token').once().reply(500, { error: 'Encryption failed' });
 
-      await app
+      await ctx.app
         .request()
         .get('/assets/to-units')
         .set('token', serverToken)
@@ -76,14 +62,14 @@ describe('Assets Controller', () => {
 
   describe('GET /assets/to-registers', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/assets/to-registers').expect(401);
+      await ctx.app.request().get('/assets/to-registers').expect(401);
     });
 
     it('should return encrypted data for valid user_ids', async () => {
       const serverToken = getConfig().server.token;
 
       // Mock register service getKeys call
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys?limit=1000000')
         .matchHeader('token', 'Basic cmVnaXN0ZXI6T2FVaVo3MGt1SExq')
@@ -91,7 +77,7 @@ describe('Assets Controller', () => {
         .reply(200, { data: [{ id: 1 }, { id: 2 }] });
 
       // Mock task service getUnitAccess call with proper data wrapper
-      app
+      ctx.app
         .nock('http://task:3000')
         .get('/unit-access?type=register')
         .matchHeader('authorization', TASK_TOKEN)
@@ -114,9 +100,14 @@ describe('Assets Controller', () => {
         });
 
       // Mock sign service encrypt calls (with port)
-      app.nock('http://eds-service:80').post('/encrypt').matchHeader('token', 'test-sign-token').once().reply(200, { data: 'mocked-encrypted-data' });
+      ctx.app
+        .nock('http://eds-service:80')
+        .post('/encrypt')
+        .matchHeader('token', 'test-sign-token')
+        .once()
+        .reply(200, { data: 'mocked-encrypted-data' });
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .get('/assets/to-registers')
         .set('token', serverToken)
@@ -130,7 +121,7 @@ describe('Assets Controller', () => {
       const serverToken = getConfig().server.token;
 
       // Mock register service getKeys call
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys?limit=1000000')
         .matchHeader('token', 'Basic cmVnaXN0ZXI6T2FVaVo3MGt1SExq')
@@ -138,7 +129,7 @@ describe('Assets Controller', () => {
         .reply(200, { data: [{ id: 1 }, { id: 2 }] });
 
       // Mock task service getUnitAccess call with proper data wrapper
-      app
+      ctx.app
         .nock('http://task:3000')
         .get('/unit-access?type=register')
         .matchHeader('authorization', TASK_TOKEN)
@@ -161,9 +152,9 @@ describe('Assets Controller', () => {
         });
 
       // Mock sign service encrypt calls to return an error response (not network error)
-      app.nock('http://eds-service:80').post('/encrypt').matchHeader('token', 'test-sign-token').reply(500, { error: 'Encryption failed' });
+      ctx.app.nock('http://eds-service:80').post('/encrypt').matchHeader('token', 'test-sign-token').reply(500, { error: 'Encryption failed' });
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .get('/assets/to-registers')
         .set('token', serverToken)

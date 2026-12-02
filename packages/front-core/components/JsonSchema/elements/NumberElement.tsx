@@ -254,7 +254,6 @@ class NumberElement extends React.Component<NumberElementProps, NumberElementSta
         }}
         inputProps={{
           format: this.replaceMaskToFormat(mask),
-          'aria-labelledby': id,
         }}
         InputLabelProps={{
           shrink: value || this.placeholder() ? true : false,

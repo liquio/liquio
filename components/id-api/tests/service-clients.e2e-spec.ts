@@ -1,7 +1,6 @@
 import { TestApp, config } from './test_app';
 
 describe('Named service clients on basic() routes (KS-24)', () => {
-  let app: TestApp;
   let counter = 0;
 
   const basic = (name: string, secret: string) => `Basic ${Buffer.from(`${name}:${secret}`).toString('base64')}`;
@@ -12,7 +11,7 @@ describe('Named service clients on basic() routes (KS-24)', () => {
 
   const newUser = async (data: Record<string, unknown> = {}) => {
     counter += 1;
-    return app
+    return ctx.app
       .model('user')
       .create(
         { ipn: `#98000000${counter}`, provider: 'local', email: `service-client-${counter}@example.com`, role: 'individual', ...data },
@@ -22,43 +21,35 @@ describe('Named service clients on basic() routes (KS-24)', () => {
   };
 
   const update = (userId: string, authorization: string, body: Record<string, unknown>) =>
-    app.request().put(`/user/info/${userId}`).set('Authorization', authorization).send(body);
+    ctx.app.request().put(`/user/info/${userId}`).set('Authorization', authorization).send(body);
 
   const reload = (userId: string) =>
-    app
+    ctx.app
       .model('user')
       .findOne({ where: { userId } })
       .then((row) => row!.dataValues);
   const actions = (userId: string) =>
-    app
+    ctx.app
       .model('userAdminAction')
       .findAll({ where: { user_id: userId } })
       .then((rows) => rows.map((row) => row.dataValues));
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-
-    config.basic_auth = {
-      allowLegacySharedSecret: true,
-      clients: [
-        { name: 'writer', secret: 'writer-s3cret', scopes: ['user:read', 'user:write'] },
-        {
-          name: 'admin-service',
-          secret_hash: require('node:crypto').createHash('sha256').update('admin-s3cret').digest('hex'),
-          scopes: ['user:read', 'user:write', 'user:admin'],
-        },
-        { name: 'reader', secret: 'reader-s3cret', scopes: ['totp'] },
-      ],
-    };
-    config.roles = ['individual', 'admin'];
-
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.basic_auth = {
+        allowLegacySharedSecret: true,
+        clients: [
+          { name: 'writer', secret: 'writer-s3cret', scopes: ['user:read', 'user:write'] },
+          {
+            name: 'admin-service',
+            secret_hash: require('node:crypto').createHash('sha256').update('admin-s3cret').digest('hex'),
+            scopes: ['user:read', 'user:write', 'user:admin'],
+          },
+          { name: 'reader', secret: 'reader-s3cret', scopes: ['totp'] },
+        ],
+      };
+      config.roles = ['individual', 'admin'];
+    },
   });
 
   it('rejects a wrong secret, a wrong name and a short secret', async () => {
@@ -70,9 +61,9 @@ describe('Named service clients on basic() routes (KS-24)', () => {
 
   it('returns 403 for a client without the route scope', async () => {
     const user = await newUser();
-    await app.request().get(`/user/${user.userId}`).set('Authorization', READER).expect(403);
+    await ctx.app.request().get(`/user/${user.userId}`).set('Authorization', READER).expect(403);
     await update(user.userId, READER, { gender: 'male' }).expect(403);
-    await app.request().get(`/user/${user.userId}`).set('Authorization', WRITER).expect(200);
+    await ctx.app.request().get(`/user/${user.userId}`).set('Authorization', WRITER).expect(200);
   });
 
   it('lets a user:write client update profile fields but not privileged fields, email or phone', async () => {
@@ -93,7 +84,9 @@ describe('Named service clients on basic() routes (KS-24)', () => {
 
   it('lets a user:admin client change an allowed role, audits it with the service name and revokes access', async () => {
     const user = await newUser();
-    await app.model('sessions').create({ sid: `sid-${user.userId}`, userId: user.userId, expires: new Date(Date.now() + 60000), data: '{}' } as any);
+    await ctx.app
+      .model('sessions')
+      .create({ sid: `sid-${user.userId}`, userId: user.userId, expires: new Date(Date.now() + 60000), data: '{}' } as any);
 
     const res = await update(user.userId, ADMIN, { role: 'individual;admin', updateInitiator: 'spoofed' }).expect(200);
     expect(res.headers['set-cookie']).toBeUndefined();
@@ -103,7 +96,7 @@ describe('Named service clients on basic() routes (KS-24)', () => {
     expect(row.action_type).toBe('update');
     expect(row.created_by).toEqual({ service: 'admin-service' });
     expect((row.data as any).changes).toEqual({ role: 'individual;admin' });
-    expect(await app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
+    expect(await ctx.app.model('sessions').count({ where: { userId: user.userId } })).toBe(0);
   });
 
   it('rejects roles outside the allowlist for named clients', async () => {

@@ -1,25 +1,7 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Delay type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({});
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
-  });
+  const ctx = TestApp.use();
 
   describe('Delay type events', () => {
     it('should schedule delay event with static delay string', async () => {
@@ -30,7 +12,7 @@ describe('EventBusiness - Delay type events', () => {
       const WORKFLOW_ID = 'a7b8c9d0-e1f2-4a5b-8c9d-0e1f2a3b4c5d';
 
       // Create workflow template
-      await app.model('workflowTemplate').create({
+      await ctx.app.model('workflowTemplate').create({
         id: WORKFLOW_TEMPLATE_ID,
         name: 'Static Delay Workflow',
         description: 'Workflow for testing static delay event type',
@@ -41,7 +23,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create delay event template with static delay string
-      await app.model('eventTemplate').create({
+      await ctx.app.model('eventTemplate').create({
         id: DELAY_EVENT_TEMPLATE_ID,
         event_type_id: 2, // 'delay' type
         name: 'Static Delay Event',
@@ -53,7 +35,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create document template
-      await app.model('documentTemplate').create({
+      await ctx.app.model('documentTemplate').create({
         id: DOCUMENT_TEMPLATE_ID,
         name: 'Delay Test Document',
         json_schema: '{"title":"Delay Test","pdfRequired":false}',
@@ -61,7 +43,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create workflow instance
-      await app.model('workflow').create({
+      await ctx.app.model('workflow').create({
         id: WORKFLOW_ID,
         workflow_template_id: WORKFLOW_TEMPLATE_ID,
         name: 'Static Delay Workflow Instance',
@@ -76,7 +58,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Trigger delay event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: DELAY_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -84,7 +66,7 @@ describe('EventBusiness - Delay type events', () => {
       expect(result).toBe(true);
 
       // Verify delay event created event record
-      const [event] = await app.model('event').findAll({
+      const [event] = await ctx.app.model('event').findAll({
         where: { event_template_id: DELAY_EVENT_TEMPLATE_ID },
       });
 
@@ -119,7 +101,7 @@ describe('EventBusiness - Delay type events', () => {
       const WORKFLOW_ID = 'b8c9d0e1-f2a5-4b8c-9d0e-1f2a3b4c5d6e';
 
       // Create workflow template
-      await app.model('workflowTemplate').create({
+      await ctx.app.model('workflowTemplate').create({
         id: WORKFLOW_TEMPLATE_ID,
         name: 'Dynamic Delay Workflow',
         description: 'Workflow for testing dynamic delay event type',
@@ -130,7 +112,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create delay event template with dynamic delay function
-      await app.model('eventTemplate').create({
+      await ctx.app.model('eventTemplate').create({
         id: DELAY_EVENT_TEMPLATE_ID,
         event_type_id: 2, // 'delay' type
         name: 'Dynamic Delay Event',
@@ -142,7 +124,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create document template
-      await app.model('documentTemplate').create({
+      await ctx.app.model('documentTemplate').create({
         id: DOCUMENT_TEMPLATE_ID,
         name: 'Dynamic Delay Document',
         json_schema: '{"title":"Dynamic Delay Test","pdfRequired":false}',
@@ -150,7 +132,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create workflow instance
-      await app.model('workflow').create({
+      await ctx.app.model('workflow').create({
         id: WORKFLOW_ID,
         workflow_template_id: WORKFLOW_TEMPLATE_ID,
         name: 'Dynamic Delay Workflow Instance',
@@ -165,7 +147,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Trigger delay event
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: DELAY_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -173,7 +155,7 @@ describe('EventBusiness - Delay type events', () => {
       expect(result).toBe(true);
 
       // Verify delay event created event record
-      const [event] = await app.model('event').findAll({
+      const [event] = await ctx.app.model('event').findAll({
         where: { event_template_id: DELAY_EVENT_TEMPLATE_ID },
       });
 
@@ -209,7 +191,7 @@ describe('EventBusiness - Delay type events', () => {
       const WORKFLOW_ID = 'c9d0e1f2-a5b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create workflow template
-      await app.model('workflowTemplate').create({
+      await ctx.app.model('workflowTemplate').create({
         id: WORKFLOW_TEMPLATE_ID,
         name: 'Multiple Delay Workflow',
         description: 'Workflow for testing multiple delay events',
@@ -220,7 +202,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create first delay event template
-      await app.model('eventTemplate').create({
+      await ctx.app.model('eventTemplate').create({
         id: FIRST_DELAY_EVENT_TEMPLATE_ID,
         event_type_id: 2, // 'delay' type
         name: 'First Delay Event',
@@ -232,7 +214,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create second delay event template
-      await app.model('eventTemplate').create({
+      await ctx.app.model('eventTemplate').create({
         id: SECOND_DELAY_EVENT_TEMPLATE_ID,
         event_type_id: 2, // 'delay' type
         name: 'Second Delay Event',
@@ -244,7 +226,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create document template
-      await app.model('documentTemplate').create({
+      await ctx.app.model('documentTemplate').create({
         id: DOCUMENT_TEMPLATE_ID,
         name: 'Multiple Delay Document',
         json_schema: '{"title":"Multiple Delay Test","pdfRequired":false}',
@@ -252,7 +234,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Create workflow instance
-      await app.model('workflow').create({
+      await ctx.app.model('workflow').create({
         id: WORKFLOW_ID,
         workflow_template_id: WORKFLOW_TEMPLATE_ID,
         name: 'Multiple Delay Workflow Instance',
@@ -267,7 +249,7 @@ describe('EventBusiness - Delay type events', () => {
       });
 
       // Trigger first delay event
-      const firstResult = await app.eventBusiness.createFromMessage({
+      const firstResult = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: FIRST_DELAY_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -275,7 +257,7 @@ describe('EventBusiness - Delay type events', () => {
       expect(firstResult).toBe(true);
 
       // Trigger second delay event
-      const secondResult = await app.eventBusiness.createFromMessage({
+      const secondResult = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: SECOND_DELAY_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -283,7 +265,7 @@ describe('EventBusiness - Delay type events', () => {
       expect(secondResult).toBe(true);
 
       // Verify both delay events were created
-      const events = await app.model('event').findAll({
+      const events = await ctx.app.model('event').findAll({
         where: { workflow_id: WORKFLOW_ID },
         order: [['created_at', 'ASC']],
       });

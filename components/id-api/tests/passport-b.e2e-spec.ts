@@ -5,31 +5,24 @@ import { TestApp, config } from './test_app';
 import { fetchOAuth2Profile } from '../src/middleware/passport';
 
 describe('Passport middleware coverage (group B)', () => {
-  let app: TestApp;
   const verify = (profile: any = { id: 'p1' }) =>
     new Promise<{ err: any; user: any }>((resolve) => {
       (passport as any)._strategy('oauth2')._verify('access', 'refresh', profile, (err: any, user: any) => resolve({ err, user }));
     });
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.auth_providers.local = { isEnabled: true } as any;
-    config.auth_providers.oauth2 = {
-      authorizationURL: 'http://idp.example/authorize',
-      tokenURL: 'http://idp.example/token',
-      clientID: 'cid',
-      clientSecret: 'csecret',
-      callbackURL: 'http://localhost/authorise/oauth2/callback',
-      userProfileUrl: 'http://idp.example/profile',
-    } as any;
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.auth_providers.local = { isEnabled: true } as any;
+      config.auth_providers.oauth2 = {
+        authorizationURL: 'http://idp.example/authorize',
+        tokenURL: 'http://idp.example/token',
+        clientID: 'cid',
+        clientSecret: 'csecret',
+        callbackURL: 'http://localhost/authorise/oauth2/callback',
+        userProfileUrl: 'http://idp.example/profile',
+      } as any;
+    },
   });
 
   beforeEach(() => {
@@ -70,7 +63,7 @@ describe('Passport middleware coverage (group B)', () => {
       expect(cached.err).toBeNull();
       expect((await deserialize({ cached: true, user_id: 'cache-b-1' })).out).toBeTruthy();
       expect((await deserialize({ userId: '00000000-0000-4000-8000-000000000000' })).err).toBeTruthy();
-      const user = await app
+      const user = await ctx.app
         .model('user')
         .create({ ipn: '#7700099', provider: 'local', email: 'passport-b@example.com' }, { returning: true })
         .then((row) => row.dataValues);
@@ -80,7 +73,7 @@ describe('Passport middleware coverage (group B)', () => {
 
   describe('oauth2 strategy', () => {
     it('redirects to the identity provider', async () => {
-      const res = await app.request().get('/authorise/oauth2').redirects(0).expect(302);
+      const res = await ctx.app.request().get('/authorise/oauth2').redirects(0).expect(302);
       expect(res.headers.location).toContain('http://idp.example/authorize');
     });
 
@@ -97,7 +90,7 @@ describe('Passport middleware coverage (group B)', () => {
 
     it('reports create failures and profile fetch failures', async () => {
       jest.spyOn(axios, 'get').mockResolvedValue({ data: { ipn: '#7700101', email: 'oauth2-c@example.com' } } as any);
-      jest.spyOn(app.model('user'), 'create').mockRejectedValueOnce(new Error('create failed'));
+      jest.spyOn(ctx.app.model('user'), 'create').mockRejectedValueOnce(new Error('create failed'));
       expect((await verify()).err?.message).toBe('create failed');
       jest.spyOn(axios, 'get').mockRejectedValue(new Error('idp down'));
       expect((await verify()).err?.message).toBe('idp down');

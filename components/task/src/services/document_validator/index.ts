@@ -11,6 +11,7 @@ import { ValidatorError } from './validator_error';
 import { Paths } from './paths';
 import { CalcTriggersValidator } from './calc_triggers_validator';
 import { getLog } from '../../lib/context';
+import { stripLegacySchemaId } from './legacy_schema_id';
 
 // Constants.
 // const CONTROL_PAYMENT_NAME = 'payment';
@@ -41,7 +42,7 @@ export class DocumentValidatorService {
     this.jsonSchema = jsonSchema;
     this.userInfo = userInfo;
     this.externalFunctions = externalFunctions;
-    this.validation = this.ajv.compile(this.jsonSchema);
+    this.validation = this.ajv.compile(stripLegacySchemaId(this.jsonSchema));
     this.sandbox = Sandbox.getInstance();
     this.calcTriggersValidator = new CalcTriggersValidator(jsonSchema, userInfo);
   }

@@ -10,11 +10,10 @@ describe('AuthController - OAuth scope consent', () => {
   const CONSENT = 'consent-client';
   const OTHER = 'consent-other-client';
   const AUTO = 'auto-client';
-  let app: TestApp;
   let userId: string;
 
-  const clientUsers = (clientId: string) => app.model('clientUser').findAll({ where: { userId, clientId } });
-  const codesCount = () => app.model('authCode').count();
+  const clientUsers = (clientId: string) => ctx.app.model('clientUser').findAll({ where: { userId, clientId } });
+  const codesCount = () => ctx.app.model('authCode').count();
 
   async function agentFor(clientId: string): Promise<supertest.Agent> {
     const agent = supertest.agent(`http://localhost:${config.port}`);
@@ -25,21 +24,22 @@ describe('AuthController - OAuth scope consent', () => {
 
   const decide = (agent: supertest.Agent, body: Record<string, unknown>) => agent.post('/authorise/consent').send(body);
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    await TestApp.beforeEach();
-    config.redis.isEnabled = true;
-    config.oauth!.enforceScopeConsent = true;
-    config.auth_providers.local = { isEnabled: true };
-    config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
-    app = await TestApp.setup();
+  const ctx = TestApp.use({
+    configure: () => {
+      config.redis.isEnabled = true;
+      config.oauth!.enforceScopeConsent = true;
+      config.auth_providers.local = { isEnabled: true };
+      config.notify = { url: 'http://notify-service', authorization: 'bm90aWZ5Om5vdGlmeQ==' };
+    },
+  });
 
-    const user = await app
+  beforeAll(async () => {
+    const user = await ctx.app
       .model('user')
       .create({ ipn: '#1234567899', provider: 'local', email }, { returning: true })
       .then((row) => row.dataValues);
     userId = user.userId;
-    await app.model('userServices').create({
+    await ctx.app.model('userServices').create({
       provider: 'local',
       provider_id: email,
       userId,
@@ -50,7 +50,7 @@ describe('AuthController - OAuth scope consent', () => {
       [OTHER, true],
       [AUTO, false],
     ] as const) {
-      await app.model('client').create({
+      await ctx.app.model('client').create({
         clientId,
         secret: 's3cret',
         need_secret: false,
@@ -61,11 +61,6 @@ describe('AuthController - OAuth scope consent', () => {
         need_scope_approve: need,
       });
     }
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
   });
 
   it('should keep the automatic flow for a client without need_scope_approve', async () => {
@@ -79,7 +74,7 @@ describe('AuthController - OAuth scope consent', () => {
   it('should keep the old automatic flow and hide the consent endpoints when enforceScopeConsent is off', async () => {
     config.oauth!.enforceScopeConsent = false;
     try {
-      await app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
+      await ctx.app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
       const agent = await agentFor(CONSENT);
 
       await agent.get('/authorise/consent').expect(404);
@@ -87,7 +82,7 @@ describe('AuthController - OAuth scope consent', () => {
       const response = await agent.get('/authorise/continue').redirects(0).expect(302);
       expect(new URL(response.headers.location).searchParams.get('code')).toBeTruthy();
       expect((await clientUsers(CONSENT))[0].dataValues.scope).toEqual(['profile', 'email']);
-      await app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
+      await ctx.app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
     } finally {
       config.oauth!.enforceScopeConsent = true;
     }
@@ -145,7 +140,7 @@ describe('AuthController - OAuth scope consent', () => {
   });
 
   it('should store nothing and issue no code on denial', async () => {
-    await app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
+    await ctx.app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
     const agent = await agentFor(CONSENT);
     const view = await agent.get('/authorise/consent').expect(200);
     const before = await codesCount();
@@ -162,7 +157,7 @@ describe('AuthController - OAuth scope consent', () => {
   });
 
   it('should not accept a token twice', async () => {
-    await app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
+    await ctx.app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
     const agent = await agentFor(CONSENT);
     const view = await agent.get('/authorise/consent').expect(200);
     await decide(agent, { decision: 'deny', csrf_token: view.body.csrf_token }).expect(200);
@@ -172,7 +167,7 @@ describe('AuthController - OAuth scope consent', () => {
   });
 
   it('should not apply a token issued for another client to a re-prepared session', async () => {
-    await app.model('clientUser').destroy({ where: { userId } });
+    await ctx.app.model('clientUser').destroy({ where: { userId } });
     const agent = await agentFor(CONSENT);
     const view = await agent.get('/authorise/consent').expect(200);
     await agent.get('/authorise').query({ client_id: OTHER, state: 'st', redirect_uri: REDIRECT, response_type: 'code' }).redirects(0).expect(302);
@@ -183,8 +178,8 @@ describe('AuthController - OAuth scope consent', () => {
   });
 
   it('should ask for consent again when the stored scope no longer covers the request', async () => {
-    await app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
-    await app.model('clientUser').create({ userId, clientId: CONSENT, scope: ['profile'] });
+    await ctx.app.model('clientUser').destroy({ where: { userId, clientId: CONSENT } });
+    await ctx.app.model('clientUser').create({ userId, clientId: CONSENT, scope: ['profile'] });
     const agent = await agentFor(CONSENT);
 
     expect((await agent.get('/authorise/continue').redirects(0)).headers.location).toBe('/authorise/consent');

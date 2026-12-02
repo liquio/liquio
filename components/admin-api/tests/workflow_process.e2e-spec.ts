@@ -2,8 +2,8 @@ import * as amqplib from 'amqplib';
 import type { Response as SupertestResponse } from 'supertest';
 
 import { TestApp } from './test-app';
-import { prepareFixtures, WORKFLOW_FIXTURES } from './fixtures';
-import { asAdmin, grantAllAdminUnits } from './fixtures/auth';
+import { WORKFLOW_FIXTURES } from './fixtures';
+import { asAdmin } from './fixtures/auth';
 import { getLog } from '../src/lib/context';
 
 const createBpmnEntities = async () => {
@@ -53,41 +53,18 @@ const removeBpmnEntities = async () => {
 };
 
 describe('Workflow Process Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
-    // Insert fixture data into the database
-    await prepareFixtures(app);
-    await grantAllAdminUnits(app);
-    await grantAllAdminUnits(app);
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use();
 
   describe('GET /workflow-processes', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/workflow-processes').expect(401);
+      await ctx.app.request().get('/workflow-processes').expect(401);
     });
 
     it('should return workflow processes when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -99,7 +76,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflow-processes')
         .set('token', jwt)
@@ -139,9 +116,9 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should support pagination and filters', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -153,7 +130,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflow-processes')
         .query({
@@ -173,8 +150,8 @@ describe('Workflow Process Controller', () => {
     });
 
     const mockAdmin = () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
-      app
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -193,7 +170,7 @@ describe('Workflow Process Controller', () => {
       async (payload) => {
         const jwt = mockAdmin();
 
-        await app
+        await ctx.app
           .request()
           .get('/workflow-processes')
           .query({ 'filters[user_data]': payload })
@@ -208,13 +185,13 @@ describe('Workflow Process Controller', () => {
     it('should reject array filters[user_data] with a validation error', async () => {
       const jwt = mockAdmin();
 
-      await app.request().get('/workflow-processes?filters[user_data][]=a').set('token', jwt).expect(422);
+      await ctx.app.request().get('/workflow-processes?filters[user_data][]=a').set('token', jwt).expect(422);
     });
 
     it('should support brief_info parameter', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -226,7 +203,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflow-processes')
         .query({
@@ -243,13 +220,13 @@ describe('Workflow Process Controller', () => {
 
   describe('GET /workflow-processes/:id', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/workflow-processes/00000000-0000-0000-0000-000000000003').expect(401);
+      await ctx.app.request().get('/workflow-processes/00000000-0000-0000-0000-000000000003').expect(401);
     });
 
     it('should return 404 for non-existent workflow process', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -260,13 +237,13 @@ describe('Workflow Process Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app.request().get('/workflow-processes/00000000-0000-0000-0000-000000000001').set('token', jwt).expect(404);
+      await ctx.app.request().get('/workflow-processes/00000000-0000-0000-0000-000000000001').set('token', jwt).expect(404);
     });
 
     it('should return workflow process by id when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -278,13 +255,13 @@ describe('Workflow Process Controller', () => {
         });
 
       // First, get a list to find an existing workflow process
-      const listResponse = await app.request().get('/workflow-processes').set('token', jwt).expect(200);
+      const listResponse = await ctx.app.request().get('/workflow-processes').set('token', jwt).expect(200);
 
       if (listResponse.body.data.length > 0) {
         const workflowProcessId = listResponse.body.data[0].id;
 
         // Mock another auth call for the specific ID request
-        app
+        ctx.app
           .nock('http://id-api:8100')
           .get('/user/info')
           .query({ access_token: payload.authTokens.accessToken })
@@ -295,7 +272,7 @@ describe('Workflow Process Controller', () => {
             services: { eds: { data: { pem: 'PEM' } } },
           });
 
-        await app
+        await ctx.app
           .request()
           .get(`/workflow-processes/${workflowProcessId}`)
           .set('token', jwt)
@@ -316,13 +293,13 @@ describe('Workflow Process Controller', () => {
 
   describe('POST /workflow-processes/:id/continue', () => {
     it('should fail without auth', async () => {
-      await app.request().post('/workflow-processes/00000000-0000-0000-0000-000000000003/continue').expect(401);
+      await ctx.app.request().post('/workflow-processes/00000000-0000-0000-0000-000000000003/continue').expect(401);
     });
 
     it('should return 404 for workflow without errors', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -333,13 +310,13 @@ describe('Workflow Process Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app.request().post('/workflow-processes/00000000-0000-0000-0000-000000000001/continue').set('token', jwt).expect(404);
+      await ctx.app.request().post('/workflow-processes/00000000-0000-0000-0000-000000000001/continue').set('token', jwt).expect(404);
     });
   });
 
   describe('POST /workflow-processes/continue-bulk', () => {
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .post('/workflow-processes/continue-bulk')
         .send({ workflowIds: ['00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000004'] })
@@ -347,9 +324,9 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should accept bulk continue request when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -360,7 +337,7 @@ describe('Workflow Process Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app
+      await ctx.app
         .request()
         .post('/workflow-processes/continue-bulk')
         .send({ workflowIds: ['00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002'] })
@@ -399,8 +376,8 @@ describe('Workflow Process Controller', () => {
       }
       return found;
     };
-    const restart = (id: string, message: any) => asAdmin(app, 'post', `/workflow-processes/${id}/restart`).send({ message });
-    const restartCount = (id: string) => app.model('workflowRestart').count({ where: { workflow_id: id } });
+    const restart = (id: string, message: any) => asAdmin(ctx.app, 'post', `/workflow-processes/${id}/restart`).send({ message });
+    const restartCount = (id: string) => ctx.app.model('workflowRestart').count({ where: { workflow_id: id } });
 
     beforeAll(async () => {
       connection = await amqplib.connect(TestApp.amqpUrl);
@@ -422,7 +399,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .post(`/workflow-processes/${WF2}/restart`)
         .send({ message: { workflowId: WF2 } })
@@ -439,7 +416,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should support resolve_error query parameter', async () => {
-      await asAdmin(app, 'post', `/workflow-processes/${WF1}/restart`)
+      await asAdmin(ctx.app, 'post', `/workflow-processes/${WF1}/restart`)
         .query({ resolve_error: true })
         .send({ message: { workflowId: WF1, stepId: 'start' } })
         .expect(202);
@@ -456,14 +433,14 @@ describe('Workflow Process Controller', () => {
     describe('rejected messages', () => {
       const expectRejected = async (id: string, message: any, status: number, text: string) => {
         const restartsBefore = await restartCount(id);
-        const finalBefore = (await app.model('workflow').findByPk(id))?.is_final;
+        const finalBefore = (await ctx.app.model('workflow').findByPk(id))?.is_final;
 
         const response = await restart(id, message).expect(status);
         expect(JSON.stringify(response.body)).toContain(text);
 
         expect(await drain()).toEqual([]);
         expect(await restartCount(id)).toBe(restartsBefore);
-        expect((await app.model('workflow').findByPk(id))?.is_final).toBe(finalBefore);
+        expect((await ctx.app.model('workflow').findByPk(id))?.is_final).toBe(finalBefore);
       };
 
       it('rejects a workflowId of another workflow', async () => {
@@ -499,7 +476,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .post('/workflow-processes/restart-bulk')
         .send({ messages: [{ workflowId: WF2 }] })
@@ -514,7 +491,7 @@ describe('Workflow Process Controller', () => {
       const logs = getLog().getLogs();
       const before = logs.length;
 
-      await asAdmin(app, 'post', '/workflow-processes/restart-bulk')
+      await asAdmin(ctx.app, 'post', '/workflow-processes/restart-bulk')
         .send({
           messages: [
             { workflowId: WF1, stepId: 'start' },
@@ -545,13 +522,13 @@ describe('Workflow Process Controller', () => {
 
   describe('POST /workflow-processes/:id/clear', () => {
     it('should fail without auth', async () => {
-      await app.request().post('/workflow-processes/00000000-0000-0000-0000-000000000003/clear').expect(401);
+      await ctx.app.request().post('/workflow-processes/00000000-0000-0000-0000-000000000003/clear').expect(401);
     });
 
     it('should accept clear process request when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -563,19 +540,19 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app.request().post('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/clear').set('token', jwt).expect(202);
+      await ctx.app.request().post('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/clear').set('token', jwt).expect(202);
     });
   });
 
   describe('PUT /workflow-processes/:id', () => {
     it('should fail without auth', async () => {
-      await app.request().put('/workflow-processes/00000000-0000-0000-0000-000000000003').send({ hasUnresolvedErrors: false }).expect(401);
+      await ctx.app.request().put('/workflow-processes/00000000-0000-0000-0000-000000000003').send({ hasUnresolvedErrors: false }).expect(401);
     });
 
     it('should accept update request when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -586,7 +563,7 @@ describe('Workflow Process Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app
+      await ctx.app
         .request()
         .put('/workflow-processes/00000000-0000-0000-0000-000000000001')
         .send({ hasUnresolvedErrors: false })
@@ -606,7 +583,7 @@ describe('Workflow Process Controller', () => {
     };
 
     const mockAuth = (payload) => {
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -620,7 +597,7 @@ describe('Workflow Process Controller', () => {
     };
 
     const mockUsersByIds = () => {
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .post('/user/info/id', (body) => body.id && Array.isArray(body.id))
         .query((query) => query.brief_info === undefined || query.brief_info === 'false')
@@ -629,7 +606,7 @@ describe('Workflow Process Controller', () => {
     };
 
     const requestTasks = ({ jwt, search }: { jwt: string; search?: string }) => {
-      const request = app.request().get('/workflow-processes/tasks').set('token', jwt);
+      const request = ctx.app.request().get('/workflow-processes/tasks').set('token', jwt);
 
       if (typeof search === 'string') {
         request.query({ 'filters.search': search });
@@ -639,9 +616,9 @@ describe('Workflow Process Controller', () => {
     };
 
     beforeAll(async () => {
-      const taskModel = app.model('task');
-      const documentModel = app.model('document');
-      const documentTemplateModel = app.model('documentTemplate');
+      const taskModel = ctx.app.model('task');
+      const documentModel = ctx.app.model('document');
+      const documentTemplateModel = ctx.app.model('documentTemplate');
 
       const existingTask = await taskModel.findOne({
         where: { is_current: true },
@@ -674,11 +651,11 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should fail without auth', async () => {
-      await app.request().get('/workflow-processes/tasks').expect(401);
+      await ctx.app.request().get('/workflow-processes/tasks').expect(401);
     });
 
     it('should return tasks list without search filter', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
@@ -691,7 +668,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should return empty result for unmatched search term', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
@@ -702,7 +679,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should find tasks by document template name', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
@@ -717,7 +694,7 @@ describe('Workflow Process Controller', () => {
         return;
       }
 
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
@@ -728,7 +705,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should find tasks by task name', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
@@ -739,7 +716,7 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should find tasks by document description', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
@@ -750,11 +727,11 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should support pagination for tasks', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
       mockAuth(payload);
       mockUsersByIds();
 
-      await app
+      await ctx.app
         .request()
         .get('/workflow-processes/tasks')
         .query({ page: 1, count: 10 })
@@ -770,7 +747,7 @@ describe('Workflow Process Controller', () => {
 
   describe('PUT /workflow-processes/:id/tasks/:taskId', () => {
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .put('/workflow-processes/00000000-0000-0000-0000-000000000003/tasks/00000000-0000-0000-0000-000000000004')
         .send({ status: 'completed' })
@@ -778,9 +755,9 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should accept task update when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -792,7 +769,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .put('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/tasks/00000000-0000-0000-0000-000000000004')
         .send({ status: 'completed' })
@@ -803,16 +780,16 @@ describe('Workflow Process Controller', () => {
 
   describe('POST /workflow-processes/:id/events/:eventId/cancel', () => {
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .post('/workflow-processes/00000000-0000-0000-0000-000000000003/events/00000000-0000-0000-0000-000000000004/cancel')
         .expect(401);
     });
 
     it('should accept cancel event request when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -824,7 +801,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .post('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/events/00000000-0000-0000-0000-000000000004/cancel')
         .set('token', jwt)
@@ -834,7 +811,7 @@ describe('Workflow Process Controller', () => {
 
   describe('GET /workflow-processes/:id/files/:fileId', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/files/00000000-0000-0000-0000-000000000004').expect(401);
+      await ctx.app.request().get('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/files/00000000-0000-0000-0000-000000000004').expect(401);
     });
 
     it.skip('should handle file download request when authenticated', async () => {
@@ -845,13 +822,16 @@ describe('Workflow Process Controller', () => {
 
   describe('GET /workflow-processes/:id/files/:fileId/p7s', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/files/00000000-0000-0000-0000-000000000004/p7s').expect(401);
+      await ctx.app
+        .request()
+        .get('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/files/00000000-0000-0000-0000-000000000004/p7s')
+        .expect(401);
     });
 
     it('should handle P7S download request when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -863,7 +843,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/files/00000000-0000-0000-0000-000000000004/p7s')
         .set('token', jwt)
@@ -871,9 +851,9 @@ describe('Workflow Process Controller', () => {
     });
 
     it('should support as_file and as_base64 query parameters', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -885,7 +865,7 @@ describe('Workflow Process Controller', () => {
           units: [1000003], // SUPPORT_ADMIN_UNIT for workflow-process access
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/files/00000000-0000-0000-0000-000000000004/p7s')
         .query({ as_file: true, as_base64: true })
@@ -896,16 +876,16 @@ describe('Workflow Process Controller', () => {
 
   describe('DELETE /workflow-processes/:id/documents/:documentId/signatures', () => {
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .delete('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/documents/00000000-0000-0000-0000-000000000004/signatures')
         .expect(401);
     });
 
     it('should accept delete signatures request when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -916,7 +896,7 @@ describe('Workflow Process Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app
+      await ctx.app
         .request()
         .delete('/workflow-processes/a26753f0-1119-11ef-b95e-15b9ffbcc467/documents/00000000-0000-0000-0000-000000000002/signatures')
         .set('token', jwt)

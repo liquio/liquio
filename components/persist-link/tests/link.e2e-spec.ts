@@ -2,37 +2,19 @@
 import { TestApp, config } from './test_app';
 
 describe('LinkController', () => {
-  let app: TestApp;
+  const ctx = TestApp.use();
   const token = 'persist-link-link-token';
 
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-  });
-
-  afterAll(async () => {
-    if (app) {
-      await app.destroy();
-    }
-    await TestApp.afterAll();
-  });
-
   beforeEach(async () => {
-    await TestApp.beforeEach();
     config.auth.tokens = [token];
     config.link_generator.secretKey = '12345678901234567890123456789012';
     config.link_generator.cryptIv = '1234567890123456';
   });
 
-  afterEach(async () => {
-    if (app) {
-      await app.destroy();
-    }
-  });
-
   it('should reject /link create without token', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
-    const response = await app.request().post('/link').send({}).expect(401);
+    const response = await ctx.app.request().post('/link').send({}).expect(401);
     expect(response.body).toEqual({
       error: {
         message: 'Incorrect basic auth token.',
@@ -41,9 +23,9 @@ describe('LinkController', () => {
   });
 
   it('should reject /link create when provider type is unknown', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
-    const response = await app
+    const response = await ctx.app
       .request()
       .post('/link')
       .set('token', token)
@@ -65,9 +47,9 @@ describe('LinkController', () => {
   });
 
   it('should reject /link create when provider options are invalid', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
-    const response = await app
+    const response = await ctx.app
       .request()
       .post('/link')
       .set('token', token)
@@ -89,12 +71,12 @@ describe('LinkController', () => {
   });
 
   it('should create and open simple redirect link via /link/:hash and /:hash', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
     const definedHash = `simple-redirect-${Date.now()}`;
     const targetUrl = 'https://example.com';
 
-    const createResponse = await app
+    const createResponse = await ctx.app
       .request()
       .post('/link')
       .set('token', token)
@@ -114,16 +96,16 @@ describe('LinkController', () => {
       data: `${config.link_generator.linksPrefix}${definedHash}`,
     });
 
-    await app.request().get(`/link/${definedHash}`).expect(302).expect('Location', targetUrl);
-    await app.request().get(`/${definedHash}`).expect(302).expect('Location', targetUrl);
+    await ctx.app.request().get(`/link/${definedHash}`).expect(302).expect('Location', targetUrl);
+    await ctx.app.request().get(`/${definedHash}`).expect(302).expect('Location', targetUrl);
   });
 
   it('should open a link created without small or with small false', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
     const targetUrl = 'https://example.com/opened';
     for (const extra of [{}, { small: false }]) {
-      const created = await app
+      const created = await ctx.app
         .request()
         .post('/link')
         .set('token', token)
@@ -133,47 +115,47 @@ describe('LinkController', () => {
       const link: string = created.body.data;
       expect(link.startsWith(config.link_generator.linksPrefix)).toBe(true);
       const hash = link.split('/').pop();
-      await app.request().get(`/link/${hash}`).expect(302).expect('Location', targetUrl);
+      await ctx.app.request().get(`/link/${hash}`).expect(302).expect('Location', targetUrl);
     }
   });
 
   it('should answer an error for an unknown hash', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
-    const response = await app.request().get('/link/unknown-hash-value').expect(500);
+    const response = await ctx.app.request().get('/link/unknown-hash-value').expect(500);
     expect(JSON.stringify(response.body)).toContain('Wrong URL.');
   });
 
   it('should reject simple link create with a non-http(s) url', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
     for (const url of ['file:///etc/passwd', 'ftp://example.com/x', 'not a url']) {
-      await app.request().post('/link').set('token', token).send({ type: 'simple', options: { url }, small: true }).expect(400);
+      await ctx.app.request().post('/link').set('token', token).send({ type: 'simple', options: { url }, small: true }).expect(400);
     }
   });
 
   it('should redirect a simple link without redirect flag and never fetch the url', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
     const definedHash = `simple-noredirect-${Date.now()}`;
     const targetUrl = 'http://127.0.0.1:1/';
 
-    await app
+    await ctx.app
       .request()
       .post('/link')
       .set('token', token)
       .send({ type: 'simple', options: { url: targetUrl, method: 'POST' }, small: true, definedHash })
       .expect(200);
 
-    await app.request().get(`/${definedHash}`).expect(302).expect('Location', targetUrl);
+    await ctx.app.request().get(`/${definedHash}`).expect(302).expect('Location', targetUrl);
   });
 
   it('should reject duplicated definedHash on /link create', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
     const definedHash = `duplicate-hash-${Date.now()}`;
 
-    await app
+    await ctx.app
       .request()
       .post('/link')
       .set('token', token)
@@ -188,7 +170,7 @@ describe('LinkController', () => {
       })
       .expect(200);
 
-    const duplicateResponse = await app
+    const duplicateResponse = await ctx.app
       .request()
       .post('/link')
       .set('token', token)
@@ -211,11 +193,11 @@ describe('LinkController', () => {
   });
 
   it('should return provider error for /:hash/template with simple provider', async () => {
-    app = await TestApp.setup();
+    await ctx.setup();
 
     const definedHash = `template-error-${Date.now()}`;
 
-    await app
+    await ctx.app
       .request()
       .post('/link')
       .set('token', token)
@@ -230,7 +212,7 @@ describe('LinkController', () => {
       })
       .expect(200);
 
-    const response = await app.request().get(`/${definedHash}/template`).expect(500);
+    const response = await ctx.app.request().get(`/${definedHash}/template`).expect(500);
     expect(response.body).toEqual({
       error: {
         message: 'Provider error.',

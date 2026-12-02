@@ -1,7 +1,6 @@
 import type { Response as SupertestResponse } from 'supertest';
 
 import { TestApp } from './test-app';
-import { prepareFixtures } from './fixtures';
 
 const TEST_USER_ID = '61efddaa351d6219eee09043';
 
@@ -38,16 +37,12 @@ const ACCESS_HISTORY_FIXTURES = [
 ];
 
 describe('Access History Controller', () => {
-  let app: TestApp;
+  const ctx = TestApp.use({ adminUnits: false });
 
   beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-    await prepareFixtures(app);
-
     // Ensure the security admin unit (1000001) has our test user as a member so
     // the auth middleware grants access to /access-history.
-    await app.model('unit').upsert({
+    await ctx.app.model('unit').upsert({
       id: 1000001,
       parent_id: null,
       based_on: [],
@@ -64,21 +59,8 @@ describe('Access History Controller', () => {
     });
 
     for (const entry of ACCESS_HISTORY_FIXTURES) {
-      await app.model('accessHistory').create(entry);
+      await ctx.app.model('accessHistory').create(entry);
     }
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
   });
 
   // Helper: set up auth nock for every request
@@ -97,14 +79,14 @@ describe('Access History Controller', () => {
 
   describe('GET /access-history', () => {
     it('should require authentication', async () => {
-      await app.request().get('/access-history').expect(401);
+      await ctx.app.request().get('/access-history').expect(401);
     });
 
     it('should return all entries with no filter', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-      mockAuth(app, payload);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      mockAuth(ctx.app, payload);
 
-      await app
+      await ctx.app
         .request()
         .get('/access-history')
         .set('token', jwt)
@@ -116,10 +98,10 @@ describe('Access History Controller', () => {
     });
 
     it('should return 0 results for a non-matching search term', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-      mockAuth(app, payload);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      mockAuth(ctx.app, payload);
 
-      await app
+      await ctx.app
         .request()
         .get('/access-history')
         .query({ 'filters[search]': 'zzz_no_match_xyz' })
@@ -132,11 +114,11 @@ describe('Access History Controller', () => {
     });
 
     it('should return only matching entries for a partial search term', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-      mockAuth(app, payload);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      mockAuth(ctx.app, payload);
 
       // 'Alpha' matches 'Alpha User' but not 'Beta Tester'
-      await app
+      await ctx.app
         .request()
         .get('/access-history')
         .query({ 'filters[search]': 'Alpha' })
@@ -150,11 +132,11 @@ describe('Access History Controller', () => {
     });
 
     it('should match against init_user_name', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-      mockAuth(app, payload);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      mockAuth(ctx.app, payload);
 
       // 'Liquio Admin' is the init_user_name for all fixtures
-      await app
+      await ctx.app
         .request()
         .get('/access-history')
         .query({ 'filters[search]': 'Liquio Admin' })
@@ -166,11 +148,11 @@ describe('Access History Controller', () => {
     });
 
     it('should return entries for a case-insensitive partial match', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-      mockAuth(app, payload);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      mockAuth(ctx.app, payload);
 
       // 'beta' (lowercase) should match 'Beta Tester'
-      await app
+      await ctx.app
         .request()
         .get('/access-history')
         .query({ 'filters[search]': 'beta' })

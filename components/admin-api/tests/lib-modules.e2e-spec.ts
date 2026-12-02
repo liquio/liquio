@@ -28,25 +28,7 @@ import { getConfig, getDb } from '../src/lib/context';
 const NOTIFIER = 'http://notification:8080';
 
 describe('Library modules', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
+  const ctx = TestApp.use({ fixtures: false, adminUnits: false });
 
   describe('config checks', () => {
     const goodConfig = () => ({
@@ -218,27 +200,27 @@ describe('Library modules', () => {
 
   describe('HttpRequest', () => {
     it('sends JSON and plain bodies and returns parsed bodies', async () => {
-      app.nock(NOTIFIER).post('/echo', { a: 1 }).reply(200, { ok: true });
+      ctx.app.nock(NOTIFIER).post('/echo', { a: 1 }).reply(200, { ok: true });
       expect(await HttpRequest.send({ url: `${NOTIFIER}/echo`, method: HttpRequest.Methods.POST, body: JSON.stringify({ a: 1 }) })).toEqual({
         ok: true,
       });
 
-      app.nock(NOTIFIER).post('/plain', 'raw text').reply(200, 'text response');
+      ctx.app.nock(NOTIFIER).post('/plain', 'raw text').reply(200, 'text response');
       expect(await HttpRequest.send({ url: `${NOTIFIER}/plain`, method: HttpRequest.Methods.POST, body: 'raw text' })).toBe('text response');
 
-      app.nock(NOTIFIER).get('/text').reply(200, '{"parsed":true}', { 'content-type': 'text/plain' });
+      ctx.app.nock(NOTIFIER).get('/text').reply(200, '{"parsed":true}', { 'content-type': 'text/plain' });
       expect(await HttpRequest.send({ url: `${NOTIFIER}/text`, method: HttpRequest.Methods.GET })).toEqual({ parsed: true });
     });
 
     it('returns the full response when requested and does not throw on HTTP errors', async () => {
-      app.nock(NOTIFIER).get('/missing').reply(404, { error: 'missing' });
+      ctx.app.nock(NOTIFIER).get('/missing').reply(404, { error: 'missing' });
       const full: any = await HttpRequest.send({ url: `${NOTIFIER}/missing`, method: HttpRequest.Methods.GET, headers: { a: 'b' } }, true);
       expect(full.response.status).toBe(404);
       expect(full.body).toEqual({ error: 'missing' });
     });
 
     it('throws a clean error on network failures', async () => {
-      app.nock(NOTIFIER).get('/down').replyWithError('socket hang up');
+      ctx.app.nock(NOTIFIER).get('/down').replyWithError('socket hang up');
       await expect(HttpRequest.send({ url: `${NOTIFIER}/down`, method: HttpRequest.Methods.GET })).rejects.toThrow('socket hang up');
     });
 
@@ -254,18 +236,18 @@ describe('Library modules', () => {
   describe('HttpClient', () => {
     it('performs requests and reports HTTP errors', async () => {
       const client = new HttpClient({ requestTimeout: 5000 });
-      app.nock(NOTIFIER).get('/ok').reply(200, { fine: true });
+      ctx.app.nock(NOTIFIER).get('/ok').reply(200, { fine: true });
       const response = await client.request(`${NOTIFIER}/ok`, { method: 'GET' }, 'test-ok');
       expect(await response.json()).toEqual({ fine: true });
 
-      app.nock(NOTIFIER).get('/bad').reply(500, 'oops');
+      ctx.app.nock(NOTIFIER).get('/bad').reply(500, 'oops');
       await expect(client.request(`${NOTIFIER}/bad`, { method: 'GET' }, 'test-bad')).rejects.toMatchObject({ httpStatusCode: 502 });
 
-      app.nock(NOTIFIER).get('/tolerated').reply(404, 'nope');
+      ctx.app.nock(NOTIFIER).get('/tolerated').reply(404, 'nope');
       const tolerated = await client.request(`${NOTIFIER}/tolerated`, { method: 'GET' }, 'test-tolerated', { isDoNotCheckHTTPErrorCode: true });
       expect(tolerated.status).toBe(404);
 
-      app.nock(NOTIFIER).get('/network').replyWithError('connection reset');
+      ctx.app.nock(NOTIFIER).get('/network').replyWithError('connection reset');
       await expect(client.request(`${NOTIFIER}/network`, { method: 'GET' }, 'test-network')).rejects.toBeDefined();
     });
   });
@@ -289,12 +271,12 @@ describe('Library modules', () => {
       (SystemNotifier as any).singleton = undefined;
       const notifier = new SystemNotifier();
 
-      app.nock(NOTIFIER).post('/message/emailsList').reply(200, { sent: true });
+      ctx.app.nock(NOTIFIER).post('/message/emailsList').reply(200, { sent: true });
       const result = await notifier.sendEmails('workflow-1');
       expect(result.data.full_message).toBe('See http://admin.local/process/workflow-1');
       expect(result.response).toEqual({ sent: true });
 
-      app.nock(NOTIFIER).post('/message/emailsList').replyWithError('mail down');
+      ctx.app.nock(NOTIFIER).post('/message/emailsList').replyWithError('mail down');
       await expect(notifier.sendEmails('workflow-2')).rejects.toThrow('mail down');
     });
   });

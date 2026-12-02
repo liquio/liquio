@@ -142,7 +142,7 @@
     "react-pdf-html": "^2.1.4",
     "react-perfect-scrollbar": "1.5.8",
     "react-query": "1.2.0",
-    "react-quill": "^2.0.0",
+    "react-quill-new": "^3.8.3",
     "react-redux": "9.3.0",
     "react-render-html": "0.6.0",
     "react-resize-detector": "^12.3.0",

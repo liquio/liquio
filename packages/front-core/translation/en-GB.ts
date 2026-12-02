@@ -823,6 +823,7 @@ export default {
     waitAlert: 'Verifying... please wait.'
   },
   Elements: {
+    ControlRenderError: 'This field could not be displayed.',
     Mode: 'Mode',
     Mocks: 'Mocks',
     AddMock: 'Add Mock',

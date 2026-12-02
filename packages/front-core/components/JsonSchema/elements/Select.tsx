@@ -111,10 +111,11 @@ const SelectComponent = ({
       variant={variant}
     >
       {description ? (
-        <InputLabel htmlFor={path.join('-')}>{description}</InputLabel>
+        <InputLabel id={`${path.join('-')}-label`} htmlFor={path.join('-')}>{description}</InputLabel>
       ) : null}
 
       <Select
+        labelId={description ? `${path.join('-')}-label` : undefined}
         aria-label={description}
         variant={variant}
         autoFocus={autoFocus}

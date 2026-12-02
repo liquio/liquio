@@ -147,6 +147,26 @@ export class TestApp {
     nock.activate();
   }
 
+  // Register the hooks that boot the shared containers and the app once for the spec file, and return the handle holding the app.
+  static use(options: { redis?: boolean; override?: Record<string, any> } = {}): { readonly app: TestApp } {
+    const handle: { app: TestApp } = { app: undefined as any };
+    beforeAll(async () => {
+      await TestApp.beforeAll(options);
+      handle.app = await TestApp.setup();
+    });
+    afterAll(async () => {
+      await handle.app?.destroy();
+      await TestApp.afterAll();
+    });
+    beforeEach(async () => {
+      await TestApp.beforeEach();
+    });
+    afterEach(async () => {
+      await TestApp.afterEach();
+    });
+    return handle;
+  }
+
   // There are no migrations in cabinet-api: the `units` table is owned by the manager component.
   static async createSchema(dbConfig) {
     const client = new pg.Client({

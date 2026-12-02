@@ -7,11 +7,12 @@ import { Tooltip, IconButton, Typography, Button } from '@mui/material';
 import withStyles, { WithStyles } from '@mui/styles/withStyles';
 import AddIcon from '@mui/icons-material/Add';
 import VisibilityIcon from '@mui/icons-material/Visibility';
-import { DragOverlay } from '@dnd-kit/core';
+import { DragOverlay, useDndMonitor } from '@dnd-kit/core';
 
 import EditIcon from 'assets/icons/edit_icon.svg';
+import { findDraggingSnippet } from './findDraggingSnippet';
 import storage from 'helpers/storage';
-import DraggableElementTyped from './DraggableElement';
+import DraggableElementTyped, { SnippetElementView } from './DraggableElement';
 
 // `DraggableElement`'s own `SnippetElement`/prop shapes are declared
 // separately from this file's locally-declared equivalents (structurally
@@ -307,6 +308,18 @@ const GroupedElementList = ({
     return [...acc, ...group.elements];
   }, []);
 
+  const draggingSnippet = findDraggingSnippet(allElements, draggingElement);
+
+  try {
+    useDndMonitor({
+      onDragStart: ({ active }) => setDraggingElement(active.id),
+      onDragEnd: () => setDraggingElement(null),
+      onDragCancel: () => setDraggingElement(null)
+    });
+  } catch {
+    // Rendered without a DndContext (e.g. cabinet): no drag state to track.
+  }
+
   sortArray(sortedGroups, {
     by: ['sortIndex'],
     order: ['asc']
@@ -461,14 +474,7 @@ const GroupedElementList = ({
       {openContainer || (search || '').length ? renderGroupedSnippets('container') : null}
 
       <DragOverlay>
-        {draggingElement ? (
-          <DraggableElement
-            index={-1}
-            moveSnippet={() => {}}
-            element={allElements.find((item) => item.id === draggingElement)}
-            visualEditor={visualEditor}
-          />
-        ) : null}
+        {draggingSnippet ? <SnippetElementView element={draggingSnippet} visualEditor={visualEditor} /> : null}
       </DragOverlay>
       <div className={classes.divider} />
     </>

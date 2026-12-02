@@ -4,6 +4,7 @@ import React, { Suspense } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import objectPath from 'object-path';
 
+import ControlErrorBoundary from 'components/JsonSchema/components/ControlErrorBoundary';
 import ProgressLine from 'components/Preloader/ProgressLine';
 import Preloader from 'components/Preloader';
 import formElements from 'components/JsonSchema/elements';
@@ -381,6 +382,11 @@ const SchemaForm = (rawProps: SchemaFormProps) => {
   });
 
   const controlComponent = (
+    <ControlErrorBoundary
+      path={stringifiedPath}
+      control={componentName as string}
+      resetKey={`${stringifiedPath}|${componentName}`}
+    >
     <Suspense fallback={<ProgressLine />}>
       <FormControl
         {...(schema as unknown as Record<string, unknown>)}
@@ -399,6 +405,7 @@ const SchemaForm = (rawProps: SchemaFormProps) => {
         renderOneLine={renderOneLine}
       />
     </Suspense>
+    </ControlErrorBoundary>
   );
   if (withTooltip && !controlIsHidden) {
     return (

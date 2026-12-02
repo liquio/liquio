@@ -4,19 +4,110 @@ import { AddressInfo } from 'node:net';
 import express from 'express';
 import nock from 'nock';
 import supertest from 'supertest';
-import { getTraceId } from '@liquio/back-core';
 
+import { TASK_FIXTURES, DOCUMENT_FIXTURES, WORKFLOW_FIXTURES } from './fixtures';
+import { expectAuthRequired } from './helpers/auth_guard';
+import { TestApp } from './test-app';
 import { HttpRequest } from '../src/lib/http_request';
+import { getConfig, getModels } from '../src/lib/context';
+import { routes } from '../src/services/router/routes';
 
-// Mock the async_local_storage module
-jest.mock('@liquio/back-core', () => ({
-  getTraceId: jest.fn(),
-}));
+const ctx = TestApp.use();
+
+describe('CustomInterface Controller', () => {
+  const TEST_USER_ID = '61efddaa351d6219eee0904b';
+
+  const mockUserAuth = (payload) => {
+    ctx.app.nockId
+      .get('/user/info')
+      .query({ access_token: payload.authTokens.accessToken })
+      .once()
+      .reply(200, { userId: TEST_USER_ID, role: 'individual', services: {} });
+  };
+
+  describe('GET /custom-interfaces', () => {
+    it('requires auth', async () => {
+      await expectAuthRequired(ctx.app, 'get', '/custom-interfaces');
+    });
+
+    it('returns a list of custom interfaces for an authenticated user', async () => {
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      mockUserAuth(payload);
+
+      await ctx.app
+        .request()
+        .get('/custom-interfaces')
+        .query({ route: 'test-route' })
+        .set('token', jwt)
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toHaveProperty('data');
+        });
+    });
+  });
+});
+
+describe('Dictionary Controller', () => {
+  describe('GET /dictionaries', () => {
+    it('returns all dictionaries', async () => {
+      await ctx.app
+        .request()
+        .get('/dictionaries')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toHaveProperty('data');
+        });
+    });
+  });
+
+  describe('GET /dictionaries/:name', () => {
+    it('returns 404 for an unknown dictionary name', async () => {
+      await ctx.app
+        .request()
+        .get('/dictionaries/does-not-exist')
+        .expect(404)
+        .expect((response) => {
+          expect(response.body.error.message).toContain("doesn't exist");
+        });
+    });
+  });
+});
+
+describe('Fixture entities over HTTP', () => {
+  const PERFORMER_ID = 'test';
+  const task = TASK_FIXTURES[0];
+  const document = DOCUMENT_FIXTURES.find((item) => item.id === task.document_id);
+  const workflow = WORKFLOW_FIXTURES.find((item) => item.id === task.workflow_id);
+
+  const get = async (userId: string, path: string) => {
+    const { jwt, payload } = ctx.app.generateUserToken(userId);
+    ctx.app.nockId.get('/user/info').query({ access_token: payload.authTokens.accessToken }).once().reply(200, {
+      userId,
+      role: 'individual',
+      services: {},
+    });
+    return ctx.app.request().get(path).set('token', jwt);
+  };
+
+  it.each([
+    ['document', `/documents/${document?.id}`],
+    ['workflow', `/workflows/${workflow?.id}`],
+    ['workflow tasks', `/tasks?workflow_id=${workflow?.id}`],
+  ])('performer reads %s', async (_name, path) => {
+    const response = await get(PERFORMER_ID, path);
+    expect(response.status).toBe(200);
+  });
+});
 
 describe('HttpRequest', () => {
+  const backCore = require('@liquio/back-core');
+
+  let getTraceId: jest.SpyInstance;
+
   beforeEach(() => {
     // Reset all mocks before each test
     jest.clearAllMocks();
+    getTraceId = jest.spyOn(backCore, 'getTraceId');
     (getTraceId as any).mockReturnValue('test-trace-id-123');
 
     // Clean all nock interceptors
@@ -29,10 +120,8 @@ describe('HttpRequest', () => {
   });
 
   afterAll(() => {
-    // Unpatch node:http. It is shared by every test file in this jest worker, while each file gets its
-    // own nock instance, so a later file's nock.restore() cannot undo this file's interceptor.
+    getTraceId.mockRestore();
     nock.cleanAll();
-    nock.restore();
   });
 
   describe('Static Properties', () => {
@@ -500,5 +589,241 @@ describe('HttpRequest', () => {
       // Should return the raw string when JSON parsing fails
       expect(result).toBe(malformedJson);
     });
+  });
+});
+
+describe('Module Controller', () => {
+  describe('GET /modules', () => {
+    it('returns the configured modules', async () => {
+      await ctx.app
+        .request()
+        .get('/modules')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toHaveProperty('data');
+          expect(response.body.data).toEqual(getConfig().modules);
+        });
+    });
+  });
+});
+
+describe('Monitor Controller', () => {
+  describe('GET /monitor/system', () => {
+    it('requires auth', async () => {
+      await expectAuthRequired(ctx.app, 'get', '/monitor/system');
+    });
+  });
+});
+
+describe('Ping Controller', () => {
+  const BASIC_AUTH_TOKEN_RAW = 'cGluZzpwaW5n';
+  const BASIC_AUTH_TOKEN = `Basic ${BASIC_AUTH_TOKEN_RAW}`;
+
+  describe('GET /test/ping', () => {
+    it('returns a pong message', async () => {
+      await ctx.app
+        .request()
+        .get('/test/ping')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body).toHaveProperty('data');
+          expect(response.body.data).toMatchObject({ message: 'pong' });
+        });
+    });
+
+    it('returns only pong and ignores health_check, payment and sign without auth', async () => {
+      await ctx.app
+        .request()
+        .get('/test/ping?health_check=true&payment=true&sign=true')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toEqual({ message: 'pong' });
+        });
+    });
+  });
+
+  describe('POST /test/ping', () => {
+    it('returns a pong message', async () => {
+      await ctx.app
+        .request()
+        .post('/test/ping')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toMatchObject({ message: 'pong' });
+        });
+    });
+
+    it('returns only pong and ignores health_check without auth', async () => {
+      await ctx.app
+        .request()
+        .post('/test/ping?health_check=true')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toEqual({ message: 'pong' });
+        });
+    });
+  });
+
+  describe('/test/ping_with_auth', () => {
+    it('requires basic auth credentials', async () => {
+      await ctx.app.request().get('/test/ping_with_auth?health_check=true').expect(401);
+      await ctx.app.request().post('/test/ping_with_auth?health_check=true').expect(401);
+    });
+
+    it('rejects an unknown basic auth token', async () => {
+      await ctx.app.request().get('/test/ping_with_auth').set('Authorization', 'Basic d3Jvbmc6d3Jvbmc=').expect(401);
+    });
+
+    it('returns pong and processPid when authenticated', async () => {
+      getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
+
+      await ctx.app
+        .request()
+        .get('/test/ping_with_auth')
+        .set('Authorization', BASIC_AUTH_TOKEN)
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toMatchObject({ message: 'pong' });
+          expect(typeof response.body.data.processPid).toBe('number');
+          expect(response.body.data).not.toHaveProperty('authResponse');
+        });
+    });
+
+    it('returns the dependency flags when authenticated and health_check is requested', async () => {
+      getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
+
+      await ctx.app
+        .request()
+        .get('/test/ping_with_auth?health_check=true')
+        .set('Authorization', BASIC_AUTH_TOKEN)
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toMatchObject({ message: 'pong' });
+          expect(response.body.data).toHaveProperty('authResponse');
+          expect(response.body.data).toHaveProperty('notifyResponse');
+          expect(response.body.data).toHaveProperty('registerServiceResponse');
+        });
+    }, 30000);
+  });
+
+  describe('GET /test/ping/services', () => {
+    it('requires basic auth credentials', async () => {
+      await ctx.app.request().get('/test/ping/services').expect(401);
+      await ctx.app.request().get('/test/ping/services').set('Authorization', 'Basic d3Jvbmc6d3Jvbmc=').expect(401);
+    });
+
+    it('returns an aggregated ping response when authenticated', async () => {
+      getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
+
+      await ctx.app
+        .request()
+        .get('/test/ping/services')
+        .set('Authorization', BASIC_AUTH_TOKEN)
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toHaveProperty('taskResponse');
+        });
+    }, 30000);
+  });
+
+  describe('GET /test/ping/committed-documents/:document_template_id', () => {
+    it('requires basic auth credentials', async () => {
+      await ctx.app.request().get('/test/ping/committed-documents/placeholder').expect(401);
+    });
+
+    it('returns 404 instead of 500 when ping_documents is not configured', async () => {
+      getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
+      delete getConfig().ping_documents;
+
+      await ctx.app.request().get('/test/ping/committed-documents/placeholder').set('Authorization', BASIC_AUTH_TOKEN).expect(404);
+    });
+
+    it('returns 400 for a template that is not in the configured map', async () => {
+      getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
+      getConfig().ping_documents = { committedDocumentsTemplateIdsToHoursMap: { known: 1 } };
+
+      try {
+        await ctx.app.request().get('/test/ping/committed-documents/placeholder').set('Authorization', BASIC_AUTH_TOKEN).expect(400);
+      } finally {
+        delete getConfig().ping_documents;
+      }
+    });
+  });
+
+  describe('error disclosure', () => {
+    it('does not leak SQL text of a forced 5xx', async () => {
+      getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
+      getConfig().ping_documents = { committedDocumentsTemplateIdsToHoursMap: { known: 1 } };
+      const spy = jest
+        .spyOn(getModels().document, 'checkExists')
+        .mockRejectedValue(new Error('SequelizeDatabaseError: relation "documents" does not exist'));
+
+      try {
+        const response = await ctx.app.request().get('/test/ping/committed-documents/known').set('Authorization', BASIC_AUTH_TOKEN).expect(500);
+        expect(response.body.error.message).toBe('Internal server error');
+        expect(JSON.stringify(response.body)).not.toMatch(/Sequelize|documents/);
+        expect(response.body.traceId).toBeDefined();
+      } finally {
+        spy.mockRestore();
+        delete getConfig().ping_documents;
+      }
+    });
+
+    it('does not leak parser details of a malformed JSON body', async () => {
+      const response = await ctx.app.request().post('/test/ping').set('Content-Type', 'application/json').send('{"a": SECRET');
+      expect(response.status).toBeLessThan(500);
+      expect(JSON.stringify(response.body)).not.toContain('SECRET');
+    });
+  });
+
+  describe('GET /healthz', () => {
+    it('returns ok status', async () => {
+      await ctx.app
+        .request()
+        .get('/healthz')
+        .expect(200)
+        .expect((response) => {
+          expect(response.body.data).toEqual({ status: 'ok' });
+        });
+    });
+  });
+});
+
+describe('Authenticated routes: validation and not-found paths', () => {
+  const USER_ID = '61efddaa351d6219eee09043';
+  const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+  const individualRoutes = Object.entries(routes as Record<string, any>)
+    .filter(([, description]) => Array.isArray(description.auth) && description.auth.includes('individual'))
+    .map(([key]) => key.split(' '))
+    // Answers 401 to users who are not a head of the unit (covered separately below).
+    .filter(([, path]) => path !== '/units/:id/as-head');
+
+  const send = async (method: string, path: string, body?: object) => {
+    const { jwt, payload } = ctx.app.generateUserToken(USER_ID);
+    ctx.app.nockId.get('/user/info').query({ access_token: payload.authTokens.accessToken }).once().reply(200, {
+      userId: USER_ID,
+      role: 'individual',
+      services: {},
+    });
+    const request = ctx.app.request()[method.toLowerCase()](path).set('token', jwt);
+    return body ? request.send(body) : request;
+  };
+
+  it('has individual routes to check', () => {
+    expect(individualRoutes.length).toBeGreaterThan(50);
+  });
+
+  it.each(individualRoutes)('%s %s with an empty request is routed and answers JSON for an authenticated user', async (method, path) => {
+    const url = path.replace(/:[A-Za-z_]+/g, UNKNOWN_ID);
+    const response = await send(method, url, ['POST', 'PUT', 'PATCH'].includes(method) ? {} : undefined);
+    expect(response.status).not.toBe(401);
+    expect(response.status).not.toBe(405);
+    expect(response.headers['content-type']).toMatch(/json/);
+  });
+
+  it('GET /units/:id/as-head answers 401 to a user who is not the head of the unit', async () => {
+    const response = await send('GET', `/units/${UNKNOWN_ID}/as-head`);
+    expect(response.status).toBe(401);
   });
 });

@@ -1,12 +1,8 @@
 import { TestApp } from './test-app';
 
 describe('EventBusiness - Request type events', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-
-    app = await TestApp.setup({
+  const ctx = TestApp.use({
+    config: {
       requester: {
         externalService: {
           externalSystem: {
@@ -18,25 +14,13 @@ describe('EventBusiness - Request type events', () => {
           },
         },
       },
-    });
-  });
-
-  afterAll(async () => {
-    await TestApp.afterAll(app);
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach(app);
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach(app);
+    },
   });
 
   describe('Request type events with external service', () => {
     it('should send request to external service and store result', async () => {
       // Mock external service API responses
-      app
+      ctx.app
         .nock('http://external-system.local')
         .post('/', {
           workflowId: 'a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d',
@@ -53,7 +37,7 @@ describe('EventBusiness - Request type events', () => {
       const WORKFLOW_ID = 'a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -67,7 +51,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create event templates
-      await app
+      await ctx.app
         .model('eventTemplate')
         .bulkCreate([
           {
@@ -107,7 +91,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create event templates'));
 
       // Create document templates
-      await app
+      await ctx.app
         .model('documentTemplate')
         .bulkCreate([
           {
@@ -126,7 +110,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create document templates'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -144,7 +128,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger scheduling event
-      const scheduleResult = await app.eventBusiness.createFromMessage({
+      const scheduleResult = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: SCHEDULE_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -153,7 +137,7 @@ describe('EventBusiness - Request type events', () => {
 
       // Verify scheduling event created correct event record
       {
-        const [event] = await app.model('event').findAll({
+        const [event] = await ctx.app.model('event').findAll({
           where: { event_template_id: SCHEDULE_EVENT_TEMPLATE_ID },
         });
         expect(event).toMatchObject({
@@ -176,9 +160,9 @@ describe('EventBusiness - Request type events', () => {
     });
 
     it('should handle API error when sending request to external service', async () => {
-      app.log.clear();
+      ctx.app.log.clear();
       // Mock external service API to return 400 error for invalid request
-      app.nock('http://external-system.local').post('/').matchHeader('Authorization', 'Basic dGVzdC11c2VyOnRlc3QtcGFzcw==').reply(400, {
+      ctx.app.nock('http://external-system.local').post('/').matchHeader('Authorization', 'Basic dGVzdC11c2VyOnRlc3QtcGFzcw==').reply(400, {
         error: 'Bad Request',
         message: 'Invalid request parameters',
         details: 'taskName is required',
@@ -191,7 +175,7 @@ describe('EventBusiness - Request type events', () => {
       const WORKFLOW_ID = 'b2c3d4e5-f6a5-4b8c-9d0e-1f2a3b4c5d6e';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -205,7 +189,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create event template with missing required parameter
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: ERROR_EVENT_TEMPLATE_ID,
@@ -227,7 +211,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create event template'));
 
       // Create document template
-      await app
+      await ctx.app
         .model('documentTemplate')
         .create({
           id: ERROR_DOCUMENT_TEMPLATE_ID,
@@ -238,7 +222,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create document template'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -256,7 +240,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger scheduling event - this should succeed but no event is created due to error
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: ERROR_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -264,10 +248,10 @@ describe('EventBusiness - Request type events', () => {
       expect(result).toBe(true);
 
       // Verify the error was logged
-      expect(app.log.logs.find((log) => log.type === 'external-service-error|send-error')).toBeDefined();
+      expect(ctx.app.log.logs.find((log) => log.type === 'external-service-error|send-error')).toBeDefined();
 
       // Verify no event was created due to the API error
-      const events = await app.model('event').findAll({
+      const events = await ctx.app.model('event').findAll({
         where: { event_template_id: ERROR_EVENT_TEMPLATE_ID },
       });
 
@@ -275,9 +259,9 @@ describe('EventBusiness - Request type events', () => {
     });
 
     it('should handle API error when retrieving non-existing task result', async () => {
-      app.log.clear();
+      ctx.app.log.clear();
       // Mock external service API to return 404 error for non-existing task
-      app.nock('http://external-system.local').post('/').matchHeader('Authorization', 'Basic dGVzdC11c2VyOnRlc3QtcGFzcw==').reply(404, {
+      ctx.app.nock('http://external-system.local').post('/').matchHeader('Authorization', 'Basic dGVzdC11c2VyOnRlc3QtcGFzcw==').reply(404, {
         error: 'Not Found',
         message: 'Task not found',
         details: 'The requested task ID does not exist or has expired',
@@ -290,7 +274,7 @@ describe('EventBusiness - Request type events', () => {
       const WORKFLOW_ID = 'c3d4e5f6-a5b8-4c9d-0e1f-2a3b4c5d6e7f';
 
       // Create workflow template
-      await app
+      await ctx.app
         .model('workflowTemplate')
         .create({
           id: WORKFLOW_TEMPLATE_ID,
@@ -304,7 +288,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create workflowTemplate'));
 
       // Create event template for retrieving non-existing task
-      await app
+      await ctx.app
         .model('eventTemplate')
         .create({
           id: RETRIEVE_ERROR_EVENT_TEMPLATE_ID,
@@ -324,7 +308,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create event template'));
 
       // Create document template
-      await app
+      await ctx.app
         .model('documentTemplate')
         .create({
           id: RETRIEVE_ERROR_DOCUMENT_TEMPLATE_ID,
@@ -335,7 +319,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create document template'));
 
       // Create workflow instance
-      await app
+      await ctx.app
         .model('workflow')
         .create({
           id: WORKFLOW_ID,
@@ -353,7 +337,7 @@ describe('EventBusiness - Request type events', () => {
         .catch(TestApp.catch('Failed to create workflow'));
 
       // Trigger retrieve event - this should succeed but no event is created due to error
-      const result = await app.eventBusiness.createFromMessage({
+      const result = await ctx.app.eventBusiness.createFromMessage({
         workflowId: WORKFLOW_ID,
         eventTemplateId: RETRIEVE_ERROR_EVENT_TEMPLATE_ID,
         workflowTemplateId: WORKFLOW_TEMPLATE_ID,
@@ -361,10 +345,10 @@ describe('EventBusiness - Request type events', () => {
       expect(result).toBe(true);
 
       // Verify the error was logged
-      expect(app.log.logs.find((log) => log.type === 'external-service-error|send-error')).toBeDefined();
+      expect(ctx.app.log.logs.find((log) => log.type === 'external-service-error|send-error')).toBeDefined();
 
       // Verify no event was created due to the API error
-      const events = await app.model('event').findAll({
+      const events = await ctx.app.model('event').findAll({
         where: { event_template_id: RETRIEVE_ERROR_EVENT_TEMPLATE_ID },
       });
 
