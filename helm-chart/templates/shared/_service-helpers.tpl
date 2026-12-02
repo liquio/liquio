@@ -41,7 +41,7 @@ Per-service image tag versions managed in chart templates.
   "notification" "1.0.12"
   "pdf-generator" "1.0.11"
   "persist-link" "1.0.10"
-  "register" "1.0.12"
+  "register" "1.0.13"
   "sign-tool" "1.0.9"
   "task" "1.0.14"
 -}}
