@@ -9,14 +9,16 @@ ENV CI=true GENERATE_SOURCEMAP=${GENERATE_SOURCEMAP} DISABLE_ESLINT_PLUGIN=${DIS
 
 # Mirror the monorepo layout so the "core": "file:../../packages/front-core"
 # dependency in package.json resolves to the same relative path it does on disk.
+# Only the manifests are copied before npm ci, so source changes keep the install layer cached.
 WORKDIR /build/packages/front-core
-COPY --from=core . .
+COPY --from=core package.json ./
 
 WORKDIR /build/components/cabinet-front
-COPY package*.json .
-RUN npm ci
+COPY package*.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 # Prepare the source code
+COPY --from=core . /build/packages/front-core/
 COPY . .
 
 # Update the version and build the application

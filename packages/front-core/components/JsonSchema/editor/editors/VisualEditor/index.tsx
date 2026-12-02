@@ -21,7 +21,9 @@ interface VisualEditorProps {
   onChange?: (value: string) => void;
 }
 
-const VisualEditorComponent = ({ value = '', onChange = () => {} }: VisualEditorProps) => {
+const noop = () => {};
+
+const VisualEditorComponent = ({ value = '', onChange = noop }: VisualEditorProps) => {
   const {
     schema,
     handleChange: setSchema,

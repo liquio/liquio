@@ -25,11 +25,12 @@ export const SelectEditorMode = ({ value, errors, onChange }: SelectEditorModePr
     <Tabs value={value} className={classes.tabs} onChange={(_: React.SyntheticEvent, next: EditorMode) => onChange(next)}>
       <Tab
         value="visual"
+        aria-label="Visual editor"
         disabled={hasErrors}
         className={classNames(classes.tabButton, { [classes.disableClose]: hasErrors })}
         label={<FormatShapesIcon style={{ fontSize: 20 }} />}
       />
-      <Tab value="code" className={classes.tabButton} label={<DataObjectIcon style={{ fontSize: 20 }} />} />
+      <Tab value="code" aria-label="JSON editor" className={classes.tabButton} label={<DataObjectIcon style={{ fontSize: 20 }} />} />
     </Tabs>
   );
 };

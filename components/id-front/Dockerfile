@@ -7,7 +7,7 @@ WORKDIR /var/www/app
 
 # Install dependencies
 COPY package*.json /var/www/app/
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 
 # Build the frontend with production configuration
 COPY . /var/www/app
