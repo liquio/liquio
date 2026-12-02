@@ -260,6 +260,23 @@ export class TestApp {
     nock.restore();
   }
 
+  // Register the hooks that boot the shared container and the app once for the spec file, and return the handle holding the app.
+  static use(options: { providers?: any; preview?: any } = {}): { readonly app: TestApp } {
+    const handle: { app: TestApp } = { app: undefined as any };
+    beforeAll(async () => {
+      await TestApp.beforeAll(options);
+      handle.app = await TestApp.setup();
+    });
+    afterAll(async () => {
+      await handle.app?.destroy();
+      await TestApp.afterAll();
+    });
+    beforeEach(async () => {
+      await TestApp.beforeEach();
+    });
+    return handle;
+  }
+
   // Obtain a client instance to interact with the application.
   request() {
     const address = `http://${this.config.server.hostname}:${this.config.server.port}`;

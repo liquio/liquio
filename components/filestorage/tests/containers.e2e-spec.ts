@@ -3,29 +3,15 @@ import { TestApp, TEST_AUTH_HEADER } from './test-app';
 const AUTH_HEADER = TEST_AUTH_HEADER;
 
 describe('Containers Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use();
 
   describe('GET /containers', () => {
     it('should require auth', async () => {
-      await app.request().get('/containers').expect(401);
+      await ctx.app.request().get('/containers').expect(401);
     });
 
     it('should return the seeded default container', async () => {
-      const response = await app.request().get('/containers').set('Authorization', AUTH_HEADER).expect(200);
+      const response = await ctx.app.request().get('/containers').set('Authorization', AUTH_HEADER).expect(200);
 
       expect(response.body.data.some((container) => container.id === 1 && container.name === 'default')).toBe(true);
     });
@@ -33,7 +19,7 @@ describe('Containers Controller', () => {
 
   describe('POST /containers', () => {
     it('should create a container', async () => {
-      const response = await app
+      const response = await ctx.app
         .request()
         .post('/containers')
         .set('Authorization', AUTH_HEADER)
@@ -47,7 +33,7 @@ describe('Containers Controller', () => {
 
   describe('GET /containers/:id', () => {
     it('should return 404 for an unknown id', async () => {
-      await app.request().get('/containers/999999').set('Authorization', AUTH_HEADER).expect(404);
+      await ctx.app.request().get('/containers/999999').set('Authorization', AUTH_HEADER).expect(404);
     });
 
     it('should find a container by id', async () => {
@@ -55,9 +41,9 @@ describe('Containers Controller', () => {
         body: {
           data: { id },
         },
-      } = await app.request().post('/containers').set('Authorization', AUTH_HEADER).send({ name: 'find-me' }).expect(200);
+      } = await ctx.app.request().post('/containers').set('Authorization', AUTH_HEADER).send({ name: 'find-me' }).expect(200);
 
-      const response = await app.request().get(`/containers/${id}`).set('Authorization', AUTH_HEADER).expect(200);
+      const response = await ctx.app.request().get(`/containers/${id}`).set('Authorization', AUTH_HEADER).expect(200);
 
       expect(response.body.data).toMatchObject({ id, name: 'find-me' });
     });
@@ -69,9 +55,9 @@ describe('Containers Controller', () => {
         body: {
           data: { id },
         },
-      } = await app.request().post('/containers').set('Authorization', AUTH_HEADER).send({ name: 'before-update' }).expect(200);
+      } = await ctx.app.request().post('/containers').set('Authorization', AUTH_HEADER).send({ name: 'before-update' }).expect(200);
 
-      const response = await app.request().put(`/containers/${id}`).set('Authorization', AUTH_HEADER).send({ name: 'after-update' }).expect(200);
+      const response = await ctx.app.request().put(`/containers/${id}`).set('Authorization', AUTH_HEADER).send({ name: 'after-update' }).expect(200);
 
       expect(response.body.data).toMatchObject({ id, name: 'after-update' });
     });
@@ -83,10 +69,10 @@ describe('Containers Controller', () => {
         body: {
           data: { id },
         },
-      } = await app.request().post('/containers').set('Authorization', AUTH_HEADER).send({ name: 'to-delete' }).expect(200);
+      } = await ctx.app.request().post('/containers').set('Authorization', AUTH_HEADER).send({ name: 'to-delete' }).expect(200);
 
-      await app.request().delete(`/containers/${id}`).set('Authorization', AUTH_HEADER).expect(200);
-      await app.request().get(`/containers/${id}`).set('Authorization', AUTH_HEADER).expect(404);
+      await ctx.app.request().delete(`/containers/${id}`).set('Authorization', AUTH_HEADER).expect(200);
+      await ctx.app.request().get(`/containers/${id}`).set('Authorization', AUTH_HEADER).expect(404);
     });
   });
 });

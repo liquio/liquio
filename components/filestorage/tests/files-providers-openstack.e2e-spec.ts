@@ -24,33 +24,26 @@ const swiftCatalog = [
 ];
 
 describe('Files with the openstack provider', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll({
-      providers: {
-        activeProvider: 'openstack',
-        list: {
-          openstack: {
-            authVersion: 3,
-            server: KEYSTONE,
-            routes: { getTokens: '/v3/auth/tokens' },
-            timeout: 5000,
-            tenantName: 'e2e',
-            account: { login: 'fake-login', password: 'fake-password', domainId: 'default', projectId: 'fake-project' },
-            container: CONTAINER,
-            isFilesCanBeDeleted: true,
-            authCacheTtl: 60000,
-          },
+  const ctx = TestApp.use({
+    providers: {
+      activeProvider: 'openstack',
+      list: {
+        openstack: {
+          authVersion: 3,
+          server: KEYSTONE,
+          routes: { getTokens: '/v3/auth/tokens' },
+          timeout: 5000,
+          tenantName: 'e2e',
+          account: { login: 'fake-login', password: 'fake-password', domainId: 'default', projectId: 'fake-project' },
+          container: CONTAINER,
+          isFilesCanBeDeleted: true,
+          authCacheTtl: 60000,
         },
       },
-    });
-    app = await TestApp.setup();
+    },
   });
 
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
+  afterAll(() => {
     nock.cleanAll();
     nock.restore();
   });
@@ -64,7 +57,7 @@ describe('Files with the openstack provider', () => {
 
   const upload = async () => {
     nock(SWIFT_HOST).put(OBJECT_PATH).reply(201, '', { etag: 'fake-etag' });
-    const response = await app
+    const response = await ctx.app
       .request()
       .post('/files')
       .query({ name: 'swift.txt', container_id: DEFAULT_CONTAINER_ID })
@@ -76,8 +69,8 @@ describe('Files with the openstack provider', () => {
   };
 
   it('should require auth', async () => {
-    await app.request().post('/files').expect(401);
-    await app.request().get('/test/file_provider').expect(401);
+    await ctx.app.request().post('/files').expect(401);
+    await ctx.app.request().get('/test/file_provider').expect(401);
   });
 
   it('authenticates in Keystone and uploads the object with the token', async () => {
@@ -89,7 +82,7 @@ describe('Files with the openstack provider', () => {
         token = request.headers.get('x-auth-token') ?? undefined;
         return [201, '', { etag: 'fake-etag' }];
       });
-    await app
+    await ctx.app
       .request()
       .post('/files')
       .query({ name: 'swift.txt', container_id: DEFAULT_CONTAINER_ID })
@@ -105,7 +98,7 @@ describe('Files with the openstack provider', () => {
   it('downloads the object from swift using the cached token', async () => {
     const id = await upload();
     const swift = nock(SWIFT_HOST).get(OBJECT_PATH).reply(200, CONTENT);
-    const response = await app.request().get(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
+    const response = await ctx.app.request().get(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
     expect(swift.isDone()).toBe(true);
     expect(response.text).toBe(CONTENT);
   });
@@ -113,7 +106,7 @@ describe('Files with the openstack provider', () => {
   it('fails when the object is missing in swift', async () => {
     const id = await upload();
     nock(SWIFT_HOST).get(OBJECT_PATH).times(2).reply(404, 'Not Found');
-    const response = await app.request().get(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER);
+    const response = await ctx.app.request().get(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER);
     expect(response.status).toBeGreaterThanOrEqual(400);
   });
 
@@ -121,40 +114,40 @@ describe('Files with the openstack provider', () => {
     const id = await upload();
     nock(SWIFT_HOST).get(OBJECT_PATH).reply(200, CONTENT);
     nock(SWIFT_HOST).put(OBJECT_PATH).reply(201, '', { etag: 'copy-etag' });
-    const response = await app.request().post(`/files/${id}/copy`).set('Authorization', TEST_AUTH_HEADER).expect(200);
+    const response = await ctx.app.request().post(`/files/${id}/copy`).set('Authorization', TEST_AUTH_HEADER).expect(200);
     expect(response.body.data.id).not.toBe(id);
   });
 
   it('deletes the object and the DB row', async () => {
     const id = await upload();
     const swift = nock(SWIFT_HOST).delete(OBJECT_PATH).reply(204);
-    await app.request().delete(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
+    await ctx.app.request().delete(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
     expect(swift.isDone()).toBe(true);
   });
 
   it('treats an already absent object as deleted', async () => {
     const id = await upload();
     nock(SWIFT_HOST).delete(OBJECT_PATH).reply(404, 'Not Found');
-    await app.request().delete(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
+    await ctx.app.request().delete(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER).expect(200);
   });
 
   it('keeps the DB row when swift fails to delete the object', async () => {
     const id = await upload();
     nock(SWIFT_HOST).delete(OBJECT_PATH).reply(500, 'boom');
-    const response = await app.request().delete(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER);
+    const response = await ctx.app.request().delete(`/files/${id}`).set('Authorization', TEST_AUTH_HEADER);
     expect(response.status).toBeGreaterThanOrEqual(400);
   });
 
   describe('GET /test/file_provider', () => {
     it('returns the container usage', async () => {
       nock(SWIFT_HOST).head(CONTAINER_PATH).reply(204, '', { 'x-container-bytes-used': '2500000000', 'x-container-object-count': '7' });
-      const response = await app.request().get('/test/file_provider').set('Authorization', TEST_AUTH_HEADER).expect(200);
+      const response = await ctx.app.request().get('/test/file_provider').set('Authorization', TEST_AUTH_HEADER).expect(200);
       expect(response.body.data).toEqual({ gigabytesUsedCount: '2.50', gigabytesUsedCountRound: 3 });
     });
 
     it('returns the object count on request', async () => {
       nock(SWIFT_HOST).head(CONTAINER_PATH).reply(204, '', { 'x-container-bytes-used': '1000000000', 'x-container-object-count': '7' });
-      const response = await app
+      const response = await ctx.app
         .request()
         .get('/test/file_provider')
         .query({ count_object: 'true' })
