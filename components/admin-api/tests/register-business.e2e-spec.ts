@@ -1,7 +1,7 @@
 import xlsx from 'node-xlsx';
 
 import { TestApp } from './test-app';
-import { asAdmin, grantAllAdminUnits, textParser } from './fixtures/auth';
+import { asAdmin, textParser } from './fixtures/auth';
 
 const REGISTER = 'http://register:8103';
 
@@ -37,33 +37,14 @@ const ERROR_ROUTES: Array<[string, string, string, any?]> = [
 ];
 
 describe('Register routes: upstream errors, files and xlsx', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-    await grantAllAdminUnits(app);
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
+  const ctx = TestApp.use({ fixtures: false });
 
   describe('upstream failure', () => {
     it.each(ERROR_ROUTES)('%s %s answers 500 when register fails', async (...row) => {
       const [method, path, upstreamMethod, body] = row;
-      app.nock(REGISTER)[upstreamMethod](/.*/).optionally().replyWithError('connect ECONNREFUSED');
+      ctx.app.nock(REGISTER)[upstreamMethod](/.*/).optionally().replyWithError('connect ECONNREFUSED');
 
-      let req = asAdmin(app, method as any, path);
+      let req = asAdmin(ctx.app, method as any, path);
       if (body) req = req.send(body);
       const response = await req;
 
@@ -74,19 +55,19 @@ describe('Register routes: upstream errors, files and xlsx', () => {
 
   describe('file transfer', () => {
     it('streams export through the register file url', async () => {
-      app.nock(REGISTER).get('/registers/1/export').query({ with_data: 'false', file: 'true' }).reply(200, 'exported-register-content');
-      app.nock(REGISTER).get('/registers/1/export').query(true).optionally().reply(200, 'exported-register-content');
+      ctx.app.nock(REGISTER).get('/registers/1/export').query({ with_data: 'false', file: 'true' }).reply(200, 'exported-register-content');
+      ctx.app.nock(REGISTER).get('/registers/1/export').query(true).optionally().reply(200, 'exported-register-content');
 
-      const response = await asAdmin(app, 'get', '/registers/1/export?file=true').buffer(true).parse(textParser);
+      const response = await asAdmin(ctx.app, 'get', '/registers/1/export?file=true').buffer(true).parse(textParser);
 
       expect(response.status).toBe(200);
       expect(response.body).toBe('exported-register-content');
     });
 
     it('answers 404 when the stream export has no register', async () => {
-      app.nock(REGISTER).get('/registers/9/export').query(true).reply(200, {});
+      ctx.app.nock(REGISTER).get('/registers/9/export').query(true).reply(200, {});
 
-      const response = await asAdmin(app, 'get', '/registers/9/stream-export');
+      const response = await asAdmin(ctx.app, 'get', '/registers/9/stream-export');
 
       expect([200, 404]).toContain(response.status);
     });
@@ -94,7 +75,7 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     it('sends the request body to the register on a file import and pipes the answer back', async () => {
       const payload = Buffer.from('register-file-bytes');
       let received: Buffer | undefined;
-      app
+      ctx.app
         .nock(REGISTER)
         .post('/registers/import')
         .query({ force: 'false', rewrite_schema: 'false', clear_records: 'false', add_data: 'false', file: 'true' })
@@ -104,7 +85,7 @@ describe('Register routes: upstream errors, files and xlsx', () => {
           return 'register-answer';
         });
 
-      const response = await asAdmin(app, 'post', '/registers/import?file=true')
+      const response = await asAdmin(ctx.app, 'post', '/registers/import?file=true')
         .set('Content-Type', 'application/octet-stream')
         .send(payload)
         .buffer(true)
@@ -116,28 +97,30 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     });
 
     it('answers 500 with an error when the register fails a file export', async () => {
-      app.nock(REGISTER).get('/registers/1/export').query(true).reply(500, { error: 'boom' });
+      ctx.app.nock(REGISTER).get('/registers/1/export').query(true).reply(500, { error: 'boom' });
 
-      const response = await asAdmin(app, 'get', '/registers/1/export?file=true');
+      const response = await asAdmin(ctx.app, 'get', '/registers/1/export?file=true');
 
       expect(response.status).toBe(500);
       expect(response.body).toHaveProperty('error');
     });
 
     it('rejects a malformed JSON import with 500', async () => {
-      const response = await asAdmin(app, 'post', '/registers/import').set('Content-Type', 'application/octet-stream').send(Buffer.from('not json'));
+      const response = await asAdmin(ctx.app, 'post', '/registers/import')
+        .set('Content-Type', 'application/octet-stream')
+        .send(Buffer.from('not json'));
 
       expect(response.status).toBe(500);
     });
 
     it('passes the register error status through on import', async () => {
-      app
+      ctx.app
         .nock(REGISTER)
         .post('/registers/import')
         .query(true)
         .reply(400, { error: { message: '"Register already exists."' } });
 
-      const response = await asAdmin(app, 'post', '/registers/import')
+      const response = await asAdmin(ctx.app, 'post', '/registers/import')
         .set('Content-Type', 'application/octet-stream')
         .send(Buffer.from(JSON.stringify({ id: 1 })));
 
@@ -147,26 +130,26 @@ describe('Register routes: upstream errors, files and xlsx', () => {
 
   describe('xlsx export', () => {
     it('answers 404 when the key does not exist', async () => {
-      app.nock(REGISTER).get('/keys/7').reply(200, {});
+      ctx.app.nock(REGISTER).get('/keys/7').reply(200, {});
 
-      const response = await asAdmin(app, 'get', '/registers/1/keys/7/export-xlsx');
+      const response = await asAdmin(ctx.app, 'get', '/registers/1/keys/7/export-xlsx');
 
       expect(response.status).toBe(404);
     });
 
     it('builds a workbook from the register records', async () => {
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/keys/1')
         .reply(200, { data: { id: 1, registerId: 1, schema: { properties: { name: {}, tags: {}, empty: {} } } } });
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/records')
         .query(true)
         .times(2)
         .reply(200, { data: [{ data: { name: 'Alice', tags: ['a', 'b'] } }], meta: { count: 1, limit: 1 } });
 
-      const response = await asAdmin(app, 'get', '/registers/1/keys/1/export-xlsx')
+      const response = await asAdmin(ctx.app, 'get', '/registers/1/keys/1/export-xlsx')
         .buffer(true)
         .parse((res, cb) => {
           const chunks: Buffer[] = [];
@@ -183,18 +166,18 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     });
 
     it('builds an empty workbook when there are no records', async () => {
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/keys/1')
         .reply(200, { data: { id: 1, registerId: 1 } });
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/records')
         .query(true)
         .times(2)
         .reply(200, { data: [], meta: { count: 0, limit: 10 } });
 
-      const response = await asAdmin(app, 'get', '/registers/1/keys/1/export-xlsx')
+      const response = await asAdmin(ctx.app, 'get', '/registers/1/keys/1/export-xlsx')
         .buffer(true)
         .parse((res, cb) => {
           const chunks: Buffer[] = [];
@@ -210,11 +193,11 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     const workbook = (rows: any[][]) => xlsx.build([{ name: 'register', data: rows } as any]);
 
     const mockRegisterAndKey = (registerId = 1) => {
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/registers/1')
         .reply(200, { data: { id: 1, meta: {} } });
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/keys/1')
         .times(2)
@@ -222,11 +205,11 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     };
 
     const mockUpdates = () => {
-      app
+      ctx.app
         .nock(REGISTER)
         .put('/registers/1')
         .reply(200, { data: { id: 1 } });
-      app
+      ctx.app
         .nock(REGISTER)
         .put('/keys/1')
         .reply(200, { data: { id: 1 } });
@@ -234,13 +217,13 @@ describe('Register routes: upstream errors, files and xlsx', () => {
 
     it('imports new rows in a batch and updates meta', async () => {
       mockRegisterAndKey();
-      app
+      ctx.app
         .nock(REGISTER)
         .post('/records/bulk', (body) => body.records.length === 2 && body.records[0].data.name === 'Alice')
         .reply(200, { data: { importedRecords: [{ id: 'r1' }, { id: 'r2' }] } });
       mockUpdates();
 
-      const response = await asAdmin(app, 'post', '/registers/1/keys/1/import-xlsx')
+      const response = await asAdmin(ctx.app, 'post', '/registers/1/keys/1/import-xlsx')
         .set('Content-Type', 'application/octet-stream')
         .send(workbook([['name', 'tags'], ['Alice', '_JSON:["a"]'], ['Bob', ' '], []]));
 
@@ -249,7 +232,7 @@ describe('Register routes: upstream errors, files and xlsx', () => {
 
     it('updates existing rows by a unique column and clears the rest', async () => {
       mockRegisterAndKey();
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/records')
         .query(true)
@@ -257,21 +240,21 @@ describe('Register routes: upstream errors, files and xlsx', () => {
         .reply((request: Request) =>
           decodeURIComponent(request.url).includes('Alice') ? [200, { data: [{ id: 'existing' }] }] : [200, { data: [] }],
         );
-      app
+      ctx.app
         .nock(REGISTER)
         .put('/records/existing')
         .reply(200, { data: { id: 'existing' } });
-      app
+      ctx.app
         .nock(REGISTER)
         .post('/records/bulk')
         .reply(200, { data: { importedRecords: [{ id: 'new' }] } });
-      app
+      ctx.app
         .nock(REGISTER)
         .delete('/records/bulk', (body) => body.skipRecordIds.length === 2)
         .reply(200, { data: { deleted: 3 } });
       mockUpdates();
 
-      const response = await asAdmin(app, 'post', '/registers/1/keys/1/import-xlsx?unique=name&clear_records=true')
+      const response = await asAdmin(ctx.app, 'post', '/registers/1/keys/1/import-xlsx?unique=name&clear_records=true')
         .set('Content-Type', 'application/octet-stream')
         .send(workbook([['name'], ['Alice'], ['Carol']]));
 
@@ -281,7 +264,7 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     it('rejects a key that belongs to another register', async () => {
       mockRegisterAndKey(2);
 
-      const response = await asAdmin(app, 'post', '/registers/1/keys/1/import-xlsx')
+      const response = await asAdmin(ctx.app, 'post', '/registers/1/keys/1/import-xlsx')
         .set('Content-Type', 'application/octet-stream')
         .send(workbook([['name'], ['Alice']]));
 
@@ -289,9 +272,9 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     });
 
     it('answers an error when the register does not exist', async () => {
-      app.nock(REGISTER).get('/registers/1').reply(200, {});
+      ctx.app.nock(REGISTER).get('/registers/1').reply(200, {});
 
-      const response = await asAdmin(app, 'post', '/registers/1/keys/1/import-xlsx')
+      const response = await asAdmin(ctx.app, 'post', '/registers/1/keys/1/import-xlsx')
         .set('Content-Type', 'application/octet-stream')
         .send(workbook([['name']]));
 
@@ -299,13 +282,13 @@ describe('Register routes: upstream errors, files and xlsx', () => {
     });
 
     it('answers an error when the key does not exist', async () => {
-      app
+      ctx.app
         .nock(REGISTER)
         .get('/registers/1')
         .reply(200, { data: { id: 1 } });
-      app.nock(REGISTER).get('/keys/1').reply(200, {});
+      ctx.app.nock(REGISTER).get('/keys/1').reply(200, {});
 
-      const response = await asAdmin(app, 'post', '/registers/1/keys/1/import-xlsx')
+      const response = await asAdmin(ctx.app, 'post', '/registers/1/keys/1/import-xlsx')
         .set('Content-Type', 'application/octet-stream')
         .send(workbook([['name']]));
 

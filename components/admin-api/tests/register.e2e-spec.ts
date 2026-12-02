@@ -1,36 +1,14 @@
 import nock from 'nock';
 
 import { TestApp } from './test-app';
-import { prepareFixtures } from './fixtures';
 import { Stream } from '../src/lib/stream';
 
 describe('Register Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
-    // Insert fixture data into the database
-    await prepareFixtures(app);
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use({ adminUnits: false });
 
   describe('GET /registers', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers').expect(401);
+      const response = await ctx.app.request().get('/registers').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -41,10 +19,10 @@ describe('Register Controller', () => {
     });
 
     it('should return registers with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -56,7 +34,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers')
         .query(true) // Accept any query parameters
@@ -78,7 +56,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(Array.isArray(response.body.data)).toBe(true);
@@ -88,7 +66,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/all', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/all').expect(401);
+      const response = await ctx.app.request().get('/registers/all').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -99,10 +77,10 @@ describe('Register Controller', () => {
     });
 
     it('should return all registers with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -114,7 +92,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for /registers/all
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers')
         .query(true) // Accept any query parameters
@@ -138,7 +116,7 @@ describe('Register Controller', () => {
           ],
         });
 
-      const response = await app.request().get('/registers/all').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/all').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(Array.isArray(response.body.data)).toBe(true);
@@ -148,7 +126,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers').expect(401);
+      const response = await ctx.app.request().post('/registers').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -159,10 +137,10 @@ describe('Register Controller', () => {
     });
 
     it('should create a register with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -174,7 +152,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for POST /registers
-      app
+      ctx.app
         .nock('http://register:8103')
         .post('/registers')
         .once()
@@ -193,7 +171,7 @@ describe('Register Controller', () => {
         description: 'New Test Description',
       };
 
-      const response = await app.request().post('/registers').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().post('/registers').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id');
@@ -204,7 +182,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/:id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/1').expect(401);
+      const response = await ctx.app.request().get('/registers/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -215,10 +193,10 @@ describe('Register Controller', () => {
     });
 
     it('should return a register with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -230,7 +208,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1')
         .once()
@@ -244,7 +222,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/1').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/1').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -253,10 +231,10 @@ describe('Register Controller', () => {
     });
 
     it('should return 404 when register not found', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -268,7 +246,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id (not found)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/999')
         .once()
@@ -278,7 +256,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/999').set('token', jwt).expect(404);
+      const response = await ctx.app.request().get('/registers/999').set('token', jwt).expect(404);
 
       expect(response.body).toHaveProperty('error');
     });
@@ -286,7 +264,7 @@ describe('Register Controller', () => {
 
   describe('PUT /registers/:id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().put('/registers/1').expect(401);
+      const response = await ctx.app.request().put('/registers/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -297,10 +275,10 @@ describe('Register Controller', () => {
     });
 
     it('should update a register with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -312,7 +290,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id (to check if exists)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1')
         .once()
@@ -327,7 +305,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /registers/:id
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/registers/1')
         .once()
@@ -346,7 +324,7 @@ describe('Register Controller', () => {
         description: 'Updated Test Description',
       };
 
-      const response = await app.request().put('/registers/1').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().put('/registers/1').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -355,10 +333,10 @@ describe('Register Controller', () => {
     });
 
     it('should return error when trying to update a register that does not exist', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -370,7 +348,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id (not found)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/999')
         .once()
@@ -385,7 +363,7 @@ describe('Register Controller', () => {
         description: 'Updated Test Description',
       };
 
-      const response = await app.request().put('/registers/999').set('token', jwt).send(requestBody).expect(404);
+      const response = await ctx.app.request().put('/registers/999').set('token', jwt).send(requestBody).expect(404);
 
       expect(response.body).toHaveProperty('error');
       expect(response.body).toHaveProperty('traceId');
@@ -394,7 +372,7 @@ describe('Register Controller', () => {
 
   describe('DELETE /registers/:id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().delete('/registers/1').expect(401);
+      const response = await ctx.app.request().delete('/registers/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -405,10 +383,10 @@ describe('Register Controller', () => {
     });
 
     it('should delete a register with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -420,7 +398,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for DELETE /registers/:id
-      app
+      ctx.app
         .nock('http://register:8103')
         .delete('/registers/1')
         .once()
@@ -430,16 +408,16 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().delete('/registers/1').set('token', jwt).expect(200);
+      const response = await ctx.app.request().delete('/registers/1').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
     });
 
     it('should return 404 when trying to delete a register that does not exist', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -451,7 +429,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for DELETE /registers/:id (not found)
-      app
+      ctx.app
         .nock('http://register:8103')
         .delete('/registers/999')
         .once()
@@ -461,7 +439,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().delete('/registers/999').set('token', jwt).expect(404);
+      const response = await ctx.app.request().delete('/registers/999').set('token', jwt).expect(404);
 
       expect(response.body).toHaveProperty('error');
     });
@@ -469,7 +447,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys').expect(401);
+      const response = await ctx.app.request().get('/registers/keys').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -480,10 +458,10 @@ describe('Register Controller', () => {
     });
 
     it('should return register keys with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -495,7 +473,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/keys
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys')
         .query(true) // Accept any query parameters
@@ -526,7 +504,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/keys').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/keys').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(Array.isArray(response.body.data)).toBe(true);
@@ -537,7 +515,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys/all', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys/all').expect(401);
+      const response = await ctx.app.request().get('/registers/keys/all').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -548,10 +526,10 @@ describe('Register Controller', () => {
     });
 
     it('should return all register keys with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -563,7 +541,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/keys/all
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys')
         .query(true) // Accept any query parameters
@@ -597,7 +575,7 @@ describe('Register Controller', () => {
           ],
         });
 
-      const response = await app.request().get('/registers/keys/all').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/keys/all').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(Array.isArray(response.body.data)).toBe(true);
@@ -607,7 +585,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys/synced', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys/synced').expect(401);
+      const response = await ctx.app.request().get('/registers/keys/synced').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -618,10 +596,10 @@ describe('Register Controller', () => {
     });
 
     it('should return synced register keys with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -633,7 +611,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/keys/synced
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys/synced')
         .query({ ids: '1,2' }) // Required query parameter
@@ -663,7 +641,7 @@ describe('Register Controller', () => {
           ],
         });
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .get('/registers/keys/synced?ids=1,2') // Add required query parameter
         .set('token', jwt)
@@ -679,7 +657,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys/synced/all', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys/synced/all').expect(401);
+      const response = await ctx.app.request().get('/registers/keys/synced/all').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -690,10 +668,10 @@ describe('Register Controller', () => {
     });
 
     it('should return all synced register keys with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -705,7 +683,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/keys/synced/all
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys/allSynced')
         .once()
@@ -744,7 +722,7 @@ describe('Register Controller', () => {
           ],
         });
 
-      const response = await app.request().get('/registers/keys/synced/all').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/keys/synced/all').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(Array.isArray(response.body.data)).toBe(true);
@@ -756,7 +734,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys/:key_id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys/1').expect(401);
+      const response = await ctx.app.request().get('/registers/keys/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -767,10 +745,10 @@ describe('Register Controller', () => {
     });
 
     it('should return a register key with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -782,7 +760,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/keys/:key_id
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys/1')
         .once()
@@ -800,7 +778,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/keys/1').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/keys/1').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -814,7 +792,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/keys', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/keys').expect(401);
+      const response = await ctx.app.request().post('/registers/keys').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -825,10 +803,10 @@ describe('Register Controller', () => {
     });
 
     it('should create a register key with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -840,7 +818,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id (to validate register exists)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1')
         .once()
@@ -855,7 +833,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /registers/:id (to update register with updatedByPerson)
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/registers/1')
         .once()
@@ -876,14 +854,14 @@ describe('Register Controller', () => {
         });
 
       // Mock task service call for deleting register cache
-      app
+      ctx.app
         .nock('http://task:3000')
         .delete('/register/cache')
         .once()
         .reply(200, { data: { success: true } });
 
       // Mock register service call for POST /registers/keys
-      app
+      ctx.app
         .nock('http://register:8103')
         .post('/keys')
         .once()
@@ -916,7 +894,7 @@ describe('Register Controller', () => {
         toString: 'string representation',
       };
 
-      const response = await app.request().post('/registers/keys').set('token', jwt).send(requestBody);
+      const response = await ctx.app.request().post('/registers/keys').set('token', jwt).send(requestBody);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id');
@@ -930,7 +908,7 @@ describe('Register Controller', () => {
 
   describe('PUT /registers/keys/:key_id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().put('/registers/keys/1').expect(401);
+      const response = await ctx.app.request().put('/registers/keys/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -941,10 +919,10 @@ describe('Register Controller', () => {
     });
 
     it('should update a register key with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -956,7 +934,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id (to validate register exists)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1')
         .once()
@@ -977,7 +955,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /registers/:id (to update register with updatedByPerson)
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/registers/1')
         .once()
@@ -1002,7 +980,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /keys/:key_id (to get current key state)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys/1')
         .once()
@@ -1031,7 +1009,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /keys/:key_id (to update the key)
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/keys/1')
         .once()
@@ -1064,7 +1042,7 @@ describe('Register Controller', () => {
         });
 
       // Mock task service call for deleting register cache
-      app
+      ctx.app
         .nock('http://task:3000')
         .delete('/register/cache')
         .once()
@@ -1083,7 +1061,7 @@ describe('Register Controller', () => {
         toString: 'string representation',
       };
 
-      const response = await app.request().put('/registers/keys/1').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().put('/registers/keys/1').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -1098,7 +1076,7 @@ describe('Register Controller', () => {
 
   describe('DELETE /registers/keys/:key_id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().delete('/registers/keys/1').expect(401);
+      const response = await ctx.app.request().delete('/registers/keys/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1109,10 +1087,10 @@ describe('Register Controller', () => {
     });
 
     it('should delete a register key with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1124,7 +1102,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /keys/:key_id (to get current key state)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/keys/1')
         .once()
@@ -1153,7 +1131,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id (to validate register exists)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1')
         .once()
@@ -1174,7 +1152,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /registers/:id (to update register with updatedByPerson)
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/registers/1')
         .once()
@@ -1199,7 +1177,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for DELETE /keys/:key_id (to delete the key)
-      app
+      ctx.app
         .nock('http://register:8103')
         .delete('/keys/1')
         .once()
@@ -1215,13 +1193,13 @@ describe('Register Controller', () => {
         });
 
       // Mock task service call for deleting register cache
-      app
+      ctx.app
         .nock('http://task:3000')
         .delete('/register/cache')
         .once()
         .reply(200, { data: { success: true } });
 
-      const response = await app.request().delete('/registers/keys/1').set('token', jwt).expect(200);
+      const response = await ctx.app.request().delete('/registers/keys/1').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -1234,7 +1212,7 @@ describe('Register Controller', () => {
 
   describe('PUT /registers/keys/:key_id/mapping', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().put('/registers/keys/1/mapping').expect(401);
+      const response = await ctx.app.request().put('/registers/keys/1/mapping').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1245,10 +1223,10 @@ describe('Register Controller', () => {
     });
 
     it('should update key mapping with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1260,7 +1238,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /keys/:key_id/mapping
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/keys/1/mapping')
         .once()
@@ -1308,7 +1286,7 @@ describe('Register Controller', () => {
         }),
       };
 
-      const response = await app.request().put('/registers/keys/1/mapping').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().put('/registers/keys/1/mapping').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -1324,7 +1302,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/keys/:key_id/reindex', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/keys/1/reindex').expect(401);
+      const response = await ctx.app.request().post('/registers/keys/1/reindex').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1335,10 +1313,10 @@ describe('Register Controller', () => {
     });
 
     it('should reindex key with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1350,7 +1328,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for POST /keys/:key_id/reindex
-      app
+      ctx.app
         .nock('http://register:8103')
         .post('/keys/1/reindex')
         .once()
@@ -1368,7 +1346,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().post('/registers/keys/1/reindex').set('token', jwt).expect(200);
+      const response = await ctx.app.request().post('/registers/keys/1/reindex').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -1383,7 +1361,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/keys/:key_id/afterhandlers-reindex', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/keys/1/afterhandlers-reindex').expect(401);
+      const response = await ctx.app.request().post('/registers/keys/1/afterhandlers-reindex').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1394,10 +1372,10 @@ describe('Register Controller', () => {
     });
 
     it('should perform after handlers reindex with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1409,7 +1387,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for POST /keys/:key_id/afterhandlers-reindex
-      app
+      ctx.app
         .nock('http://register:8103')
         .post('/keys/1/afterhandlers-reindex')
         .once()
@@ -1462,7 +1440,7 @@ describe('Register Controller', () => {
         },
       };
 
-      const response = await app.request().post('/registers/keys/1/afterhandlers-reindex').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().post('/registers/keys/1/afterhandlers-reindex').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -1478,7 +1456,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys/:key_id/records', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys/1/records').expect(401);
+      const response = await ctx.app.request().get('/registers/keys/1/records').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1489,10 +1467,10 @@ describe('Register Controller', () => {
     });
 
     it('should return records for a key with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1504,7 +1482,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /records
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/records')
         .query({
@@ -1547,7 +1525,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/keys/1/records?key_id=1').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/keys/1/records?key_id=1').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(Array.isArray(response.body.data)).toBe(true);
@@ -1566,7 +1544,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/keys/:key_id/records/:record_id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/keys/1/records/1').expect(401);
+      const response = await ctx.app.request().get('/registers/keys/1/records/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1577,10 +1555,10 @@ describe('Register Controller', () => {
     });
 
     it('should return a specific record with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1592,7 +1570,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /records/:record_id
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/records/1')
         .once()
@@ -1622,7 +1600,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/keys/1/records/1').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/keys/1/records/1').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 1);
@@ -1644,10 +1622,10 @@ describe('Register Controller', () => {
     });
 
     it('should return 404 when record not found', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1659,7 +1637,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /records/:record_id (not found)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/records/999')
         .once()
@@ -1669,7 +1647,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/keys/1/records/999').set('token', jwt).expect(404);
+      const response = await ctx.app.request().get('/registers/keys/1/records/999').set('token', jwt).expect(404);
 
       expect(response.body).toHaveProperty('error');
     });
@@ -1677,7 +1655,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/keys/:key_id/records', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/keys/1/records').expect(401);
+      const response = await ctx.app.request().post('/registers/keys/1/records').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1688,10 +1666,10 @@ describe('Register Controller', () => {
     });
 
     it('should create a new record with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1703,7 +1681,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for POST /records
-      app
+      ctx.app
         .nock('http://register:8103')
         .post('/records')
         .once()
@@ -1754,7 +1732,7 @@ describe('Register Controller', () => {
         },
       };
 
-      const response = await app.request().post('/registers/keys/1/records').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().post('/registers/keys/1/records').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', 3);
@@ -1785,7 +1763,7 @@ describe('Register Controller', () => {
 
   describe('PUT /registers/keys/:key_id/records/:record_id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().put('/registers/keys/1/records/1').expect(401);
+      const response = await ctx.app.request().put('/registers/keys/1/records/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1796,10 +1774,10 @@ describe('Register Controller', () => {
     });
 
     it('should update a record with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1811,7 +1789,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for PUT /records/:id
-      app
+      ctx.app
         .nock('http://register:8103')
         .put('/records/550e8400-e29b-41d4-a716-446655440000')
         .once()
@@ -1868,7 +1846,7 @@ describe('Register Controller', () => {
         },
       };
 
-      const response = await app
+      const response = await ctx.app
         .request()
         .put('/registers/keys/1/records/550e8400-e29b-41d4-a716-446655440000')
         .set('token', jwt)
@@ -1909,7 +1887,7 @@ describe('Register Controller', () => {
 
   describe('DELETE /registers/keys/:key_id/records/:record_id', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().delete('/registers/keys/1/records/1').expect(401);
+      const response = await ctx.app.request().delete('/registers/keys/1/records/1').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -1920,10 +1898,10 @@ describe('Register Controller', () => {
     });
 
     it('should delete a record with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -1935,7 +1913,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for DELETE /records/:id
-      app
+      ctx.app
         .nock('http://register:8103')
         .delete('/records/550e8400-e29b-41d4-a716-446655440000')
         .once()
@@ -1971,7 +1949,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().delete('/registers/keys/1/records/550e8400-e29b-41d4-a716-446655440000').set('token', jwt).expect(200);
+      const response = await ctx.app.request().delete('/registers/keys/1/records/550e8400-e29b-41d4-a716-446655440000').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('id', '550e8400-e29b-41d4-a716-446655440000');
@@ -2005,7 +1983,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/records/bulk', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/records/bulk').expect(401);
+      const response = await ctx.app.request().post('/registers/records/bulk').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -2016,10 +1994,10 @@ describe('Register Controller', () => {
     });
 
     it('should import bulk records with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -2031,7 +2009,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for POST /records/bulk
-      app
+      ctx.app
         .nock('http://register:8103')
         .post('/records/bulk')
         .once()
@@ -2125,7 +2103,7 @@ describe('Register Controller', () => {
         ],
       };
 
-      const response = await app.request().post('/registers/records/bulk').set('token', jwt).send(requestBody).expect(200);
+      const response = await ctx.app.request().post('/registers/records/bulk').set('token', jwt).send(requestBody).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('importId', '550e8400-e29b-41d4-a716-446655440001');
@@ -2174,7 +2152,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/:id/export', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/1/export').expect(401);
+      const response = await ctx.app.request().get('/registers/1/export').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -2185,10 +2163,10 @@ describe('Register Controller', () => {
     });
 
     it('should export register data with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -2225,7 +2203,7 @@ describe('Register Controller', () => {
   </bpmn2:process>
 </bpmn2:definitions>`);
 
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1/export')
         .query({
@@ -2234,7 +2212,7 @@ describe('Register Controller', () => {
         .once()
         .reply(200, bpmnContent);
 
-      const response = await app.request().get('/registers/1/export?with_data=false&file=false').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/1/export?with_data=false&file=false').set('token', jwt).expect(200);
 
       // Verify the response is a BPMN file
       expect(response.headers['content-type']).toBe('application/bpmn; charset=utf-8');
@@ -2260,7 +2238,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/import', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/import').expect(401);
+      const response = await ctx.app.request().post('/registers/import').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -2271,7 +2249,7 @@ describe('Register Controller', () => {
     });
 
     it('should accept register import with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock Stream.waitEndEvent to resolve quickly instead of waiting for actual stream end
       const originalWaitEndEvent = Stream.waitEndEvent;
@@ -2296,7 +2274,7 @@ describe('Register Controller', () => {
 
       try {
         // Mock auth check - the admin-api calls id-api service
-        app
+        ctx.app
           .nock('http://id-api:8100')
           .get('/user/info')
           .query({ access_token: payload.authTokens.accessToken })
@@ -2308,7 +2286,7 @@ describe('Register Controller', () => {
           });
 
         // Mock register service call for POST /registers/import (called by business layer)
-        app
+        ctx.app
           .nock('http://register:8103')
           .post('/registers/import')
           .query({
@@ -2326,7 +2304,7 @@ describe('Register Controller', () => {
             },
           });
 
-        const response = await app
+        const response = await ctx.app
           .request()
           .post('/registers/import?force=false&rewrite_schema=false&clear_records=false&add_data=true&file=false')
           .set('token', jwt)
@@ -2346,7 +2324,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/:id/stream-export', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/1/stream-export').expect(401);
+      const response = await ctx.app.request().get('/registers/1/stream-export').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -2357,10 +2335,10 @@ describe('Register Controller', () => {
     });
 
     it('should stream export register data with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -2372,7 +2350,7 @@ describe('Register Controller', () => {
         });
 
       // Mock register service call for GET /registers/:id/export (which is called by streamExport)
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/registers/1/export')
         .query({
@@ -2408,7 +2386,7 @@ describe('Register Controller', () => {
           },
         });
 
-      const response = await app.request().get('/registers/1/stream-export').set('token', jwt).expect(200);
+      const response = await ctx.app.request().get('/registers/1/stream-export').set('token', jwt).expect(200);
 
       expect(response.body).toHaveProperty('data');
       expect(response.body.data).toHaveProperty('data');
@@ -2426,10 +2404,10 @@ describe('Register Controller', () => {
 
   describe('POST /registers/stream-import', () => {
     it('should accept register stream import with valid authorization', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -2459,13 +2437,13 @@ describe('Register Controller', () => {
         ],
       });
 
-      const response = await app.request().post('/registers/stream-import').set('token', jwt).send(testData).expect(202);
+      const response = await ctx.app.request().post('/registers/stream-import').set('token', jwt).send(testData).expect(202);
 
       expect(response.body).toEqual({ data: { isAccepted: true } });
     });
 
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/stream-import').expect(401);
+      const response = await ctx.app.request().post('/registers/stream-import').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -2478,7 +2456,7 @@ describe('Register Controller', () => {
 
   describe('GET /registers/:id/keys/:keyId/export-xlsx', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().get('/registers/1/keys/1/export-xlsx').expect(401);
+      const response = await ctx.app.request().get('/registers/1/keys/1/export-xlsx').expect(401);
 
       expect(response.body).toEqual({
         error: {
@@ -2491,7 +2469,7 @@ describe('Register Controller', () => {
 
   describe('POST /registers/:id/keys/:keyId/import-xlsx', () => {
     it('should fail without authorization', async () => {
-      const response = await app.request().post('/registers/1/keys/1/import-xlsx').expect(401);
+      const response = await ctx.app.request().post('/registers/1/keys/1/import-xlsx').expect(401);
 
       expect(response.body).toEqual({
         error: {

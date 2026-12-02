@@ -1,37 +1,15 @@
 import type { Response as SupertestResponse } from 'supertest';
 
 import { TestApp, TASK_TOKEN } from './test-app';
-import { prepareFixtures } from './fixtures';
 
 const TEST_USER_ID = '61efddaa351d6219eee09043';
 
 describe('Ping Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
-    // Insert fixture data into the database
-    await prepareFixtures(app);
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use({ adminUnits: false });
 
   describe('GET /test/ping', () => {
     it('should return only pong without health check', async () => {
-      await app
+      await ctx.app
         .request()
         .get('/test/ping')
         .expect(200)
@@ -41,7 +19,7 @@ describe('Ping Controller', () => {
     });
 
     it('should ignore health_check without auth and not reveal internal status', async () => {
-      await app
+      await ctx.app
         .request()
         .get('/test/ping?health_check=true')
         .expect(200)
@@ -53,7 +31,7 @@ describe('Ping Controller', () => {
 
   describe('GET /test/ping_with_auth', () => {
     const mockAuth = (payload: { authTokens: { accessToken: string } }) => {
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -62,14 +40,14 @@ describe('Ping Controller', () => {
     };
 
     it('should require authentication', async () => {
-      await app.request().get('/test/ping_with_auth?health_check=true').expect(401);
+      await ctx.app.request().get('/test/ping_with_auth?health_check=true').expect(401);
     });
 
     it('should return pong and processPid for an admin', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
       mockAuth(payload);
 
-      await app
+      await ctx.app
         .request()
         .get('/test/ping_with_auth')
         .set('token', jwt)
@@ -81,10 +59,10 @@ describe('Ping Controller', () => {
     });
 
     it('should return dependency flags for an admin when health_check is requested', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
       mockAuth(payload);
 
-      await app
+      await ctx.app
         .request()
         .get('/test/ping_with_auth?health_check=true')
         .set('token', jwt)
@@ -99,15 +77,15 @@ describe('Ping Controller', () => {
     });
 
     it('should report the register as healthy when it answers pong with matching headers', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
       mockAuth(payload);
-      app
+      ctx.app
         .nock('http://register:8103')
         .get('/test/ping_with_auth')
         .optionally()
         .reply(200, { data: { message: 'pong' } }, { version: '99.0.0', customer: 'liquio', environment: 'dev' });
 
-      await app
+      await ctx.app
         .request()
         .get('/test/ping_with_auth?health_check=true')
         .set('token', jwt)
@@ -119,25 +97,25 @@ describe('Ping Controller', () => {
   });
   describe('GET /test/ping/services', () => {
     it('should require authentication', async () => {
-      await app.request().get('/test/ping/services').expect(401);
+      await ctx.app.request().get('/test/ping/services').expect(401);
     });
 
     it('should return the services statuses for an admin', async () => {
-      const { jwt, payload } = app.generateUserToken(TEST_USER_ID);
-      app
+      const { jwt, payload } = ctx.app.generateUserToken(TEST_USER_ID);
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
         .once()
         .reply(200, { userId: TEST_USER_ID, role: 'admin', services: { eds: { data: { pem: 'PEM' } } } });
-      app
+      ctx.app
         .nock('http://task:3000')
         .get('/test/ping/services')
         .query(true)
         .matchHeader('authorization', TASK_TOKEN)
         .reply(200, { data: { services: 'ok' } });
 
-      await app.request().get('/test/ping/services').set('token', jwt).expect(200);
+      await ctx.app.request().get('/test/ping/services').set('token', jwt).expect(200);
     });
   });
 });

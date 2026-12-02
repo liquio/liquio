@@ -1,42 +1,21 @@
 import type { Response as SupertestResponse } from 'supertest';
 
 import { TestApp } from './test-app';
-import { prepareFixtures, WORKFLOW_FIXTURES, WORKFLOW_TEMPLATE_FIXTURES } from './fixtures';
+import { WORKFLOW_FIXTURES, WORKFLOW_TEMPLATE_FIXTURES } from './fixtures';
 
 describe('Workflow Controller', () => {
-  let app: TestApp;
-
-  beforeAll(async () => {
-    await TestApp.beforeAll();
-    app = await TestApp.setup();
-
-    // Insert fixture data into the database
-    await prepareFixtures(app);
-  });
-
-  afterAll(async () => {
-    await app?.destroy();
-    await TestApp.afterAll();
-  });
-
-  afterEach(async () => {
-    await TestApp.afterEach();
-  });
-
-  beforeEach(async () => {
-    await TestApp.beforeEach();
-  });
+  const ctx = TestApp.use({ adminUnits: false });
 
   describe('GET /workflows', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/workflows').expect(401);
+      await ctx.app.request().get('/workflows').expect(401);
     });
 
     it('should return workflows when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -47,7 +26,7 @@ describe('Workflow Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflows')
         .set('token', jwt)
@@ -89,14 +68,14 @@ describe('Workflow Controller', () => {
 
   describe('GET /workflows/search', () => {
     it('should fail without auth', async () => {
-      await app.request().get('/workflows/search').expect(401);
+      await ctx.app.request().get('/workflows/search').expect(401);
     });
 
     it('should return search results when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -107,7 +86,7 @@ describe('Workflow Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app
+      await ctx.app
         .request()
         .get('/workflows/search')
         .query({
@@ -157,9 +136,9 @@ describe('Workflow Controller', () => {
 
   describe('GET /workflow-logs/:id', () => {
     it('should return workflow logs when authenticated and workflow exists', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -171,7 +150,7 @@ describe('Workflow Controller', () => {
         });
 
       const workflowId = WORKFLOW_FIXTURES[0].id;
-      await app.model('workflow').update(
+      await ctx.app.model('workflow').update(
         {
           data: {
             messages: [
@@ -189,7 +168,7 @@ describe('Workflow Controller', () => {
         },
       );
 
-      await app
+      await ctx.app
         .request()
         .get(`/workflow-logs/${workflowId}`)
         .set('token', jwt)
@@ -206,7 +185,7 @@ describe('Workflow Controller', () => {
 
   describe('POST /workflows', () => {
     it('should fail without auth', async () => {
-      await app
+      await ctx.app
         .request()
         .post('/workflows')
         .send({
@@ -217,10 +196,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should create a workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -246,7 +225,7 @@ describe('Workflow Controller', () => {
         accessUnits: [1000002], // System Admin unit from our fixtures
       };
 
-      const response = await app.request().post('/workflows').send(workflowData).set('token', jwt);
+      const response = await ctx.app.request().post('/workflows').send(workflowData).set('token', jwt);
 
       expect(response.status).toBe(200);
       expect(response.body).toHaveProperty('data');
@@ -266,14 +245,14 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app.request().get(`/workflows/${workflowId}`).expect(401);
+      await ctx.app.request().get(`/workflows/${workflowId}`).expect(401);
     });
 
     it('should return 404 for non-existent workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -286,7 +265,7 @@ describe('Workflow Controller', () => {
 
       const nonExistentWorkflowId = 999999;
 
-      await app
+      await ctx.app
         .request()
         .get(`/workflows/${nonExistentWorkflowId}`)
         .set('token', jwt)
@@ -297,10 +276,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should return workflow details when authenticated and workflow exists', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -314,7 +293,7 @@ describe('Workflow Controller', () => {
       // Use our test fixture workflow template ID
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app
+      await ctx.app
         .request()
         .get(`/workflows/${workflowId}`)
         .set('token', jwt)
@@ -347,7 +326,7 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app
+      await ctx.app
         .request()
         .put(`/workflows/${workflowId}`)
         .send({
@@ -358,10 +337,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should return 422 for non-existent workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -374,7 +353,7 @@ describe('Workflow Controller', () => {
 
       const nonExistentWorkflowId = 999999;
 
-      await app
+      await ctx.app
         .request()
         .put(`/workflows/${nonExistentWorkflowId}`)
         .send({
@@ -390,10 +369,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should update workflow when authenticated and workflow exists', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -441,7 +420,7 @@ describe('Workflow Controller', () => {
         accessUnits: [1000002],
       };
 
-      await app
+      await ctx.app
         .request()
         .put(`/workflows/${workflowId}`)
         .send(updateData)
@@ -466,14 +445,14 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app.request().delete(`/workflows/${workflowId}`).expect(401);
+      await ctx.app.request().delete(`/workflows/${workflowId}`).expect(401);
     });
 
     it('should return 404 for non-existent workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -486,7 +465,7 @@ describe('Workflow Controller', () => {
 
       const nonExistentWorkflowId = 999999;
 
-      await app
+      await ctx.app
         .request()
         .delete(`/workflows/${nonExistentWorkflowId}`)
         .set('token', jwt)
@@ -497,10 +476,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should delete workflow when authenticated and workflow exists', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // First, create a workflow to delete
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -526,12 +505,12 @@ describe('Workflow Controller', () => {
         accessUnits: [1000002],
       };
 
-      const createResponse = await app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
+      const createResponse = await ctx.app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
 
       const createdWorkflowId = createResponse.body.data.id;
 
       // Now delete the created workflow
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -542,7 +521,7 @@ describe('Workflow Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app
+      await ctx.app
         .request()
         .delete(`/workflows/${createdWorkflowId}`)
         .set('token', jwt)
@@ -554,7 +533,7 @@ describe('Workflow Controller', () => {
         });
 
       // Verify the workflow is actually deleted by trying to get it
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -565,7 +544,7 @@ describe('Workflow Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      await app.request().get(`/workflows/${createdWorkflowId}`).set('token', jwt).expect(404);
+      await ctx.app.request().get(`/workflows/${createdWorkflowId}`).set('token', jwt).expect(404);
     });
   });
 
@@ -573,7 +552,7 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app
+      await ctx.app
         .request()
         .put(`/workflows/${workflowId}/set-tags`)
         .send({
@@ -583,10 +562,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should succeed silently for non-existent workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -599,7 +578,7 @@ describe('Workflow Controller', () => {
 
       const nonExistentWorkflowId = 999999;
 
-      await app
+      await ctx.app
         .request()
         .put(`/workflows/${nonExistentWorkflowId}/set-tags`)
         .send({
@@ -613,10 +592,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should set tags for existing workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -631,7 +610,7 @@ describe('Workflow Controller', () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
       const tagIds = [1, 2, 3];
 
-      await app
+      await ctx.app
         .request()
         .put(`/workflows/${workflowId}/set-tags`)
         .send({
@@ -652,14 +631,14 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app.request().post(`/bpmn-workflows/${workflowId}/errors-subscribers`).expect(401);
+      await ctx.app.request().post(`/bpmn-workflows/${workflowId}/errors-subscribers`).expect(401);
     });
 
     it('should return 404 for non-existent workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -672,7 +651,7 @@ describe('Workflow Controller', () => {
 
       const nonExistentWorkflowId = 999999;
 
-      await app
+      await ctx.app
         .request()
         .post(`/bpmn-workflows/${nonExistentWorkflowId}/errors-subscribers`)
         .set('token', jwt)
@@ -683,10 +662,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should add error subscribers to existing workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // First, create a workflow to add subscribers to
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -712,12 +691,12 @@ describe('Workflow Controller', () => {
         accessUnits: [1000002],
       };
 
-      const createResponse = await app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
+      const createResponse = await ctx.app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
 
       const createdWorkflowId = createResponse.body.data.id;
 
       // Now try to add error subscribers to the created workflow
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -734,7 +713,11 @@ describe('Workflow Controller', () => {
       };
 
       // Test what actually happens with a newly created workflow
-      const response = await app.request().post(`/bpmn-workflows/${createdWorkflowId}/errors-subscribers`).send(subscribersData).set('token', jwt);
+      const response = await ctx.app
+        .request()
+        .post(`/bpmn-workflows/${createdWorkflowId}/errors-subscribers`)
+        .send(subscribersData)
+        .set('token', jwt);
 
       // Accept either 200 (success) or 403 (access control) as valid responses
       expect([200, 403]).toContain(response.status);
@@ -746,14 +729,14 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app.request().delete(`/bpmn-workflows/${workflowId}/errors-subscribers`).expect(401);
+      await ctx.app.request().delete(`/bpmn-workflows/${workflowId}/errors-subscribers`).expect(401);
     });
 
     it('should return 404 for non-existent workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -766,7 +749,7 @@ describe('Workflow Controller', () => {
 
       const nonExistentWorkflowId = 999999;
 
-      await app
+      await ctx.app
         .request()
         .delete(`/bpmn-workflows/${nonExistentWorkflowId}/errors-subscribers`)
         .set('token', jwt)
@@ -777,10 +760,10 @@ describe('Workflow Controller', () => {
     });
 
     it('should remove error subscribers from existing workflow when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // First, create a workflow to remove subscribers from
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -806,12 +789,12 @@ describe('Workflow Controller', () => {
         accessUnits: [1000002],
       };
 
-      const createResponse = await app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
+      const createResponse = await ctx.app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
 
       const createdWorkflowId = createResponse.body.data.id;
 
       // First, subscribe to error notifications
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -827,10 +810,10 @@ describe('Workflow Controller', () => {
         emails: ['admin@test.com'],
       };
 
-      await app.request().post(`/bpmn-workflows/${createdWorkflowId}/errors-subscribers`).send(subscribersData).set('token', jwt).expect(200);
+      await ctx.app.request().post(`/bpmn-workflows/${createdWorkflowId}/errors-subscribers`).send(subscribersData).set('token', jwt).expect(200);
 
       // Now try to remove error subscribers from the created workflow
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -842,7 +825,11 @@ describe('Workflow Controller', () => {
         });
 
       // Test what actually happens with a workflow that has subscribers
-      const response = await app.request().delete(`/bpmn-workflows/${createdWorkflowId}/errors-subscribers`).send(subscribersData).set('token', jwt);
+      const response = await ctx.app
+        .request()
+        .delete(`/bpmn-workflows/${createdWorkflowId}/errors-subscribers`)
+        .send(subscribersData)
+        .set('token', jwt);
 
       // Accept either 200 (success) or 403 (access control) as valid responses
       expect([200, 403]).toContain(response.status);
@@ -854,14 +841,14 @@ describe('Workflow Controller', () => {
     it('should fail without auth', async () => {
       const workflowId = WORKFLOW_TEMPLATE_FIXTURES[0].id;
 
-      await app.request().get(`/bpmn-workflows/${workflowId}/copy/preparation`).expect(401);
+      await ctx.app.request().get(`/bpmn-workflows/${workflowId}/copy/preparation`).expect(401);
     });
 
     it('should complete copy flow using GET preparation and POST copy when authenticated', async () => {
-      const { jwt, payload } = app.generateUserToken('61efddaa351d6219eee09043');
+      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
 
       // Mock auth check - the admin-api calls id-api service
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -887,10 +874,10 @@ describe('Workflow Controller', () => {
         accessUnits: [1000002],
       };
 
-      const createResponse = await app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
+      const createResponse = await ctx.app.request().post('/workflows').send(workflowData).set('token', jwt).expect(200);
       const workflowId = createResponse.body.data.id;
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -901,7 +888,7 @@ describe('Workflow Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      const preparationResponse = await app.request().get(`/bpmn-workflows/${workflowId}/copy/preparation`).set('token', jwt).expect(200);
+      const preparationResponse = await ctx.app.request().get(`/bpmn-workflows/${workflowId}/copy/preparation`).set('token', jwt).expect(200);
 
       expect(preparationResponse.body).toMatchObject({
         data: {
@@ -913,7 +900,7 @@ describe('Workflow Controller', () => {
       expect(preparationResponse.body.data.requestId.length).toBeGreaterThan(0);
       expect(preparationResponse.body.data.length).toBe(preparationResponse.body.data.diffs.length);
 
-      app
+      ctx.app
         .nock('http://id-api:8100')
         .get('/user/info')
         .query({ access_token: payload.authTokens.accessToken })
@@ -924,7 +911,7 @@ describe('Workflow Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      const copyResponse = await app
+      const copyResponse = await ctx.app
         .request()
         .post(`/bpmn-workflows/${workflowId}/copy`)
         .send({

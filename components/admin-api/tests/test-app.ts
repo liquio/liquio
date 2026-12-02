@@ -15,6 +15,8 @@ import * as jsonwebtoken from 'jsonwebtoken';
 import { Config, resetIdApiClient, resetRegisterApiClient } from '@liquio/back-core';
 
 import { bootstrap } from '../src/bootstrap';
+import { prepareFixtures } from './fixtures';
+import { grantAllAdminUnits } from './fixtures/auth';
 import { getConfig, getDb, getMessageBus, getModels, getRedis, getSlaveDb, setAppContext } from '../src/lib/context';
 
 // Token admin-api sends to task in tests (not a real credential).
@@ -302,6 +304,29 @@ export class TestApp {
       throw new Error('Test server is not listening');
     }
     this.config.server.port = address.port;
+  }
+
+  // Register the hooks that boot the shared containers and the app once for the spec file, and return the handle holding the app.
+  static use(options: { fixtures?: boolean; adminUnits?: boolean } = {}): { readonly app: TestApp } {
+    const { fixtures = true, adminUnits = true } = options;
+    const handle: { app: TestApp } = { app: undefined as any };
+    beforeAll(async () => {
+      await TestApp.beforeAll();
+      handle.app = await TestApp.setup();
+      if (fixtures) await prepareFixtures(handle.app);
+      if (adminUnits) await grantAllAdminUnits(handle.app);
+    });
+    afterAll(async () => {
+      await handle.app?.destroy();
+      await TestApp.afterAll();
+    });
+    beforeEach(async () => {
+      await TestApp.beforeEach();
+    });
+    afterEach(async () => {
+      await TestApp.afterEach();
+    });
+    return handle;
   }
 
   // Run this after each test
