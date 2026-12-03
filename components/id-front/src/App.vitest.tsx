@@ -85,7 +85,7 @@ describe('App', () => {
         routes.length,
         {
           path: '/one',
-          component: () => <DatePicker open value={dayjs('2020-03-04')} onChange={() => {}} renderInput={(params) => <input {...params.inputProps} />} />,
+          component: () => <DatePicker open value={dayjs('2020-03-04')} onChange={() => {}} slotProps={{ textField: { slotProps: { htmlInput: { role: 'button' } } } }} />,
         },
         ...normalRoutes(),
       );

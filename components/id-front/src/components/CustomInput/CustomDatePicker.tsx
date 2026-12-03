@@ -5,10 +5,18 @@ import { IconButton, Button } from '@mui/material';
 import withStyles from '@mui/styles/withStyles';
 import type { WithStyles } from '@mui/styles/withStyles';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import TextField from '@mui/material/TextField';
-import type { TextFieldProps } from '@mui/material/TextField';
 import ClearIcon from '@mui/icons-material/ClearOutlined';
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
 import type { Dayjs } from 'dayjs';
+
+dayjs.extend(customParseFormat);
+
+const toDayjs = (input: Dayjs | string | null | undefined, format: string): Dayjs | null => {
+  if (!input || input === 'Invalid Date') return null;
+  const parsed = typeof input === 'string' ? dayjs(input, format) : dayjs(input);
+  return parsed.isValid() ? parsed : null;
+};
 
 const styles = () => ({
   label: {
@@ -53,54 +61,17 @@ const KeyboardDatePicker = ({
   setId,
   handleNextStep,
 }: KeyboardDatePickerProps) => {
-  // This component's props (open/onClose combined with renderInput, plus the v4-era
-  // leftArrowButtonProps/rightArrowButtonProps) predate the installed @mui/x-date-pickers@5 API. Cast to a
-  // loose component type rather than fighting its real prop surface (same precedent as front-core). Kept
-  // inside the component, not at module level, so it can never be read before initialisation.
-  const DatePickerAny = DatePicker as unknown as React.ComponentType<Record<string, unknown>>;
-
-  const [date, setDate] = React.useState<Dayjs | string | null>(value || null);
+  const [date, setDate] = React.useState<Dayjs | null>(() => toDayjs(value, dateFormat));
   const [open, setOpen] = React.useState(false);
 
   const handleChange = (newDate: Dayjs | null) => {
-    onChange(newDate ? newDate.format(dateFormat) : '');
+    onChange(newDate && newDate.isValid() ? newDate.format(dateFormat) : '');
     setDate(newDate);
   };
 
-  const renderInput = (params: TextFieldProps) => (
-    <TextField
-      {...params}
-      variant="standard"
-      onClick={() => setOpen(true)}
-      inputProps={{
-        ...params.inputProps,
-        autocomplete: 'off',
-        placeholder: '',
-      }}
-      {...(date
-        ? {
-            InputProps: {
-              endAdornment: (
-                <IconButton
-                  onClick={() => {
-                    setDate(null);
-                    handleChange(null);
-                  }}
-                  aria-label={t('Clear')}
-                >
-                  <ClearIcon />
-                </IconButton>
-              ),
-            },
-          }
-        : {})}
-    />
-  );
-
   return (
     <div className={classes.relative}>
-      <DatePickerAny
-        id={setId('date-picker')}
+      <DatePicker
         open={open}
         className={classes.inputWrap}
         onChange={handleChange}
@@ -108,22 +79,39 @@ const KeyboardDatePicker = ({
         format={dateFormat}
         value={date}
         name={name}
-        inputProps={{
-          tabIndex: '0',
-          role: 'button',
+        slotProps={{
+          textField: {
+            id: setId('date-picker'),
+            variant: 'standard',
+            onClick: () => setOpen(true),
+            slotProps: {
+              htmlInput: {
+                autoComplete: 'off',
+                placeholder: '',
+                role: 'button',
+                tabIndex: 0,
+              },
+              ...(date
+                ? {
+                    input: {
+                      endAdornment: (
+                        <IconButton onClick={() => handleChange(null)} aria-label={t('Clear')}>
+                          <ClearIcon />
+                        </IconButton>
+                      ),
+                    },
+                  }
+                : {}),
+            },
+          },
+          previousIconButton: { 'aria-label': t('BtnPrevMonth') },
+          nextIconButton: { 'aria-label': t('BtnNextMonth') },
         }}
-        leftArrowButtonProps={{
-          'aria-label': t('BtnPrevMonth'),
-        }}
-        rightArrowButtonProps={{
-          'aria-label': t('BtnNextMonth'),
-        }}
-        renderInput={renderInput}
         onClose={() => setOpen(false)}
-        minDate={minDate}
-        maxDate={maxDate}
+        minDate={toDayjs(minDate, dateFormat) ?? undefined}
+        maxDate={toDayjs(maxDate, dateFormat) ?? undefined}
       />
-      {date && date !== 'Invalid Date' ? (
+      {date ? (
         // The old `setId` prop on this Button is gone: MUI never reads it and React drops function-valued
         // unknown props from the DOM, so it only produced a dev-mode warning.
         <Button variant="contained" onClick={handleNextStep} aria-label={t('ACCEPT')}>

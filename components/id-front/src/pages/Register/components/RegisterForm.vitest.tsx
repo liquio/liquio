@@ -67,7 +67,7 @@ const clickButton = (utils: ReturnType<typeof renderForm>, name: string | RegExp
 // With the email and phone steps done, the second Edit button belongs to the phone step.
 const editPhoneStep = (utils: ReturnType<typeof renderForm>) => fireEvent.click(utils.getAllByRole('button', { name: 'Edit' })[1]);
 
-// The text format accepted when typing a date depends on the picker version (MM/DD/YYYY on v5).
+// The text format accepted when typing a date is the picker format (DD/MM/YYYY).
 const enterDate = (input: HTMLElement, text: string) => fireEvent.change(input, { target: { value: text } });
 const getDialog = () => document.body.querySelector('[role="dialog"]') as HTMLElement;
 
@@ -371,14 +371,14 @@ describe('pages/Register/RegisterForm', () => {
       clickButton(utils, 'phone next');
       fireEvent.click(utils.getByRole('checkbox'));
       clickButton(utils, 'Continue');
-      expect(utils.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthday: '02/01/1990' }));
+      expect(utils.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthday: '01/02/1990' }));
     });
 
     it('birthday: disables the days after fourteen years ago', async () => {
       flags.useBirthday = true;
       const limit = dayjs().subtract(14, 'year');
-      // A stored birthday at the limit makes the calendar open on the limit month (a stored string is read as MM/DD/YYYY on v5).
-      const utils = renderForm({ values: { ...person, birthday: limit.format('MM/DD/YYYY') } });
+      // A stored birthday at the limit makes the calendar open on the limit month (a stored string is read with the picker format).
+      const utils = renderForm({ values: { ...person, birthday: limit.format('DD/MM/YYYY') } });
       clickButton(utils, 'Confirm');
       const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
       fireEvent.click(input);
@@ -405,7 +405,7 @@ describe('pages/Register/RegisterForm', () => {
       clickButton(utils, 'phone next');
       fireEvent.click(utils.getByRole('checkbox'));
       clickButton(utils, 'Continue');
-      expect(utils.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ legalEntityDateRegistration: '02/01/2020' }));
+      expect(utils.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ legalEntityDateRegistration: '01/02/2020' }));
     });
 
     it('legal entity: disables the days after today', async () => {

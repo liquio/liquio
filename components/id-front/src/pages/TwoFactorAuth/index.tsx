@@ -7,7 +7,7 @@ import type { Translate } from 'react-translate';
 import promiseChain from 'helpers/promiseChain';
 import Layout from 'layouts/topHeader';
 
-import { Typography, Grid, Button, TextField } from '@mui/material';
+import { Typography, GridLegacy as Grid, Button, TextField } from '@mui/material';
 import type { TypographyProps } from '@mui/material';
 
 import withStyles from '@mui/styles/withStyles';

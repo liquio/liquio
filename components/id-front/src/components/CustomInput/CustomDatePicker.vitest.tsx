@@ -10,7 +10,7 @@ import CustomDatePicker from 'components/CustomInput/CustomDatePicker';
 
 const translations = {
   locale: 'en',
-  DatePicker: { Clear: 'Clear date', ACCEPT: 'Accept', BtnPrevMonth: 'Prev month', BtnNextMonth: 'Next month' },
+  DatePicker: { Clear: 'Clear date', ACCEPT: 'Accept', BtnPrevMonth: 'Prev month', BtnNextMonth: 'Following month' },
 };
 
 type Props = Partial<ComponentProps<typeof CustomDatePicker>>;
@@ -30,8 +30,8 @@ const renderPicker = (props: Props = {}) => {
   return { ...utils, onChange, handleNextStep, input, rerenderPicker };
 };
 
-// The text format accepted when typing a date depends on the picker version (MM/DD/YYYY on v5), so every
-// typed entry goes through this helper.
+// The text format accepted when typing a date (DD/MM/YYYY) is the component's `format`, so every typed
+// entry goes through this helper.
 const enterDate = (input: HTMLInputElement, text: string) => {
   fireEvent.change(input, { target: { value: text } });
 };
@@ -67,12 +67,12 @@ describe('CustomDatePicker', () => {
     it('calls onChange with the date formatted as DD/MM/YYYY by default', () => {
       const { input, onChange } = renderPicker();
       enterDate(input, '01/02/1990');
-      expect(onChange).toHaveBeenLastCalledWith('02/01/1990');
+      expect(onChange).toHaveBeenLastCalledWith('01/02/1990');
     });
 
     it('formats the value with a custom dateFormat', () => {
       const { input, onChange } = renderPicker({ dateFormat: 'YYYY-MM-DD' });
-      enterDate(input, '01/02/1990');
+      enterDate(input, '1990-01-02');
       expect(onChange).toHaveBeenLastCalledWith('1990-01-02');
     });
 
@@ -125,25 +125,25 @@ describe('CustomDatePicker', () => {
       const { input, onChange } = renderPicker({ value: '01/02/1990' });
       fireEvent.click(input);
       fireEvent.click(within(getDialog()).getByRole('gridcell', { name: '15' }));
-      expect(onChange).toHaveBeenLastCalledWith('15/01/1990');
+      expect(onChange).toHaveBeenLastCalledWith('15/02/1990');
     });
 
     it('disables days after maxDate', () => {
-      const { input } = renderPicker({ value: '01/02/1990', maxDate: dayjs('1990-01-10') });
+      const { input } = renderPicker({ value: '01/01/1990', maxDate: dayjs('1990-01-10') });
       fireEvent.click(input);
       expect(within(getDialog()).getByRole('gridcell', { name: '10' })).not.toBeDisabled();
       expect(within(getDialog()).getByRole('gridcell', { name: '11' })).toBeDisabled();
     });
 
     it('disables days before minDate', () => {
-      const { input } = renderPicker({ value: '01/20/1990', minDate: dayjs('1990-01-10') });
+      const { input } = renderPicker({ value: '20/01/1990', minDate: dayjs('1990-01-10') });
       fireEvent.click(input);
       expect(within(getDialog()).getByRole('gridcell', { name: '9' })).toBeDisabled();
       expect(within(getDialog()).getByRole('gridcell', { name: '10' })).not.toBeDisabled();
     });
 
     it('enables all days by default (minDate null, maxDate undefined)', () => {
-      const { input } = renderPicker({ value: '01/15/1990' });
+      const { input } = renderPicker({ value: '15/01/1990' });
       fireEvent.click(input);
       expect(within(getDialog()).getByRole('gridcell', { name: '1' })).not.toBeDisabled();
       expect(within(getDialog()).getByRole('gridcell', { name: '31' })).not.toBeDisabled();
@@ -157,10 +157,8 @@ describe('CustomDatePicker', () => {
     });
   });
 
-  // Behaviour of the installed @mui/x-date-pickers v5. The component passes v4-style props through a loose
-  // cast, so the picker ignores `format` (it uses its own MM/DD/YYYY input format) and the translated arrow
-  // labels, while onChange formats with `dateFormat`. Expected to change on the bump.
-  describe('v5 quirks', () => {
+  // The picker honours `format` and the translated arrow labels.
+  describe('picker behaviour', () => {
     it('gives the input role=button and tabindex=0', () => {
       const { input } = renderPicker();
       expect(input).toHaveAttribute('role', 'button');
@@ -168,10 +166,10 @@ describe('CustomDatePicker', () => {
       expect(input.value).toBe('');
     });
 
-    it('renders the input value as MM/DD/YYYY, ignoring `format`', () => {
+    it('renders the input value using `format`', () => {
       expect(renderPicker({ value: '01/02/1990' }).input.value).toBe('01/02/1990');
       document.body.innerHTML = '';
-      expect(renderPicker({ value: dayjs('1991-03-04') }).input.value).toBe('03/04/1991');
+      expect(renderPicker({ value: dayjs('1991-03-04') }).input.value).toBe('04/03/1991');
     });
 
     it('parses typed text as MM/DD/YYYY and clearing empties the input', () => {
@@ -190,15 +188,14 @@ describe('CustomDatePicker', () => {
       expect(queryByRole('button', { name: 'Accept' })).toBeNull();
     });
 
-    // leftArrowButtonProps/rightArrowButtonProps are v4 props, so the translated labels never apply.
-    it('keeps the picker default arrow labels (the translated arrow labels are ignored)', () => {
+    it('applies the translated arrow labels', () => {
       const { input } = renderPicker({ value: '01/02/1990' });
       fireEvent.click(input);
       const dialog = getDialog();
-      expect(within(dialog).getByLabelText('Previous month')).toBeInTheDocument();
-      expect(within(dialog).getByLabelText('Next month')).toBeInTheDocument();
-      expect(within(dialog).queryByLabelText('Prev month')).toBeNull();
-      expect(within(dialog).getByText('January 1990')).toBeInTheDocument();
+      expect(within(dialog).getByLabelText('Prev month')).toBeInTheDocument();
+      expect(within(dialog).getByLabelText('Following month')).toBeInTheDocument();
+      expect(within(dialog).queryByLabelText('Previous month')).toBeNull();
+      expect(within(dialog).getByText('February 1990')).toBeInTheDocument();
     });
 
     it('wraps the picker in the relative container and gives the field the inputWrap class', () => {
