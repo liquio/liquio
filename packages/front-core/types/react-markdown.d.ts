@@ -1,12 +1,21 @@
-// `react-markdown` and `remark-gfm` are admin-front-only dependencies (used by
-// the BPMN AI assistant/builder) — not installed at all in cabinet-front's
-// node_modules. admin-front's real, installed types take priority wherever
-// they actually resolve.
+// `react-markdown` (v9) and `remark-gfm` (v4) ship their own types. These
+// minimal declarations only apply where the packages are not installed and
+// types fail to resolve; real installed types take priority wherever they
+// resolve.
 declare module 'react-markdown' {
-  import { ComponentType } from 'react';
+  import { ReactElement, ReactNode } from 'react';
 
-  const ReactMarkdown: ComponentType<Record<string, unknown>>;
-  export default ReactMarkdown;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  export type Components = Record<string, (props: any) => ReactNode>;
+
+  export type Options = {
+    children?: string;
+    className?: string;
+    remarkPlugins?: unknown[];
+    components?: Components;
+  };
+
+  export default function ReactMarkdown(props: Options): ReactElement;
 }
 
 declare module 'remark-gfm' {

@@ -96,4 +96,22 @@ describe('BpmnAi markdown rendering (react-markdown + remark-gfm)', () => {
     const { container } = renderMd('```json\n{"key": "value"}\n```');
     expect(container.textContent).toContain('{"key": "value"}');
   });
+
+  it('distinguishes inline code from language-less multi-line fences', () => {
+    const components = {
+      code: ({ className, children }: { className?: string; children?: React.ReactNode }) =>
+        /language-/.test(className || '') || String(children).includes('\n') ? (
+          <div data-testid="code-block">{String(children).replace(/\n$/, '')}</div>
+        ) : (
+          <code>{children}</code>
+        )
+    };
+
+    const { container: inline } = renderMd('`x`', components);
+    expect(inline.querySelector('[data-testid="code-block"]')).toBeNull();
+    expect(inline.querySelector('code')?.textContent).toBe('x');
+
+    const { container: block } = renderMd('```\nline1\nline2\n```', components);
+    expect(block.querySelectorAll('[data-testid="code-block"]')).toHaveLength(1);
+  });
 });
