@@ -1248,7 +1248,7 @@ const BpmnAi = ({
     setRevealTableInPrompt((prevState) => !prevState);
   };
 
-  const MarkDownCodeBlock = ({ className, children, ...props }: { className?: string; children: React.ReactNode; [key: string]: unknown }) => {
+  const MarkDownCodeBlock = ({ className, children, ...props }: React.ComponentPropsWithoutRef<'code'>) => {
     const match = /language-(\w+)/.exec(className || '');
     const codeContent = String(children).replace(/\n$/, '');
     const isBlock = !!match || String(children).includes('\n');
