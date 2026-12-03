@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
+import dayjs from 'dayjs';
+import 'dayjs/locale/uk';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { legacy_createStore as createStore } from 'redux';
 
 import reducers from 'reducers';
@@ -73,5 +76,40 @@ describe('App', () => {
     mockedConfig.mockReturnValue({ application: {} });
     render(<App />);
     await waitFor(() => expect(document.title).toBe('undefined'));
+  });
+
+  describe('locale', () => {
+    const renderCalendar = async (config: Record<string, unknown>) => {
+      routes.splice(
+        0,
+        routes.length,
+        {
+          path: '/one',
+          component: () => <DatePicker open value={dayjs('2020-03-04')} onChange={() => {}} renderInput={(params) => <input {...params.inputProps} />} />,
+        },
+        ...normalRoutes(),
+      );
+      mockedConfig.mockReturnValue({ application: {}, APP_NAME: 'liquio', APP_TITLE: 'Liquio', ...config });
+      const result = render(<App />);
+      await waitFor(() => expect(result.container.ownerDocument.body.textContent).toMatch(/2020/));
+      return result.container.ownerDocument.body.textContent || '';
+    };
+
+    it('renders English month for "en"', async () => {
+      expect(await renderCalendar({ defaultLanguage: 'en' })).toContain('March 2020');
+    });
+
+    it('maps "eng" to English', async () => {
+      expect(await renderCalendar({ defaultLanguage: 'eng' })).toContain('March 2020');
+    });
+
+    it('falls back to English when defaultLanguage is missing', async () => {
+      expect(await renderCalendar({ defaultLanguage: undefined })).toContain('March 2020');
+    });
+
+    it('renders the Ukrainian month for "uk"', async () => {
+      const text = await renderCalendar({ defaultLanguage: 'uk' });
+      expect(text).toMatch(/березень 2020/i);
+    });
   });
 });
