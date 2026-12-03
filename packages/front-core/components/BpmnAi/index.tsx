@@ -1248,11 +1248,12 @@ const BpmnAi = ({
     setRevealTableInPrompt((prevState) => !prevState);
   };
 
-  const MarkDownCodeBlock = ({ inline, className, children, ...props }: { inline?: boolean; className?: string; children: React.ReactNode; [key: string]: unknown }) => {
+  const MarkDownCodeBlock = ({ className, children, ...props }: React.ComponentPropsWithoutRef<'code'>) => {
     const match = /language-(\w+)/.exec(className || '');
     const codeContent = String(children).replace(/\n$/, '');
+    const isBlock = !!match || String(children).includes('\n');
 
-    if (!inline && match) {
+    if (isBlock && match) {
       return (
         <div className={classes.codeBlockWrapper}>
           {!copied ? (
@@ -1289,7 +1290,13 @@ const BpmnAi = ({
           </SyntaxHighlighter>
         </div>
       );
-    } else if ((children as unknown as string[])[0] !== '') {
+    } else if (isBlock) {
+      return (
+        <pre className={classes.syntaxHighlighterAlternative}>
+          <code {...props}>{codeContent}</code>
+        </pre>
+      );
+    } else if (String(children) !== '') {
       return (
         <code className={classes.syntaxHighlighterAlternative} {...props}>
           {children}
@@ -1330,7 +1337,7 @@ const BpmnAi = ({
           remarkPlugins={[remarkGfm]}
           components={{
             code: MarkDownCodeBlock,
-            a: ({ ...props }) => (
+            a: ({ node: _node, ...props }) => (
               <a
                 className={classes.link}
                 href={props.href}
@@ -1340,15 +1347,15 @@ const BpmnAi = ({
                 {props.children}
               </a>
             ),
-            table: ({ ...props }) => (
+            table: ({ node: _node, ...props }) => (
               <table className={classes.reactMarkdownTable} {...props} />
             ),
-            th: ({ ...props }) => <th className={classes.reactMarkdownThTd} {...props} />,
-            td: ({ ...props }) => <td className={classes.reactMarkdownThTd} {...props} />,
-            ul: ({ ...props }) => <ul className={classes.reactMarkdownLists} {...props} />,
-            ol: ({ ...props }) => <ol className={classes.reactMarkdownLists} {...props} />,
-            li: ({ ...props }) => <li className={classes.reactMarkdownLi} {...props} />,
-            img: ({ ...props }) => <img className={classes.reactMarkdownImg} {...props} />
+            th: ({ node: _node, ...props }) => <th className={classes.reactMarkdownThTd} {...props} />,
+            td: ({ node: _node, ...props }) => <td className={classes.reactMarkdownThTd} {...props} />,
+            ul: ({ node: _node, ...props }) => <ul className={classes.reactMarkdownLists} {...props} />,
+            ol: ({ node: _node, ...props }) => <ol className={classes.reactMarkdownLists} {...props} />,
+            li: ({ node: _node, ...props }) => <li className={classes.reactMarkdownLi} {...props} />,
+            img: ({ node: _node, ...props }) => <img className={classes.reactMarkdownImg} {...props} />
           }}
         >
           {part}
