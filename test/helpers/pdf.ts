@@ -1,12 +1,17 @@
-import pdfParse from 'pdf-parse/lib/pdf-parse.js';
+import { PDFParse } from 'pdf-parse';
 
 /**
  * Text of a PDF, whitespace collapsed to single spaces.
  * @param buffer PDF file.
  */
 async function extractPdfText(buffer: Buffer): Promise<string> {
-  const result = await pdfParse(new Uint8Array(buffer));
-  return result.text.replace(/\s+/g, ' ').trim();
+  const parser = new PDFParse({ data: new Uint8Array(buffer) });
+  try {
+    const result = await parser.getText({ pageJoiner: '' });
+    return result.text.replace(/\s+/g, ' ').trim();
+  } finally {
+    await parser.destroy();
+  }
 }
 
 /**
@@ -14,14 +19,13 @@ async function extractPdfText(buffer: Buffer): Promise<string> {
  * @param buffer PDF file.
  */
 async function getPdfPageSizes(buffer: Buffer): Promise<Array<{ width: number; height: number }>> {
-  const sizes: Array<{ width: number; height: number }> = [];
-  const pagerender = (pageData: { view: [number, number, number, number] }) => {
-    const [x0, y0, x1, y1] = pageData.view;
-    sizes.push({ width: x1 - x0, height: y1 - y0 });
-    return '';
-  };
-  await pdfParse(new Uint8Array(buffer), { pagerender });
-  return sizes;
+  const parser = new PDFParse({ data: new Uint8Array(buffer) });
+  try {
+    const result = await parser.getInfo({ parsePageInfo: true });
+    return (result.pages ?? []).map(({ width, height }) => ({ width, height }));
+  } finally {
+    await parser.destroy();
+  }
 }
 
 export { extractPdfText, getPdfPageSizes };
