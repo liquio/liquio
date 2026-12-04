@@ -432,6 +432,9 @@ test.describe('Security - Register records sort parameter (Should Reject Smuggli
       data.keys.allowRead = [...(data.keys.allowRead || []), keyId];
       const put = await adminApi.put(`/unit-access/${existing.id}`, { data: { unitId: CITIZEN_UNIT_ID, type: 'register', data } });
       expect(put.status(), 'update unit access').toBe(200);
+      const readBack = await adminApi.get(`/unit-access/${existing.id}`);
+      const stored = (await readBack.json()).data;
+      expect((stored?.data ?? stored)?.keys?.allowRead, 'unit access update was stored').toContain(keyId);
     } else {
       const created = await adminApi.post('/unit-access', {
         data: {
@@ -441,7 +444,9 @@ test.describe('Security - Register records sort parameter (Should Reject Smuggli
         },
       });
       expect(created.status(), 'create unit access').toBe(200);
-      unitAccessId = (await created.json()).data.id;
+      const createdId = (await created.json()).data?.id;
+      expect(createdId, 'unit access was stored (fresh DB? see manager seed sequences)').toEqual(expect.any(Number));
+      unitAccessId = createdId;
       createdUnitAccess = true;
     }
 
