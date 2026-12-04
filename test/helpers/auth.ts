@@ -2,19 +2,22 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { debug } from './debug';
 
+// Fronts load their whole bundle before redirecting to id-front, which takes seconds on a cold browser context
+const LOGIN_REDIRECT_TIMEOUT = 30_000;
+
 async function ensureAtLoginPage(page: Page): Promise<void> {
   debug('ensureAtLoginPage: Make sure we are at the login page http://localhost:8080/');
-  await expect(page).toHaveURL('http://localhost:8080/');
+  await expect(page).toHaveURL('http://localhost:8080/', { timeout: LOGIN_REDIRECT_TIMEOUT });
   debug('ensureAtLoginPage: At login page');
 
   debug('ensureAtLoginPage: Checking personal key button is visible');
-  await expect(page.getByRole('button', { name: 'Personal key' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Personal key' })).toBeVisible({ timeout: LOGIN_REDIRECT_TIMEOUT });
   debug('ensureAtLoginPage: Personal key button visible');
 }
 
 async function loginWithPersonalKey(page: Page, filePath: string, password: string): Promise<void> {
   debug('loginWithPersonalKey: Make sure we are at the login page http://localhost:8080/');
-  await expect(page).toHaveURL('http://localhost:8080/');
+  await expect(page).toHaveURL('http://localhost:8080/', { timeout: LOGIN_REDIRECT_TIMEOUT });
   debug('loginWithPersonalKey: At login page');
 
   debug('loginWithPersonalKey: Clicking "Personal key" button');
@@ -38,4 +41,16 @@ async function loginWithPersonalKey(page: Page, filePath: string, password: stri
   debug('loginWithPersonalKey: X509 authorization completed');
 }
 
-export { ensureAtLoginPage, loginWithPersonalKey };
+// After the id-front redirect the app sits on /?code=... until it has swapped the code for a token.
+// Navigating before that aborts the swap and starts a second login round trip.
+async function waitForAppSession(page: Page, origin: string): Promise<void> {
+  debug(`waitForAppSession: Waiting for a session token on ${origin}`);
+  await expect
+    .poll(() => page.evaluate((o) => (location.origin === o ? localStorage.getItem('token') : null), origin).catch((): null => null), {
+      timeout: LOGIN_REDIRECT_TIMEOUT,
+    })
+    .toBeTruthy();
+  debug('waitForAppSession: Session token present');
+}
+
+export { ensureAtLoginPage, loginWithPersonalKey, waitForAppSession };

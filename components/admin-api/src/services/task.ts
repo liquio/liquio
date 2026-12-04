@@ -4,6 +4,7 @@ import { AppInfo, getTraceId } from '@liquio/back-core';
 
 import { HttpRequest } from '../lib/http_request';
 import { getConfig, getLog } from '../lib/context';
+import { ErrorWithHttpStatusCode } from '../lib/errors';
 
 // Constants.
 const ROUTES = {
@@ -109,18 +110,21 @@ export class TaskService {
     try {
       const query = this.queryParamsToString(params);
 
-      const response = await HttpRequest.send({
-        url: `${this.server}:${this.port}${ROUTES.unitAccess}?${query}`,
-        method: HttpRequest.Methods.GET,
-        headers: {
-          ...this.headers,
-          'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
-          Authorization: this.token,
+      const { response, body } = await HttpRequest.send(
+        {
+          url: `${this.server}:${this.port}${ROUTES.unitAccess}?${query}`,
+          method: HttpRequest.Methods.GET,
+          headers: {
+            ...this.headers,
+            'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
+            Authorization: this.token,
+          },
+          timeout: this.timeout,
         },
-        timeout: this.timeout,
-      });
+        true,
+      );
 
-      return this.prepareResponse(response);
+      return this.checkUnitAccessResponse(response, body);
     } catch (error) {
       this.handleError('task-request-get-unit-access-error', error);
     }
@@ -133,18 +137,21 @@ export class TaskService {
    */
   async findUnitAccessById(id) {
     try {
-      const response = await HttpRequest.send({
-        url: `${this.server}:${this.port}${ROUTES.unitAccess}/${id}`,
-        method: HttpRequest.Methods.GET,
-        headers: {
-          ...this.headers,
-          'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
-          Authorization: this.token,
+      const { response, body } = await HttpRequest.send(
+        {
+          url: `${this.server}:${this.port}${ROUTES.unitAccess}/${id}`,
+          method: HttpRequest.Methods.GET,
+          headers: {
+            ...this.headers,
+            'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
+            Authorization: this.token,
+          },
+          timeout: this.timeout,
         },
-        timeout: this.timeout,
-      });
+        true,
+      );
 
-      return this.prepareResponse(response);
+      return this.checkUnitAccessResponse(response, body);
     } catch (error) {
       this.handleError('task-request-find-unit-access-error', error);
     }
@@ -157,20 +164,23 @@ export class TaskService {
    */
   async createUnitAccess(data) {
     try {
-      const response = await HttpRequest.send({
-        url: `${this.server}:${this.port}${ROUTES.unitAccess}`,
-        method: HttpRequest.Methods.POST,
-        headers: {
-          ...this.headers,
-          'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
-          Authorization: this.token,
+      const { response, body } = await HttpRequest.send(
+        {
+          url: `${this.server}:${this.port}${ROUTES.unitAccess}`,
+          method: HttpRequest.Methods.POST,
+          headers: {
+            ...this.headers,
+            'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
+            Authorization: this.token,
+          },
+          json: true,
+          body: data,
+          timeout: this.timeout,
         },
-        json: true,
-        body: data,
-        timeout: this.timeout,
-      });
+        true,
+      );
 
-      return this.prepareResponse(response);
+      return this.checkUnitAccessResponse(response, body);
     } catch (error) {
       this.handleError('task-request-post-unit-access-error', error);
     }
@@ -184,20 +194,23 @@ export class TaskService {
    */
   async updateUnitAccessById(id, data) {
     try {
-      const response = await HttpRequest.send({
-        url: `${this.server}:${this.port}${ROUTES.unitAccess}/${id}`,
-        method: HttpRequest.Methods.PUT,
-        headers: {
-          ...this.headers,
-          'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
-          Authorization: this.token,
+      const { response, body } = await HttpRequest.send(
+        {
+          url: `${this.server}:${this.port}${ROUTES.unitAccess}/${id}`,
+          method: HttpRequest.Methods.PUT,
+          headers: {
+            ...this.headers,
+            'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
+            Authorization: this.token,
+          },
+          json: true,
+          body: data,
+          timeout: this.timeout,
         },
-        json: true,
-        body: data,
-        timeout: this.timeout,
-      });
+        true,
+      );
 
-      return this.prepareResponse(response);
+      return this.checkUnitAccessResponse(response, body);
     } catch (error) {
       this.handleError('task-request-put-unit-access-error', error);
     }
@@ -210,18 +223,21 @@ export class TaskService {
    */
   async deleteUnitAccessById(id) {
     try {
-      const response = await HttpRequest.send({
-        url: `${this.server}:${this.port}${ROUTES.unitAccess}/${id}`,
-        method: HttpRequest.Methods.DELETE,
-        headers: {
-          ...this.headers,
-          'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
-          Authorization: this.token,
+      const { response, body } = await HttpRequest.send(
+        {
+          url: `${this.server}:${this.port}${ROUTES.unitAccess}/${id}`,
+          method: HttpRequest.Methods.DELETE,
+          headers: {
+            ...this.headers,
+            'Content-Type': HttpRequest.ContentTypes.CONTENT_TYPE_JSON,
+            Authorization: this.token,
+          },
+          timeout: this.timeout,
         },
-        timeout: this.timeout,
-      });
+        true,
+      );
 
-      return this.prepareResponse(response);
+      return this.checkUnitAccessResponse(response, body);
     } catch (error) {
       this.handleError('task-request-delete-unit-access-error', error);
     }
@@ -310,6 +326,23 @@ export class TaskService {
   }
 
   /**
+   * Check unit access response.
+   * @private
+   * @param {object} response HTTP Response.
+   * @param {object} body Response body.
+   * @returns {object}
+   */
+  checkUnitAccessResponse(response, body) {
+    if (response.status >= 400) {
+      const error = new ErrorWithHttpStatusCode(body?.error?.message || 'Task request failed.');
+      error.httpStatusCode = response.status;
+      throw error;
+    }
+
+    return this.prepareResponse(body);
+  }
+
+  /**
    * Handle error.
    * @private
    * @param {string} logName Log name.
@@ -317,6 +350,11 @@ export class TaskService {
    * @returns {object}
    */
   handleError(logName, error) {
+    if (error instanceof ErrorWithHttpStatusCode) {
+      getLog().save(logName, { status: error.httpStatusCode, message: error.message });
+      throw error;
+    }
+
     let message;
     try {
       message = JSON.parse(error.message);

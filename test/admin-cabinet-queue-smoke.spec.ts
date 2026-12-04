@@ -94,11 +94,15 @@ test.describe.serial('Admin and cabinet smoke after the queue library upgrade', 
       await addTask(400, 300);
       await addTask(600, 300);
       await expect(shapes).toHaveCount(before + 2);
-      const ids = await shapes.evaluateAll((a) => a.map((x) => x.getAttribute('data-element-id')));
-      const victim = ids.filter(isExtra).pop();
+      const extraIds = async () => (await shapes.evaluateAll((a) => a.map((x) => x.getAttribute('data-element-id') ?? ''))).filter(isExtra);
+      await expect
+        .poll(extraIds, { timeout: 15000, message: 'new tasks get their task-<n> ids' })
+        .toEqual([expect.stringMatching(/^task-/), expect.stringMatching(/^task-/)]);
+      const victim = (await extraIds()).pop();
       const hit = page.locator(`.djs-element.djs-shape[data-element-id="${victim}"] .djs-hit`).first();
-      await hit.scrollIntoViewIfNeeded();
-      const b = await hit.boundingBox();
+      await hit.scrollIntoViewIfNeeded({ timeout: 15000 });
+      const b = await hit.boundingBox({ timeout: 15000 });
+      expect(b, 'victim shape is visible').not.toBeNull();
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       // The app bar can overlap the context pad, so click the entry through the DOM
       await page.locator('.djs-context-pad .entry[data-action="delete"]').evaluate((e: HTMLElement) => e.click());

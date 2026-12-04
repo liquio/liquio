@@ -3,6 +3,7 @@ import Sequelize from 'sequelize';
 import { Model } from './model';
 import { WorkflowTemplateCategoryEntity } from '../entities/workflow_template_category';
 import { getLog } from '../lib/context';
+import { advanceIdSequence } from '../lib/sequence';
 
 export class WorkflowTemplateCategoryModel extends Model {
   static singleton: WorkflowTemplateCategoryModel;
@@ -101,6 +102,10 @@ export class WorkflowTemplateCategoryModel extends Model {
       transaction,
       conflictFields: ['id'],
     });
+
+    if (workflowTemplateCategoryEntity.id !== undefined && workflowTemplateCategoryEntity.id !== null) {
+      await advanceIdSequence(this.model.sequelize, this.model.getTableName() as string, transaction);
+    }
 
     return this.prepareEntity(data);
   }

@@ -1,28 +1,35 @@
+import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { waitForAppSession } from './auth';
 import { debug } from './debug';
 
 async function importWorkflow(page: Page, filePath: string, isTest = false, isOverwrite = false): Promise<void> {
   const url = isTest ? 'http://localhost:8082/workflow' : 'http://localhost:8082/workflow_test';
 
+  // Callers often get here right after login, while admin-front is still on its OAuth callback
+  await waitForAppSession(page, 'http://localhost:8082');
+
+  // The list page remounts its toolbar on every re-render, which drops an open import dialog,
+  // so wait until the list has loaded and the page is quiet before clicking Import
   debug('importWorkflow: Navigating to workflows page');
+  const listLoaded = page.waitForResponse((r) => r.request().method() === 'GET' && /\/workflows\?.*\bpage=\d+/.test(r.url()), {
+    timeout: 30000,
+  });
   await page.goto(url);
+  await listLoaded;
   await page.waitForLoadState('networkidle');
   debug('importWorkflow: At workflows page');
 
-  const fileChooserPromise = page.waitForEvent('filechooser');
-  debug('importWorkflow: Clicking import button');
-  await page.locator('button:has(img[alt="import workflow icon"])').click();
-  debug('importWorkflow: Import button clicked');
-
-  // Wait for the import confirmation dialog
-  await page.getByRole('dialog').waitFor();
+  const importButton = page.locator('button:has(img[alt="import workflow icon"])');
+  const dialog = page.getByRole('dialog');
+  debug('importWorkflow: Opening the import dialog');
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await importButton.click();
+    await expect(dialog).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30000 });
   debug('importWorkflow: Import confirmation dialog appeared');
 
-  // Click the Continue button
-  await page.getByRole('button', { name: 'Yes' }).click();
-  debug('importWorkflow: Clicked Continue in dialog');
-
-  const fileChooser = await fileChooserPromise;
+  const [fileChooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Yes' }).click()]);
   debug('importWorkflow: File chooser opened');
 
   // The import is only done once the server accepted it (the first request for an existing

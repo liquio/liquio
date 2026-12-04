@@ -9,6 +9,9 @@ const debug = debugPackage.extend('debug');
 // Global map to store trace IDs by request key (method + URL)
 const requestTraceIds = new Map<string, string[]>();
 
+// Browser errors that every admin page produces and that say nothing about a failure
+const BROWSER_ERROR_NOISE = /Failed to load resource|fonts\.googleapis/;
+
 async function setupLogging(page: Page): Promise<void> {
   debug('setupLogging: Setting up request and response logging');
   page.on('request', (request) => {
@@ -26,6 +29,13 @@ async function setupLogging(page: Page): Promise<void> {
       }
       requestTraceIds.get(requestKey).push(traceId);
     }
+  });
+  page.on('pageerror', (error) => {
+    console.error(`[browser pageerror] ${page.url()}: ${String(error.stack || error.message).slice(0, 1000)}`);
+  });
+  page.on('console', (message) => {
+    if (message.type() !== 'error' || BROWSER_ERROR_NOISE.test(message.text())) return;
+    console.error(`[browser console.error] ${page.url()}: ${message.text().slice(0, 1000)}`);
   });
 }
 

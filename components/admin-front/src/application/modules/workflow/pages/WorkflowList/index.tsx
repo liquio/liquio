@@ -73,6 +73,23 @@ interface WorkflowListPageProps {
   isTestProcesses?: boolean;
 }
 
+type WorkflowToolbarProps = {
+  actions: unknown;
+  readOnly: boolean;
+  path: string;
+  selectedRowsData: WorkflowRow[];
+  exportWorkflow: (workflow: WorkflowRow) => Promise<unknown>;
+};
+
+// DataTable renders CustomToolbar as a component: an inline arrow would be a new type on every
+// render and remount the toolbar, dropping its open dialogs. The type stays stable; props come from context.
+const WorkflowToolbarContext = React.createContext<WorkflowToolbarProps | null>(null);
+
+const WorkflowListToolbar = () => {
+  const props = React.useContext(WorkflowToolbarContext);
+  return props ? <WorkflowTableToolbar {...props} /> : null;
+};
+
 const WorkflowListPage = ({
   t,
   history,
@@ -306,28 +323,30 @@ const WorkflowListPage = ({
   } as never);
   return (
     <LeftSidebarLayout location={location} title={t(title)} loading={tableData.loading}>
-      <DataTable
-        {...settings}
-        {...tableData}
-        rowsSelected={rowsSelected}
-        actions={{
-          ...tableData.actions,
-          onRowsSelect,
+      <WorkflowToolbarContext.Provider
+        value={{
+          actions: tableData.actions,
+          readOnly: !isEditable,
+          path: location.pathname,
+          selectedRowsData,
           exportWorkflow
         }}
-        data={mappedData}
-        onRowClick={(row: WorkflowRow) => handleRedirect(row)}
-        OnSelectActions={subscribeEnabled ? OnSelectActions : null}
-        CustomToolbar={() => (
-          <WorkflowTableToolbar
-            actions={tableData.actions}
-            readOnly={!isEditable}
-            path={location.pathname}
-            selectedRowsData={selectedRowsData}
-            exportWorkflow={exportWorkflow}
-          />
-        )}
-      />
+      >
+        <DataTable
+          {...settings}
+          {...tableData}
+          rowsSelected={rowsSelected}
+          actions={{
+            ...tableData.actions,
+            onRowsSelect,
+            exportWorkflow
+          }}
+          data={mappedData}
+          onRowClick={(row: WorkflowRow) => handleRedirect(row)}
+          OnSelectActions={subscribeEnabled ? OnSelectActions : null}
+          CustomToolbar={WorkflowListToolbar}
+        />
+      </WorkflowToolbarContext.Provider>
 
       {subscribeEnabled ? (
         <ConfirmDialog

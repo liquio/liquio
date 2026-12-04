@@ -4,6 +4,7 @@ import _ from 'lodash';
 
 import { Model } from './model';
 import { NumberTemplateEntity } from '../entities/number_template';
+import { advanceIdSequence } from '../lib/sequence';
 
 export class NumberTemplateModel extends Model {
   static singleton: NumberTemplateModel;
@@ -128,6 +129,10 @@ export class NumberTemplateModel extends Model {
       returning: true,
       transaction,
     });
+
+    if (numberTemplateEntity.id !== undefined && numberTemplateEntity.id !== null) {
+      await advanceIdSequence(this.model.sequelize, this.model.getTableName() as string, transaction);
+    }
 
     return this.prepareEntity(data);
   }

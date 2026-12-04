@@ -2,7 +2,7 @@
 export { setupLogging, getTraceIdsForRequest, log, debug } from './debug';
 
 // Auth helpers
-export { ensureAtLoginPage, loginWithPersonalKey } from './auth';
+export { ensureAtLoginPage, loginWithPersonalKey, waitForAppSession } from './auth';
 
 // Register helpers
 export { importRegister } from './register';
