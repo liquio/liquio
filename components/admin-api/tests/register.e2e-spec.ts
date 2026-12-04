@@ -1210,96 +1210,6 @@ describe('Register Controller', () => {
     });
   });
 
-  describe('PUT /registers/keys/:key_id/mapping', () => {
-    it('should fail without authorization', async () => {
-      const response = await ctx.app.request().put('/registers/keys/1/mapping').expect(401);
-
-      expect(response.body).toEqual({
-        error: {
-          message: 'Token should be defined in request headers.',
-        },
-        traceId: expect.any(String),
-      });
-    });
-
-    it('should update key mapping with valid authorization', async () => {
-      const { jwt, payload } = ctx.app.generateUserToken('61efddaa351d6219eee09043');
-
-      // Mock auth check - the admin-api calls id-api service
-      ctx.app
-        .nock('http://id-api:8100')
-        .get('/user/info')
-        .query({ access_token: payload.authTokens.accessToken })
-        .once()
-        .reply(200, {
-          userId: '61efddaa351d6219eee09043',
-          role: 'admin',
-          services: { eds: { data: { pem: 'PEM' } } },
-        });
-
-      // Mock register service call for PUT /keys/:key_id/mapping
-      ctx.app
-        .nock('http://register:8103')
-        .put('/keys/1/mapping')
-        .once()
-        .reply(200, {
-          data: {
-            id: 1,
-            registerId: 1,
-            name: 'Test Key',
-            description: 'Test Key Description',
-            type: 'string',
-            mapping: {
-              properties: {
-                title: {
-                  type: 'text',
-                  analyzer: 'standard',
-                },
-                description: {
-                  type: 'text',
-                  analyzer: 'standard',
-                },
-                timestamp: {
-                  type: 'date',
-                },
-              },
-            },
-            updatedAt: '2023-01-01T12:00:00.000Z',
-          },
-        });
-
-      const requestBody = {
-        mapping: JSON.stringify({
-          properties: {
-            title: {
-              type: 'text',
-              analyzer: 'standard',
-            },
-            description: {
-              type: 'text',
-              analyzer: 'standard',
-            },
-            timestamp: {
-              type: 'date',
-            },
-          },
-        }),
-      };
-
-      const response = await ctx.app.request().put('/registers/keys/1/mapping').set('token', jwt).send(requestBody).expect(200);
-
-      expect(response.body).toHaveProperty('data');
-      expect(response.body.data).toHaveProperty('id', 1);
-      expect(response.body.data).toHaveProperty('registerId', 1);
-      expect(response.body.data.name).toBe('Test Key');
-      expect(response.body.data).toHaveProperty('mapping');
-      expect(response.body.data.mapping).toHaveProperty('properties');
-      expect(response.body.data.mapping.properties).toHaveProperty('title');
-      expect(response.body.data.mapping.properties).toHaveProperty('description');
-      expect(response.body.data.mapping.properties).toHaveProperty('timestamp');
-    });
-  });
-
   describe('POST /registers/keys/:key_id/reindex', () => {
     it('should fail without authorization', async () => {
       const response = await ctx.app.request().post('/registers/keys/1/reindex').expect(401);
@@ -2349,7 +2259,7 @@ describe('Register Controller', () => {
           services: { eds: { data: { pem: 'PEM' } } },
         });
 
-      // Mock register service call for GET /registers/:id/export (which is called by streamExport)
+      // Mock register service call for GET /registers/:id/export (which the stream-export controller calls)
       ctx.app
         .nock('http://register:8103')
         .get('/registers/1/export')

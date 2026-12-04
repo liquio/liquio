@@ -212,28 +212,6 @@ export class RegisterValidator extends Validator {
     });
   }
 
-  updateIndexMapping() {
-    return checkSchema({
-      ['key_id']: {
-        in: ['params'],
-        isInt: true,
-        toInt: true,
-      },
-      ['mapping']: {
-        in: ['body'],
-        custom: {
-          options: (value) => {
-            try {
-              return typeof JSON.parse(value) === 'object';
-            } catch {
-              return false;
-            }
-          },
-        },
-      },
-    });
-  }
-
   getAllSyncedKeys() {
     return checkSchema({});
   }
