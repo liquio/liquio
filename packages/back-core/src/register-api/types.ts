@@ -14,8 +14,6 @@ export interface RegisterApiRoutes {
   deleteRegisterById: string;
   exportRegister: string;
   importRegister: string;
-  streamExportRegister: string;
-  streamImportRegister: string;
   getKeys: string;
   findKeyById: string;
   getSyncedKeys: string;
@@ -23,7 +21,6 @@ export interface RegisterApiRoutes {
   createKey: string;
   updateKeyById: string;
   deleteKeyById: string;
-  updateKeyIndexMapping: string;
   reindexKey: string;
   afterHandlersReindexKey: string;
   getKeyHistory: string;
@@ -162,11 +159,6 @@ export interface RegisterApiImportOptions {
   rewriteSchema?: boolean;
   clearRecords?: boolean;
   addData?: boolean;
-}
-
-export interface RegisterApiStreamExportOptions {
-  withData?: boolean;
-  file?: boolean;
 }
 
 export interface RegisterApiSearchOptions {

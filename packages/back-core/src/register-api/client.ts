@@ -24,7 +24,6 @@ import {
   RegisterApiRoutes,
   RegisterApiSearchOptions,
   RegisterApiStartRollbackOptions,
-  RegisterApiStreamExportOptions,
   RegisterApiStreamResult,
 } from './types';
 import { getTraceId } from '../common/async_local_storage';
@@ -47,8 +46,6 @@ export const REGISTER_API_DEFAULT_ROUTES: RegisterApiRoutes = {
   deleteRegisterById: '/registers/:id',
   exportRegister: '/registers/:id/export',
   importRegister: '/registers/import',
-  streamExportRegister: '/registers/:id/stream-export',
-  streamImportRegister: '/registers/stream-import',
   getKeys: '/keys',
   findKeyById: '/keys/:id',
   getSyncedKeys: '/keys/synced',
@@ -56,7 +53,6 @@ export const REGISTER_API_DEFAULT_ROUTES: RegisterApiRoutes = {
   createKey: '/keys',
   updateKeyById: '/keys/:id',
   deleteKeyById: '/keys/:id',
-  updateKeyIndexMapping: '/keys/:id/mapping',
   reindexKey: '/keys/:id/reindex',
   afterHandlersReindexKey: '/keys/:id/afterhandlers-reindex',
   getKeyHistory: '/keys/:id/history',
@@ -233,37 +229,6 @@ export class RegisterApiClient {
     return this.stream({ method: 'POST', routeKey: 'importRegister', query, streamBody: body, call: options });
   }
 
-  /**
-   * Stream-export a register.
-   * @param {number|string} id Register ID.
-   * @param {RegisterApiStreamExportOptions} [params] Export params.
-   * @param {RegisterApiCallOptions} [options] Call options.
-   * @returns {Promise<RegisterApiStreamResult>}
-   * @throws {RegisterApiError}
-   */
-  async streamExportRegister(
-    id: number | string,
-    params: RegisterApiStreamExportOptions = {},
-    options?: RegisterApiCallOptions,
-  ): Promise<RegisterApiStreamResult> {
-    const query = { with_data: params.withData, file: params.file };
-    return this.stream({ method: 'GET', routeKey: 'streamExportRegister', id, query, call: options });
-  }
-
-  /**
-   * Stream-import a register.
-   * @param {object} params Import params.
-   * @param {boolean} [params.clearRecords] Clear records first.
-   * @param {Readable} body Data stream.
-   * @param {RegisterApiCallOptions} [options] Call options.
-   * @returns {Promise<RegisterApiStreamResult>}
-   * @throws {RegisterApiError}
-   */
-  async streamImportRegister(params: { clearRecords?: boolean }, body: Readable, options?: RegisterApiCallOptions): Promise<RegisterApiStreamResult> {
-    const query = { clear_records: params?.clearRecords };
-    return this.stream({ method: 'POST', routeKey: 'streamImportRegister', query, streamBody: body, call: options });
-  }
-
   // Keys.
 
   /**
@@ -342,18 +307,6 @@ export class RegisterApiClient {
    */
   async deleteKeyById(id: number | string, options?: RegisterApiCallOptions): Promise<any> {
     return this.data({ method: 'DELETE', routeKey: 'deleteKeyById', id, call: options });
-  }
-
-  /**
-   * Update the index mapping of a key.
-   * @param {number|string} keyId Key ID.
-   * @param {object} mapping Index mapping.
-   * @param {RegisterApiCallOptions} [options] Call options.
-   * @returns {Promise<any>} Response data.
-   * @throws {RegisterApiError}
-   */
-  async updateKeyIndexMapping(keyId: number | string, mapping: unknown, options?: RegisterApiCallOptions): Promise<any> {
-    return this.data({ method: 'PUT', routeKey: 'updateKeyIndexMapping', id: keyId, json: { mapping }, call: options });
   }
 
   /**

@@ -165,13 +165,6 @@ describe('RegisterApiClient', () => {
       { name: 'createKey', call: (c) => c.createKey({ k: 1 }), method: 'POST', path: '/keys', body: { k: 1 } },
       { name: 'updateKeyById', call: (c) => c.updateKeyById(4, { k: 1 }), method: 'PUT', path: '/keys/4', body: { k: 1 } },
       { name: 'deleteKeyById', call: (c) => c.deleteKeyById(4), method: 'DELETE', path: '/keys/4' },
-      {
-        name: 'updateKeyIndexMapping',
-        call: (c) => c.updateKeyIndexMapping(4, { m: 1 }),
-        method: 'PUT',
-        path: '/keys/4/mapping',
-        body: { mapping: { m: 1 } },
-      },
       { name: 'reindexKey', call: (c) => c.reindexKey(4), method: 'POST', path: '/keys/4/reindex' },
       {
         name: 'afterHandlersReindexKey',
@@ -564,15 +557,6 @@ describe('RegisterApiClient', () => {
       expect(lastCall().body).toBeUndefined();
     });
 
-    it('streamExportRegister passes with_data and file', async () => {
-      mockResponse(200, 'x');
-      await client.streamExportRegister(3, { withData: true, file: true });
-
-      expect(parsed().path).toBe('/registers/3/stream-export');
-      expect(parsed().params.get('with_data')).toBe('true');
-      expect(parsed().params.get('file')).toBe('true');
-    });
-
     it('throws RegisterApiError for a non-2xx stream response', async () => {
       mockResponse(404, { error: { message: 'No register', code: 'X' } });
 
@@ -586,7 +570,7 @@ describe('RegisterApiClient', () => {
     it('throws when a 2xx stream response has no body', async () => {
       (global.fetch as jest.Mock).mockResolvedValueOnce(new Response(null, { status: 204 }));
 
-      const error: RegisterApiError = await client.streamExportRegister(3).catch((e) => e);
+      const error: RegisterApiError = await client.exportRegisterFile(3).catch((e) => e);
 
       expect(error).toBeInstanceOf(RegisterApiError);
       expect(error.message).toBe('Register responded without a body.');
@@ -607,19 +591,10 @@ describe('RegisterApiClient', () => {
       expect(parsed().params.get('force')).toBe('true');
     });
 
-    it('streamImportRegister streams the body with duplex half', async () => {
-      mockResponse(200, { data: {} });
-      await client.streamImportRegister({ clearRecords: true }, Readable.from([Buffer.from('abc')]));
-
-      expect(lastCall().duplex).toBe('half');
-      expect(parsed().path).toBe('/registers/stream-import');
-      expect(parsed().params.get('clear_records')).toBe('true');
-    });
-
     it('clears the stream timeout once headers are received', async () => {
       jest.useFakeTimers();
       mockResponse(200, 'x');
-      await client.streamExportRegister(3, {}, { timeout: 1000 });
+      await client.exportRegisterFile(3, {}, { timeout: 1000 });
 
       expect(jest.getTimerCount()).toBe(0);
       expect(lastCall().signal?.aborted).toBe(false);
@@ -634,7 +609,7 @@ describe('RegisterApiClient', () => {
           }),
       );
 
-      const pending = client.streamExportRegister(3, {}, { timeout: 1000 }).catch((e) => e);
+      const pending = client.exportRegisterFile(3, {}, { timeout: 1000 }).catch((e) => e);
       jest.advanceTimersByTime(1000);
       const error: RegisterApiError = await pending;
 
@@ -643,7 +618,7 @@ describe('RegisterApiClient', () => {
 
     it('sets no stream timeout when it is 0', async () => {
       mockResponse(200, 'x');
-      await client.streamExportRegister(3, {}, { timeout: 0 });
+      await client.exportRegisterFile(3, {}, { timeout: 0 });
 
       expect(lastCall().signal).toBeUndefined();
     });
