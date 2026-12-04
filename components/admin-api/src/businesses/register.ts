@@ -184,16 +184,6 @@ export class RegisterBusiness {
   }
 
   /**
-   *
-   * @param {number} keyId
-   * @param {string} mapping
-   * @returns
-   */
-  async updateIndexMapping(keyId, mapping) {
-    return this.registerService.updateKeyIndexMapping(keyId, mapping);
-  }
-
-  /**
    * get synced keys.
    * @param {number} ids IDs.
    * @returns {Promise<object>}
@@ -378,38 +368,6 @@ export class RegisterBusiness {
       }
       throw error;
     }
-  }
-
-  /**
-   * Stream export register.
-   * @param {number} id Register ID.
-   * @param {object} params Params.
-   * @param {boolean} params.withData With data.
-   * @param {boolean} params.file File.
-   * @returns {Promise<object>}
-   */
-  async streamExport(id, { withData, file }) {
-    let register;
-    try {
-      register = await this.export(id, { withData, file });
-    } catch (error) {
-      getLog().save('register-export-error', toSafeLogError(error));
-      throw error;
-    }
-
-    return register;
-  }
-
-  /**
-   * Stream import register.
-   * @param {object} params Params.
-   * @param {boolean} params.clearRecords Clear Records.
-   * @param {object} body Request stream.
-   * @param {object} accessInfo Access info.
-   * @returns {Promise<object>}
-   */
-  async streamImport(clearRecords, body, accessInfo) {
-    return this.registerService.streamImportRegister({ clearRecords }, body, { accessInfo, timeout: 0 });
   }
 
   /**

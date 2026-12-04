@@ -411,13 +411,6 @@ export class RouterService {
       validators.getValidationResultHandler(),
       registerController.getSyncedKeys.bind(registerController),
     );
-    app.put(
-      '/registers/keys/:key_id/mapping',
-      authController.getCheckMiddleware(adminRoles, [SYSTEM_ADMIN_UNIT, ELASTIC_ADMIN]),
-      validators.getHandler('register', 'updateIndexMapping'),
-      validators.getValidationResultHandler(),
-      registerController.updateIndexMapping.bind(registerController),
-    );
     app.get(
       '/registers/keys/synced/all',
       authController.getCheckMiddleware(adminRoles, [SYSTEM_ADMIN_UNIT, READONLY_SYSTEM_ADMIN_UNIT, SUPPORT_ADMIN_UNIT, READONLY_SUPPORT_ADMIN_UNIT]),

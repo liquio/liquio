@@ -18,7 +18,6 @@ const ERROR_ROUTES: Array<[string, string, string, any?]> = [
   ['get', '/registers/keys/synced?ids=1', 'get'],
   ['get', '/registers/keys/synced/all', 'get'],
   ['get', '/registers/keys/1', 'get'],
-  ['put', '/registers/keys/1/mapping', 'put', { mapping: JSON.stringify({ properties: {} }) }],
   ['post', '/registers/keys', 'get', { name: 'Key', description: 'Description', registerId: 1, schema: {}, toString: 'name' }],
   ['put', '/registers/keys/1', 'get', { name: 'Key', description: 'Description', registerId: 1, schema: {}, toString: 'name' }],
   ['delete', '/registers/keys/1', 'get'],

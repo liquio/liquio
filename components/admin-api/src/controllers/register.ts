@@ -225,27 +225,6 @@ export class RegisterController extends Controller {
   }
 
   /**
-   *
-   * @param {Request} req
-   * @param {Response} res
-   * @returns
-   */
-  async updateIndexMapping(req, res) {
-    const { key_id } = matchedData(req, { locations: ['params'] });
-    const { mapping } = matchedData(req, { locations: ['body'] });
-
-    let result;
-
-    try {
-      result = await this.registerBusiness.updateIndexMapping(key_id, mapping);
-    } catch (error) {
-      return this.responseError(res, error);
-    }
-
-    this.responseData(res, result);
-  }
-
-  /**
    * Get register synced keys.
    */
   async getSyncedKeys(req, res) {
@@ -700,22 +679,6 @@ export class RegisterController extends Controller {
       return this.responseFile(res, register, 'application/bpmn', `register-${register.data.id}.dat`);
     }
     return this.responseData(res, register);
-  }
-
-  /**
-   * Stream import.
-   * @param {object} req HTTP request.
-   * @param {object} res HTTP response.
-   */
-  async streamImport(req, res) {
-    const { clear_records: clearRecords = false } = matchedData(req, { locations: ['query'] });
-    try {
-      const accessInfo = this.getRequestAccessInfo(req);
-      const register = await this.registerBusiness.streamImport(clearRecords, req, accessInfo);
-      return register.stream.pipe(res);
-    } catch (error) {
-      return this.responseError(res, error, error.httpStatusCode, error.details);
-    }
   }
 
   /**
