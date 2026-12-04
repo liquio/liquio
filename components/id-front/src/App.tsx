@@ -1,7 +1,9 @@
 import React from 'react';
 import { Provider } from 'react-redux';
 import { TranslatorProvider } from 'react-translate';
-import { ThemeProvider, StyledEngineProvider, createTheme, adaptV4Theme } from '@mui/material/styles';
+import { ThemeProvider, StyledEngineProvider } from '@mui/material/styles';
+import { ThemeProvider as StylesThemeProvider } from '@mui/styles';
+import createMuiTheme from 'themes/createMuiTheme';
 import { Router, Route, Switch, Redirect } from 'react-router-dom';
 import type { RouteProps } from 'react-router-dom';
 import { createBrowserHistory } from 'history';
@@ -54,9 +56,13 @@ export default function App() {
 
   const storeProvider = <Provider store={store}>{auth}</Provider>;
 
+  const muiTheme = createMuiTheme(theme);
+
   const themeProvider = (
     <StyledEngineProvider injectFirst>
-      <ThemeProvider theme={createTheme(adaptV4Theme(theme as Parameters<typeof adaptV4Theme>[0]))}>{storeProvider}</ThemeProvider>
+      <ThemeProvider theme={muiTheme}>
+        <StylesThemeProvider theme={muiTheme}>{storeProvider}</StylesThemeProvider>
+      </ThemeProvider>
     </StyledEngineProvider>
   );
 

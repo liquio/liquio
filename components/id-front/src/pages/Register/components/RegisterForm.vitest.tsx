@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, waitFor, within } from '@testing-library/react';
+import dayjs from 'dayjs';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { MemoryRouter } from 'react-router-dom';
 
 import renderWithTranslations from '../../../testHelpers/renderWithTranslations';
@@ -43,7 +46,7 @@ vi.mock('./EmailInput', () => ({
 }));
 
 const mockedConfig = vi.mocked(getConfig);
-const flags = theme as { hideTermsLink?: boolean; discardOutlined?: boolean; hiddenEmail?: boolean; useIndividualEntrepreneur?: boolean };
+const flags = theme as { hideTermsLink?: boolean; discardOutlined?: boolean; hiddenEmail?: boolean; useIndividualEntrepreneur?: boolean; useBirthday?: boolean; useDateRegistration?: boolean };
 
 const person = { first_name: 'Ann', last_name: 'Lee', middle_name: 'B', ipn: '1234567890' };
 
@@ -51,7 +54,9 @@ const renderForm = (props: Record<string, unknown> = {}) => {
   const onSubmit = vi.fn();
   const utils = renderWithTranslations(
     <MemoryRouter>
-      <RegisterForm values={person} onSubmit={onSubmit} {...props} />
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <RegisterForm values={person} onSubmit={onSubmit} {...props} />
+      </LocalizationProvider>
     </MemoryRouter>,
   );
   return { ...utils, onSubmit };
@@ -62,6 +67,10 @@ const clickButton = (utils: ReturnType<typeof renderForm>, name: string | RegExp
 // With the email and phone steps done, the second Edit button belongs to the phone step.
 const editPhoneStep = (utils: ReturnType<typeof renderForm>) => fireEvent.click(utils.getAllByRole('button', { name: 'Edit' })[1]);
 
+// The text format accepted when typing a date is the picker format (DD/MM/YYYY).
+const enterDate = (input: HTMLElement, text: string) => fireEvent.change(input, { target: { value: text } });
+const getDialog = () => document.body.querySelector('[role="dialog"]') as HTMLElement;
+
 describe('pages/Register/RegisterForm', () => {
   let location: { href: string };
 
@@ -69,14 +78,20 @@ describe('pages/Register/RegisterForm', () => {
     mockedConfig.mockReset().mockReturnValue({ application: {}, SHOW_PHONE: true });
     location = { href: 'http://localhost/' };
     vi.stubGlobal('location', location);
+    // MUI warns about the unknown v4 props and classes the form still passes to the picker.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     delete flags.hideTermsLink;
     delete flags.discardOutlined;
     delete flags.hiddenEmail;
     delete flags.useIndividualEntrepreneur;
+    delete flags.useBirthday;
+    delete flags.useDateRegistration;
   });
 
   describe('person steps', () => {
@@ -316,6 +331,96 @@ describe('pages/Register/RegisterForm', () => {
       clickButton(utils, 'Continue');
       editPhoneStep(utils);
       expect(utils.getByText(/phone stub/).textContent).not.toContain('error=undefined');
+    });
+  });
+
+  describe('date steps', () => {
+    const company = { isLegal: true, companyName: 'ACME', edrpou: '12345678' };
+    // The English translations have no `DatePicker.ACCEPT` key, so the button is named by the key itself.
+    const ACCEPT = 'DatePicker.ACCEPT';
+    const dayButton = (dialog: HTMLElement, day: string) => within(dialog).getByRole('gridcell', { name: day });
+
+    it('birthday: renders the labelled date field only when the theme enables it', () => {
+      expect(renderForm().queryByText('Date of birth')).toBeNull();
+    });
+
+    it('birthday: shows the labelled field and stores the typed date as DD/MM/YYYY', () => {
+      flags.useBirthday = true;
+      const utils = renderForm();
+      clickButton(utils, 'Confirm');
+      expect(utils.getByText('Date of birth')).toBeInTheDocument();
+      const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
+      enterDate(input, '01/02/1990');
+      // the value is kept by the form and shown back through the picker
+      expect(input.value).toBe('01/02/1990');
+      expect(utils.getByRole('button', { name: ACCEPT })).toBeInTheDocument();
+    });
+
+    it('birthday: Accept advances to the email step and the date is submitted as DD/MM/YYYY', () => {
+      flags.useBirthday = true;
+      const utils = renderForm();
+      clickButton(utils, 'Confirm');
+      const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
+      enterDate(input, '01/02/1990');
+      expect(utils.queryByText(/email stub/)).toBeNull();
+      clickButton(utils, ACCEPT);
+      expect(utils.getByText(/email stub/)).toBeInTheDocument();
+      clickButton(utils, 'set email');
+      clickButton(utils, 'email next');
+      clickButton(utils, 'set phone');
+      clickButton(utils, 'phone next');
+      fireEvent.click(utils.getByRole('checkbox'));
+      clickButton(utils, 'Continue');
+      expect(utils.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthday: '01/02/1990' }));
+    });
+
+    it('birthday: disables the days after fourteen years ago', async () => {
+      flags.useBirthday = true;
+      const limit = dayjs().subtract(14, 'year');
+      // A stored birthday at the limit makes the calendar open on the limit month (a stored string is read with the picker format).
+      const utils = renderForm({ values: { ...person, birthday: limit.format('DD/MM/YYYY') } });
+      clickButton(utils, 'Confirm');
+      const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
+      fireEvent.click(input);
+      await waitFor(() => expect(getDialog()).toBeTruthy());
+      const dialog = getDialog();
+      expect(dayButton(dialog, String(limit.date()))).not.toBeDisabled();
+      if (limit.date() < limit.daysInMonth()) {
+        expect(dayButton(dialog, String(limit.date() + 1))).toBeDisabled();
+      }
+    });
+
+    it('legal entity: shows the registration date field and stores the typed date', () => {
+      flags.useDateRegistration = true;
+      const utils = renderForm({ values: company });
+      clickButton(utils, 'Confirm');
+      expect(utils.getByText('Registration date')).toBeInTheDocument();
+      const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
+      enterDate(input, '01/02/2020');
+      clickButton(utils, ACCEPT);
+      expect(utils.getByText(/email stub/)).toBeInTheDocument();
+      clickButton(utils, 'set email');
+      clickButton(utils, 'email next');
+      clickButton(utils, 'set phone');
+      clickButton(utils, 'phone next');
+      fireEvent.click(utils.getByRole('checkbox'));
+      clickButton(utils, 'Continue');
+      expect(utils.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ legalEntityDateRegistration: '01/02/2020' }));
+    });
+
+    it('legal entity: disables the days after today', async () => {
+      flags.useDateRegistration = true;
+      const utils = renderForm({ values: company });
+      clickButton(utils, 'Confirm');
+      const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
+      fireEvent.click(input);
+      await waitFor(() => expect(getDialog()).toBeTruthy());
+      const dialog = getDialog();
+      const now = dayjs();
+      if (now.date() < now.daysInMonth()) {
+        expect(dayButton(dialog, String(now.date() + 1))).toBeDisabled();
+      }
+      expect(dayButton(dialog, String(now.date()))).not.toBeDisabled();
     });
   });
 });
