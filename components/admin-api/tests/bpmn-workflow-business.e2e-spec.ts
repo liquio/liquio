@@ -142,4 +142,39 @@ describe('BPMN workflow business', () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
     });
   });
+
+  describe('id sequences after import', () => {
+    it('creates rows without an id past the imported ids', async () => {
+      const bundle = cloneBundle();
+      bundle.workflowTemplate.id = 988501;
+      bundle.numberTemplates = [{ id: 4243, name: 'Seq number', template: '{{n}}', createdAt: '2025-01-01T00:00:00.000Z' }];
+      bundle.workflowTemplate.data = { ...bundle.workflowTemplate.data, numberTemplateId: 4243 };
+      bundle.workflowTemplateCategory = { ...bundle.workflowTemplateCategory, id: 4242, name: 'Seq category' };
+      bundle.workflowTemplate.workflowTemplateCategoryId = 4242;
+      ctx.app
+        .nock(REGISTER)
+        .get('/keys')
+        .query(true)
+        .reply(200, { data: [{ id: 1 }] });
+
+      const imported = await importBundle(bundle, { force: true });
+      expect(imported.status).toBe(202);
+
+      for (let attempt = 0; attempt < 50; attempt++) {
+        if (await ctx.app.model('numberTemplate').findByPk(4243)) break;
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+      expect(await ctx.app.model('workflowTemplateCategory').findByPk(4242)).not.toBeNull();
+      expect(await ctx.app.model('numberTemplate').findByPk(4243)).not.toBeNull();
+
+      const category = await asAdmin(ctx.app, 'post', '/workflows/categories').send({ name: 'seq check', parentId: 0 }).expect(200);
+      expect(category.body.data.id).toBeGreaterThan(4242);
+
+      const numberTemplate = await asAdmin(ctx.app, 'post', '/number-templates').send({ name: 'seq check', template: '{year}-{number}' }).expect(200);
+      expect(numberTemplate.body.data.id).toBeGreaterThan(4243);
+
+      await ctx.app.model('workflowTemplateCategory').destroy({ where: { id: category.body.data.id } });
+      await ctx.app.model('numberTemplate').destroy({ where: { id: numberTemplate.body.data.id } });
+    });
+  });
 });
