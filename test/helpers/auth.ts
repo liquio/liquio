@@ -41,4 +41,16 @@ async function loginWithPersonalKey(page: Page, filePath: string, password: stri
   debug('loginWithPersonalKey: X509 authorization completed');
 }
 
-export { ensureAtLoginPage, loginWithPersonalKey };
+// After the id-front redirect the app sits on /?code=... until it has swapped the code for a token.
+// Navigating before that aborts the swap and starts a second login round trip.
+async function waitForAppSession(page: Page, origin: string): Promise<void> {
+  debug(`waitForAppSession: Waiting for a session token on ${origin}`);
+  await expect
+    .poll(() => page.evaluate((o) => (location.origin === o ? localStorage.getItem('token') : null), origin).catch((): null => null), {
+      timeout: LOGIN_REDIRECT_TIMEOUT,
+    })
+    .toBeTruthy();
+  debug('waitForAppSession: Session token present');
+}
+
+export { ensureAtLoginPage, loginWithPersonalKey, waitForAppSession };

@@ -1,8 +1,12 @@
 import type { Page } from '@playwright/test';
+import { waitForAppSession } from './auth';
 import { debug } from './debug';
 
 async function importWorkflow(page: Page, filePath: string, isTest = false, isOverwrite = false): Promise<void> {
   const url = isTest ? 'http://localhost:8082/workflow' : 'http://localhost:8082/workflow_test';
+
+  // Callers often get here right after login, while admin-front is still on its OAuth callback
+  await waitForAppSession(page, 'http://localhost:8082');
 
   debug('importWorkflow: Navigating to workflows page');
   await page.goto(url);
