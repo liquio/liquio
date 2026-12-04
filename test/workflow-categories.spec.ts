@@ -10,6 +10,7 @@ const NOISE = /fonts\.googleapis|Failed to load resource/;
 
 const isCreate = (r: Response) => r.request().method() === 'POST' && /\/workflows\/categories$/.test(r.url());
 const isUpdate = (r: Response) => r.request().method() === 'PUT' && /\/workflows\/categories\/\d+$/.test(r.url());
+const isList = (r: Response) => r.request().method() === 'GET' && /\/workflows\/categories\?/.test(r.url());
 
 // Collects console and page errors
 function watch(page: Page) {
@@ -70,8 +71,11 @@ test.describe.serial('Workflow categories page', () => {
     await loginWithPersonalKey(page, '../config/admin.p12', 'admin');
 
     const reload = async () => {
-      await page.goto(CATEGORIES_URL, { waitUntil: 'networkidle' });
-      await expect(page.getByRole('tree')).toBeVisible();
+      const [list] = await Promise.all([page.waitForResponse(isList, { timeout: 30_000 }), page.goto(CATEGORIES_URL)]);
+      expect(list.ok()).toBeTruthy();
+      await expect(page.getByRole('button', { name: 'Create', exact: true })).toBeVisible();
+      // Without categories the tree has no height, so only require it in the DOM
+      await expect(page.getByRole('tree')).toBeAttached();
     };
 
     const suffix = Date.now();

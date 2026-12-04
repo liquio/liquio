@@ -2,19 +2,22 @@ import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { debug } from './debug';
 
+// Fronts load their whole bundle before redirecting to id-front, which takes seconds on a cold browser context
+const LOGIN_REDIRECT_TIMEOUT = 30_000;
+
 async function ensureAtLoginPage(page: Page): Promise<void> {
   debug('ensureAtLoginPage: Make sure we are at the login page http://localhost:8080/');
-  await expect(page).toHaveURL('http://localhost:8080/');
+  await expect(page).toHaveURL('http://localhost:8080/', { timeout: LOGIN_REDIRECT_TIMEOUT });
   debug('ensureAtLoginPage: At login page');
 
   debug('ensureAtLoginPage: Checking personal key button is visible');
-  await expect(page.getByRole('button', { name: 'Personal key' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Personal key' })).toBeVisible({ timeout: LOGIN_REDIRECT_TIMEOUT });
   debug('ensureAtLoginPage: Personal key button visible');
 }
 
 async function loginWithPersonalKey(page: Page, filePath: string, password: string): Promise<void> {
   debug('loginWithPersonalKey: Make sure we are at the login page http://localhost:8080/');
-  await expect(page).toHaveURL('http://localhost:8080/');
+  await expect(page).toHaveURL('http://localhost:8080/', { timeout: LOGIN_REDIRECT_TIMEOUT });
   debug('loginWithPersonalKey: At login page');
 
   debug('loginWithPersonalKey: Clicking "Personal key" button');
