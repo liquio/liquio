@@ -41,7 +41,7 @@
     "express-session": "^1.19.0",
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
-    "ldapts": "^9.2.0",
+    "ldapts": "^9.3.6",
     "lodash": "^4.18.1",
     "mappr": "^6.1.0",
     "node-cache": "^5.1.2",
