@@ -36,7 +36,7 @@
     "body-parser": "^2.3.0",
     "cors": "^2.8.6",
     "cyrillic-to-translit-js": "^3.1.0",
-    "express": "^5.2.1",
+    "express": "^5.3.0",
     "express-form-data": "^3.0.1",
     "express-validator": "^6.6.0",
     "express-xml-bodyparser": "^0.4.1",
