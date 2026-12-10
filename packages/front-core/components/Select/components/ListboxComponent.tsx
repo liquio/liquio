@@ -1,6 +1,6 @@
 import React from 'react';
-import { VariableSizeList, ListChildComponentProps } from 'react-window';
-import InfiniteLoader from 'react-window-infinite-loader';
+import { List, RowComponentProps } from 'react-window';
+import { useInfiniteLoader } from 'react-window-infinite-loader';
 import { makeStyles } from '@mui/styles';
 import ProgressLine from 'components/Preloader/ProgressLine';
 import theme from 'theme';
@@ -20,32 +20,20 @@ const FULL_WIDTH = 640;
 const LINE_HEIGHT = isMobile ? 16 : 20;
 const UPPERCASE_INFLUENCE = 16;
 
-const renderRow = (props: ListChildComponentProps) => {
-  const { data, index, style } = props;
-  return React.cloneElement((data as React.ReactElement<{ style?: React.CSSProperties }>[])[index], {
+interface RowProps {
+  items: React.ReactElement<{ style?: React.CSSProperties }>[];
+  offsets: number[];
+}
+
+// MUI keyboard navigation scrolls by option.offsetTop, which ignores transforms, so rows are positioned by `top`.
+const renderRow = ({ index, style, items, offsets }: RowComponentProps<RowProps>) =>
+  React.cloneElement(items[index], {
     style: {
       ...style,
-      top: (style.top as number) + LISTBOX_PADDING,
+      transform: 'none',
+      top: offsets[index] + LISTBOX_PADDING,
     },
   });
-};
-
-const useResetCache = (data: unknown) => {
-  const ref = React.useRef<VariableSizeList | null>(null);
-  React.useEffect(() => {
-    if (ref.current != null) {
-      ref?.current?.resetAfterIndex(0, true);
-    }
-  }, [data]);
-  return ref;
-};
-
-const OuterElementContext = React.createContext<Record<string, unknown>>({});
-
-const OuterElementType = React.forwardRef<HTMLDivElement, Record<string, unknown>>((props, ref) => {
-  const outerProps = React.useContext(OuterElementContext);
-  return <div ref={ref} {...props} {...outerProps} />;
-});
 
 export const getTextWidth = (text: string | number, font?: string): number => {
   const canvas =
@@ -104,6 +92,7 @@ const measureTextLines = (text: unknown, width: number, font: string, lineHeight
 
 interface ListboxComponentProps {
   children: React.ReactNode;
+  style?: React.CSSProperties;
   hasNextPage?: boolean;
   isLoading?: boolean;
   containerWidth?: number;
@@ -115,74 +104,79 @@ const ListboxComponent = React.forwardRef<HTMLDivElement, ListboxComponentProps>
     hasNextPage,
     isLoading,
     containerWidth,
+    style,
     ...other
   } = props;
 
   const classes = useStyles();
 
-  const itemData = React.Children.toArray(children) as React.ReactElement[];
+  const itemData = React.useMemo(() => React.Children.toArray(children) as RowProps['items'], [children]);
   const itemCount = itemData.length;
 
   const itemSize = 40;
 
-  const getChildSize = (child: React.ReactElement): number => {
+  const rowHeights = React.useMemo(() => {
     const itemWidth = (containerWidth || FULL_WIDTH) - UPPERCASE_INFLUENCE;
     const font = `400 16px ${getFont()}`;
-    const lineCount = measureTextLines(
-      (child.props as { children?: unknown }).children,
-      itemWidth,
-      font,
-      LINE_HEIGHT,
-    );
 
-    if (lineCount < 3) return itemSize;
+    return itemData.map((child) => {
+      const lineCount = measureTextLines(
+        (child.props as { children?: unknown }).children,
+        itemWidth,
+        font,
+        LINE_HEIGHT,
+      );
 
-    if (lineCount >= 6) return itemSize + 7 * LINE_HEIGHT + LISTBOX_PADDING;
+      if (lineCount < 3) return itemSize;
 
-    return itemSize + lineCount * LINE_HEIGHT;
-  };
+      if (lineCount >= 6) return itemSize + 7 * LINE_HEIGHT + LISTBOX_PADDING;
+
+      return itemSize + lineCount * LINE_HEIGHT;
+    });
+  }, [itemData, containerWidth]);
+
+  const offsets = React.useMemo(() => {
+    let sum = 0;
+    return rowHeights.map((h) => {
+      const offset = sum;
+      sum += h;
+      return offset;
+    });
+  }, [rowHeights]);
+
+  const rowProps = React.useMemo<RowProps>(() => ({ items: itemData, offsets }), [itemData, offsets]);
+
+  const rowHeight = React.useCallback((index: number) => rowHeights[index], [rowHeights]);
 
   const getHeight = (): number => {
     if (itemCount > 8) return 8 * itemSize;
-    return itemData.map(getChildSize).reduce((a, b) => a + b, 0);
+    return rowHeights.reduce((a, b) => a + b, 0);
   };
 
-  const gridRef = useResetCache(itemCount);
+  const isRowLoaded = (index: number) => !hasNextPage || index < itemCount;
 
-  const loadMoreItems = () => {};
-
-  const isItemLoaded = (index: number) => !hasNextPage || index < itemCount;
+  const onRowsRendered = useInfiniteLoader({
+    isRowLoaded,
+    loadMoreRows: () => Promise.resolve(),
+    rowCount: itemCount,
+  });
 
   return (
     <div ref={ref} className={classes.refWrapper}>
-      <OuterElementContext.Provider value={other}>
-        <InfiniteLoader
-          isItemLoaded={isItemLoaded}
-          itemCount={itemCount}
-          loadMoreItems={loadMoreItems}
-        >
-          {({ onItemsRendered }) => (
-            <VariableSizeList
-              onItemsRendered={onItemsRendered}
-              itemData={itemData}
-              height={getHeight() + 2 * LISTBOX_PADDING}
-              width="100%"
-              ref={gridRef}
-              outerElementType={OuterElementType}
-              innerElementType="div"
-              itemSize={(i) => getChildSize(itemData[i])}
-              overscanCount={5}
-              itemCount={itemCount}
-            >
-              {renderRow}
-            </VariableSizeList>
-          )}
-        </InfiniteLoader>
-        <ProgressLine
-          loading={isLoading}
-          style={{ position: 'relative', top: -2 }}
-        />
-      </OuterElementContext.Provider>
+      <List
+        {...other}
+        onRowsRendered={onRowsRendered}
+        rowComponent={renderRow}
+        rowProps={rowProps}
+        rowCount={itemCount}
+        rowHeight={rowHeight}
+        overscanCount={5}
+        style={{ height: getHeight() + 2 * LISTBOX_PADDING, width: '100%', maxHeight: '40vh', ...style }}
+      />
+      <ProgressLine
+        loading={isLoading}
+        style={{ position: 'relative', top: -2 }}
+      />
       <div
         id="hiddenTextMeasure"
         style={{

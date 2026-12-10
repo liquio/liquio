@@ -11,7 +11,7 @@ let measuredHeight = 0;
 
 const getOuter = (): HTMLElement => {
   const row = screen.getAllByRole('option')[0];
-  return row.parentElement!.parentElement as HTMLElement;
+  return row.parentElement as HTMLElement;
 };
 
 const renderListbox = (props: Partial<React.ComponentProps<typeof ListboxComponent>> = {}, count = 3) =>
@@ -59,6 +59,8 @@ describe('ListboxComponent', () => {
       `${ROW_HEIGHT + LISTBOX_PADDING}px`,
       `${2 * ROW_HEIGHT + LISTBOX_PADDING}px`
     ]);
+    // offsetTop (used by MUI keyboard scrolling) ignores transforms, so none may be applied.
+    rows.forEach((el) => expect(el.style.transform).toBe('none'));
     rows.forEach((el) => {
       expect(el.style.position).toBe('absolute');
       expect(el.style.height).toBe(`${ROW_HEIGHT}px`);
@@ -112,6 +114,22 @@ describe('ListboxComponent', () => {
     const outer = screen.getByTestId('outer');
     expect(outer).toBe(getOuter());
     expect(outer.getAttribute('aria-label')).toBe('choices');
+  });
+
+  it('caps the list height with 40vh instead of the library 100% default', () => {
+    renderListbox({}, 3);
+    expect(getOuter().style.maxHeight).toBe('40vh');
+  });
+
+  it('lets the MUI listbox role override the default list role', () => {
+    render(
+      <ListboxComponent {...({ role: 'listbox' } as object)}>
+        <li role="option" aria-selected={false}>
+          Only
+        </li>
+      </ListboxComponent>
+    );
+    expect(getOuter().getAttribute('role')).toBe('listbox');
   });
 
   it('does not leak its own props to the DOM', () => {
