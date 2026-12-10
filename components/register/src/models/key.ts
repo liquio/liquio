@@ -5,7 +5,7 @@ import KeyEntity, { KeyMeta, KeyRaw, KeySchema } from '../entities/key';
 import { BasicFilter, ModelItemResponse, ModelListWithMetaResponse, ModelUpdateResponse } from '../lib/interfaces';
 import { PgPubSub, PubSubCallbackData } from '../lib/pgpubsub';
 import { RedisClient } from '../lib/redis_client';
-import { getConfig } from '../lib/context';
+import { getConfig, getLog } from '../lib/context';
 
 // Constants.
 const DEFAULT_CACHE_TTL = 300; // 5 minutes
@@ -224,6 +224,8 @@ export default class KeyModel extends Model {
     const createdKeyRaw = await this.model.create(keyToCreateRaw);
     const createdKeyEntity = new KeyEntity(createdKeyRaw);
 
+    await this.invalidateCache(createdKeyEntity.id);
+
     return { data: createdKeyEntity };
   }
 
@@ -270,6 +272,8 @@ export default class KeyModel extends Model {
     const [updatedRowsCount, [updatedKeyRaw]] = await this.model.update(keyToUpdateRaw, { where: { id }, returning: true });
     const updatedKeyEntity = new KeyEntity(updatedKeyRaw);
 
+    await this.invalidateCache(id);
+
     return {
       data: updatedKeyEntity,
       updating: { rowsCount: updatedRowsCount },
@@ -280,6 +284,8 @@ export default class KeyModel extends Model {
   async delete(id: number): Promise<KeyDeleteResult> {
     // DB query.
     const deletedRowsCount = await this.model.destroy({ where: { id } });
+
+    await this.invalidateCache(id);
 
     return { data: deletedRowsCount };
   }
@@ -447,15 +453,27 @@ export default class KeyModel extends Model {
   }
 
   /**
+   * Drops cached key lookups, including cached "not found" results, so a read right after a write
+   * does not wait for the asynchronous Postgres notification.
+   */
+  private async invalidateCache(id: number) {
+    try {
+      const redis = RedisClient.getInstance();
+      if (redis) {
+        await redis.deleteMany(['key', 'getAll', '*']);
+        await redis.delete(['key', 'findById', id]);
+        await redis.deleteMany(['key', 'findById', id, '*']);
+      }
+    } catch (error) {
+      getLog()?.save('key-cache-invalidation-error', { id, error: (error as Error)?.message }, 'error');
+    }
+  }
+
+  /**
    * Event handler for row change.
    */
   private async onRowChange(channel: string, { id }: PubSubCallbackData) {
-    const redis = RedisClient.getInstance();
-    if (redis) {
-      redis.deleteMany(['key', 'getAll', '*']);
-      redis.delete(['key', 'findById', id]);
-      redis.deleteMany(['key', 'findById', id, '*']);
-    }
+    await this.invalidateCache(id);
   }
 }
 

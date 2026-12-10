@@ -5,7 +5,7 @@ import RegisterEntity from '../entities/register';
 import KeyModel from './key';
 import { PgPubSub, PubSubCallbackData } from '../lib/pgpubsub';
 import { RedisClient } from '../lib/redis_client';
-import { getConfig } from '../lib/context';
+import { getConfig, getLog } from '../lib/context';
 
 // Constants.
 const DEFAULT_CACHE_TTL = 300; // 5 minutes
@@ -198,6 +198,8 @@ export default class RegisterModel extends Model {
     const createdRegisterRaw = await this.model.create(registerToCreateRaw);
     const createdRegisterEntity = new RegisterEntity(createdRegisterRaw);
 
+    await this.invalidateCache(createdRegisterEntity.id);
+
     return { data: createdRegisterEntity };
   }
 
@@ -225,6 +227,8 @@ export default class RegisterModel extends Model {
     const [updatedRowsCount, [updatedRegisterRaw]] = await this.model.update(registerToUpdateRaw, { where: { id }, returning: true });
     const updatedRegisterEntity = new RegisterEntity(updatedRegisterRaw);
 
+    await this.invalidateCache(id);
+
     return { data: updatedRegisterEntity, updating: { rowsCount: updatedRowsCount } };
   }
 
@@ -237,17 +241,31 @@ export default class RegisterModel extends Model {
     // DB query.
     const deletedRowsCount = await this.model.destroy({ where: { id } });
 
+    await this.invalidateCache(id);
+
     return { data: deletedRowsCount };
+  }
+
+  /**
+   * Drops cached register lookups, including cached "not found" results, so a read right after a write
+   * does not wait for the asynchronous Postgres notification.
+   */
+  private async invalidateCache(id: number | string) {
+    try {
+      const redis = RedisClient.getInstance();
+      if (redis) {
+        await redis.deleteMany(['register', 'getAll', '*']);
+        await redis.delete(['register', 'findById', id]);
+      }
+    } catch (error) {
+      getLog()?.save('register-cache-invalidation-error', { id, error: (error as Error)?.message }, 'error');
+    }
   }
 
   /**
    * Event handler for row change.
    */
   private async onRowChange(channel: string, { id }: PubSubCallbackData) {
-    const redis = RedisClient.getInstance();
-    if (redis) {
-      redis.deleteMany(['register', 'getAll', '*']);
-      redis.delete(['register', 'findById', id]);
-    }
+    await this.invalidateCache(id);
   }
 }
