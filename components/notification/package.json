@@ -52,7 +52,7 @@
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import-x": "^4.18.1",
-    "eslint-plugin-prettier": "^5.5.6",
+    "eslint-plugin-prettier": "^5.5.7",
     "jest": "^30.5.2",
     "nock": "^15.0.7",
     "supertest": "^7.2.2",
