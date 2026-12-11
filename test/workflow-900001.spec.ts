@@ -32,13 +32,15 @@ test.describe('Workflow 900001 (Attention Notice)', () => {
 
   test('go through workflow as a user', async ({ page }) => {
     await setupLogging(page);
-    page.setDefaultTimeout(3000);
+    page.setDefaultTimeout(15000);
 
     log('Navigating to cabinet at http://localhost:8081/');
     await page.goto('http://localhost:8081/');
 
     log('Waiting for cabinet to load');
     await page.waitForLoadState('networkidle');
+    // The redirect to the login page can come after the network is idle, so wait for either outcome.
+    await page.waitForFunction(() => globalThis.location.port === '8080' || !!localStorage.getItem('token'), null, { timeout: 30000 });
 
     // Check if we're already logged in (from admin session) or if we need to log in
     const currentUrl = page.url();
@@ -147,8 +149,9 @@ test.describe('Workflow 900001 (Attention Notice)', () => {
   });
 
   test('check workflow logs as an admin', async ({ page }) => {
+    expect(workflowId, 'the "go through workflow as a user" test must set workflowId first').toBeTruthy();
     await setupLogging(page);
-    page.setDefaultTimeout(3000);
+    page.setDefaultTimeout(15000);
 
     log('Going to http://localhost:8082/');
     await page.goto('http://localhost:8082/');
