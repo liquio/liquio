@@ -1,4 +1,4 @@
-import jwtDecode from 'jwt-decode';
+import { InvalidTokenError, jwtDecode } from 'jwt-decode';
 import { describe, expect, it } from 'vitest';
 
 const base64Url = (value: unknown) =>
@@ -54,5 +54,13 @@ describe('jwt-decode as used for session tokens', () => {
     const payload = { userId: 'user-1', iat: 1700000000, exp: 1700003600, unitIds: [1, 2] };
 
     expect(jwtDecode(makeToken(payload))).toEqual(payload);
+  });
+
+  it('throws InvalidTokenError for a malformed token', () => {
+    const header = base64Url({ alg: 'HS256', typ: 'JWT' });
+
+    expect(() => jwtDecode('not-a-token')).toThrow(InvalidTokenError);
+    expect(() => jwtDecode('a.%%%.c')).toThrow(InvalidTokenError);
+    expect(() => jwtDecode(`${header}.${btoa('not json').replace(/=+$/, '')}.s`)).toThrow(InvalidTokenError);
   });
 });

@@ -9,7 +9,7 @@ import objectPath from 'object-path';
 import hotkeys from 'hotkeys-js';
 import classNames from 'classnames';
 import cleanDeep from 'clean-deep';
-import jwtDecode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import { Link } from 'react-router-dom';
 import LeftSidebarLayoutRaw, { DrawerContent } from 'layouts/LeftSidebar';
 import {
