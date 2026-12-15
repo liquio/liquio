@@ -135,7 +135,7 @@
     "js-beautify": "2.0.3",
     "json5": "^2.2.3",
     "material-ui-phone-number": "^3.0.0",
-    "mime-types": "^2.1.35",
+    "mime-types": "^3.0.2",
     "node-forge": "1.4.0",
     "prop-types": "^15.8.1",
     "qs": "^6.11.2",
