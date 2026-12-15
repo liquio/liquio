@@ -127,7 +127,7 @@
     "altcha": "^1.2.0",
     "clipboard-polyfill": "^4.1.1",
     "deep-diff": "^1.0.2",
-    "diagram-js": "8.8.0",
+    "diagram-js": "15.30.1",
     "filesize": "^11.0.33",
     "hellosign-embedded": "^2.12.3",
     "history": "^4.10.1",
