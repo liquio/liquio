@@ -38,7 +38,7 @@ vi.mock('react-translate', () => ({
   )
 }));
 vi.mock('core/helpers/configLoader', () => ({ getConfig: () => ({ application: { environment: 'test' } }), loadConfig: async () => ({}) }));
-vi.mock('jwt-decode', () => ({ default: () => ({ iat: Math.floor(Date.now() / 1000) }) }));
+vi.mock('jwt-decode', () => ({ jwtDecode: () => ({ iat: Math.floor(Date.now() / 1000) }) }));
 vi.mock('layouts/LeftSidebar', () => ({
   default: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   DrawerContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
