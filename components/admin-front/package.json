@@ -106,7 +106,7 @@
     "material-symbols": "^0.44.12",
     "md5": "^2.3.0",
     "mgr-pdf-viewer-react": "1.0.3",
-    "mime-types": "^2.1.35",
+    "mime-types": "^3.0.2",
     "mobile-detect": "1.4.4",
     "moment": "2.29.4",
     "moment-timezone": "0.6.6",
