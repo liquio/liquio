@@ -192,7 +192,7 @@
     "jsdom": "26.1.0",
     "prettier": "3.9.6",
     "typescript": "5.9.3",
-    "vite": "8.2.2",
+    "vite": "8.4.4",
     "vite-plugin-svgr": "5.2.0",
     "vitest": "4.1.11"
   },
