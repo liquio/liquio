@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit && node ../../packages/front-core/scripts/check-module-resolution.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint:types": "eslint --no-eslintrc --config .eslintrc-types.cjs --no-ignore 'src/**/*.{ts,tsx}' '../../packages/front-core/**/*.{ts,tsx}' --no-error-on-unmatched-pattern"
+    "lint:types": "cd ../.. && eslint --config components/admin-front/eslint.config.types.mjs --no-ignore 'components/admin-front/src/**/*.{ts,tsx}' 'packages/front-core/**/*.{ts,tsx}' --no-error-on-unmatched-pattern"
   },
   "browserslist": [
     ">0.2%",
@@ -26,12 +26,6 @@
     "not ie <= 11",
     "not op_mini all"
   ],
-  "eslintConfig": {
-    "extends": "react-app",
-    "plugins": [
-      "react-hooks"
-    ]
-  },
   "jest": {
     "moduleNameMapper": {
       "\\.(css)$": "<rootDir>/node_modules/core/__mocks__/styleMock.js",
@@ -183,12 +177,12 @@
     "@typescript-eslint/eslint-plugin": "8.69.0",
     "@typescript-eslint/parser": "8.69.0",
     "@vitejs/plugin-react": "6.1.1",
-    "eslint": "^8.57.0",
-    "eslint-config-airbnb": "^19.0.4",
+    "eslint": "^9.39.5",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-jsx-a11y": "^6.8.0",
     "eslint-plugin-react": "^7.34.0",
-    "eslint-plugin-react-hooks": "^4.6.2",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.0.0",
     "jsdom": "26.1.0",
     "prettier": "3.9.6",
     "typescript": "5.9.3",
