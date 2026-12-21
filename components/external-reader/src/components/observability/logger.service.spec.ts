@@ -21,7 +21,7 @@ describe('LoggerService redaction', () => {
       password: 'hunter2',
       apiKey: 12345,
       ipn: '1234567890',
-      url: 'http://x/?client_secret=abc&a=1',
+      url: 'http://x/?client_secret=zzsecret&a=1',
     });
     return spy.mock.calls.map((c) => String(c[0])).join('');
   };
@@ -32,7 +32,7 @@ describe('LoggerService redaction', () => {
     expect(out).not.toContain('hunter2');
     expect(out).not.toContain('12345,');
     expect(out).not.toContain('1234567890');
-    expect(out).not.toContain('abc');
+    expect(out).not.toContain('zzsecret');
     expect(out).toContain('a=1');
   });
 

@@ -17,11 +17,11 @@ describe('ConsoleLogger redaction', () => {
 
   it('masks default sensitive keys and query params', () => {
     delete process.env.LOG_DISABLE_DEFAULT_REDACTION;
-    new ConsoleLogger().save('t', { password: 'hunter2', apiKey: 12345, url: 'http://x/?client_secret=abc&a=1' });
+    new ConsoleLogger().save('t', { password: 'hunter2', apiKey: 12345, url: 'http://x/?client_secret=zzsecret&a=1' });
     const out = spy.mock.calls[0][0] as string;
     expect(out).not.toContain('hunter2');
     expect(out).not.toContain('12345');
-    expect(out).not.toContain('abc');
+    expect(out).not.toContain('zzsecret');
     expect(out).toContain('a=1');
   });
 
