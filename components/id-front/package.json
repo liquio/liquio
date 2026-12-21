@@ -51,10 +51,11 @@
     "@typescript-eslint/eslint-plugin": "8.69.0",
     "@typescript-eslint/parser": "8.75.0",
     "@vitejs/plugin-react": "6.1.1",
-    "eslint": "^8.57.0",
+    "eslint": "^9.39.5",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",
+    "globals": "^17.0.0",
     "jsdom": "26.1.0",
     "typescript": "5.9.3",
     "vite": "8.2.2",
@@ -78,7 +79,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint:types": "eslint --no-eslintrc --config .eslintrc-types.cjs --no-ignore 'src/**/*.{ts,tsx}' --no-error-on-unmatched-pattern"
+    "lint:types": "eslint --config eslint.config.types.mjs --no-ignore 'src/**/*.{ts,tsx}' --no-error-on-unmatched-pattern"
   },
   "browserslist": {
     "production": [
