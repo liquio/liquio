@@ -63,7 +63,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@testcontainers/postgresql": "^12.2.2",
-    "@testcontainers/rabbitmq": "^12.1.0",
+    "@testcontainers/rabbitmq": "^12.2.3",
     "@testcontainers/redis": "^12.2.2",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
