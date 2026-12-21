@@ -91,12 +91,12 @@
     "jest": "^30.5.2",
     "nock": "^15.0.6",
     "prettier": "^3.9.9",
-    "supertest": "^7.3.1",
+    "supertest": "^7.3.2",
     "testcontainers": "^12.2.1",
     "ts-jest": "^29.4.14",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.1"
+    "typescript-eslint": "^8.76.0"
   },
   "overrides": {
     "@istanbuljs/load-nyc-config": {

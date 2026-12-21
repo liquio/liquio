@@ -23,7 +23,7 @@
     "ci:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.e2e.config.js --ci --maxWorkers=2 --coverageDirectory=coverage/e2e"
   },
   "dependencies": {
-    "@liquio/back-core": "^1.4.1",
+    "@liquio/back-core": "^1.5.0",
     "axios": "^1.22.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -59,7 +59,7 @@
     "ts-jest": "^29.4.14",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.61.1"
+    "typescript-eslint": "^8.75.0"
   },
   "overrides": {
     "@istanbuljs/load-nyc-config": {

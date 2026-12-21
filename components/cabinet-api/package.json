@@ -39,7 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "@testcontainers/redis": "^12.2.0",
     "@types/compression": "^1.8.1",
     "@types/cors": "^2.8.19",
@@ -48,8 +48,8 @@
     "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/lodash": "^4.17.28",
-    "@types/node": "^25.5.0",
-    "eslint": "^10.14.0",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-import-x": "^4.17.1",
     "eslint-plugin-prettier": "^5.5.7",
