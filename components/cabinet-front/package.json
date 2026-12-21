@@ -104,7 +104,7 @@
     "mime-types": "^3.0.2",
     "mobile-detect": "1.4.5",
     "moment": "2.31.0",
-    "moment-timezone": "0.6.5",
+    "moment-timezone": "0.6.6",
     "mustache": "4.2.0",
     "node-forge": "1.4.4",
     "node-html-parser": "2.0.2",
