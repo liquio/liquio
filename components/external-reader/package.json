@@ -32,7 +32,7 @@
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.3.2",
     "@nestjs/passport": "^12.0.0",
-    "@nestjs/platform-express": "^12.3.2",
+    "@nestjs/platform-express": "^12.7.2",
     "@nestjs/schematics": "^12.0.12",
     "@nestjs/swagger": "^12.0.5",
     "@swc/cli": "^0.8.2",
