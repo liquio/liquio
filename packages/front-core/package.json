@@ -144,6 +144,6 @@
     "react-syntax-highlighter": "^16.1.2",
     "react-youtube": "^10.1.0",
     "remark-gfm": "^4.0.0",
-    "terser": "5.51.2"
+    "terser": "5.51.4"
   }
 }
