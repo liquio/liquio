@@ -79,8 +79,8 @@ describe('Misc endpoints and error paths', () => {
   });
 
   it('should answer an error for a wrong hash on /:hash and /:hash/template', async () => {
-    await ctx.app.request().get('/link/wrong-hash').expect(500);
-    await ctx.app.request().get('/wrong-hash/template').expect(500);
+    await ctx.app.request().get('/link/wrong-hash').expect(404);
+    await ctx.app.request().get('/wrong-hash/template').expect(404);
   });
 
   it('should add application identification headers and CORS', async () => {

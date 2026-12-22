@@ -9,6 +9,7 @@ import Controllers from './controllers';
 import Cors from './lib/cors';
 import { errorHandler } from './lib/error_handler';
 import HttpRequest from './lib/http_request';
+import { Validators } from './validators';
 
 /**
  * Router.
@@ -80,26 +81,48 @@ class Router {
   initRoutes(app) {
     // Init controllers.
     this.controllers = new Controllers(this.config);
+    const validators = new Validators(this.config);
+    const validate = (name: string, method: string) => [validators.getHandler(name, method), validators.getValidationResultHandler()];
 
     // Test controller.
     app.get('/test/ping', this.controllers.getHandler('test', 'ping'));
     app.get('/test/ping_with_auth', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('test', 'ping'));
 
     app.get('/templates', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('link', 'getTemplates'));
-    app.get('/templates/:id', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('link', 'findTemplateById'));
+    app.get(
+      '/templates/:id',
+      this.controllers.getHandler('auth', 'basicAuth'),
+      validate('template', 'findById'),
+      this.controllers.getHandler('link', 'findTemplateById'),
+    );
 
     // Template write routes exist only when the external provider (the only template consumer) is configured.
     if (this.config.link_providers?.external) {
-      app.post('/templates', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('link', 'createTemplate'));
-      app.put('/templates/:id', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('link', 'updateTemplate'));
-      app.delete('/templates/:id', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('link', 'deleteTemplate'));
+      app.post(
+        '/templates',
+        this.controllers.getHandler('auth', 'basicAuth'),
+        validate('template', 'create'),
+        this.controllers.getHandler('link', 'createTemplate'),
+      );
+      app.put(
+        '/templates/:id',
+        this.controllers.getHandler('auth', 'basicAuth'),
+        validate('template', 'update'),
+        this.controllers.getHandler('link', 'updateTemplate'),
+      );
+      app.delete(
+        '/templates/:id',
+        this.controllers.getHandler('auth', 'basicAuth'),
+        validate('template', 'delete'),
+        this.controllers.getHandler('link', 'deleteTemplate'),
+      );
     }
 
     // Link controller.
-    app.get('/:hash', this.controllers.getHandler('link', 'open'));
-    app.get('/:hash/template', this.controllers.getHandler('link', 'getTemplate'));
-    app.get('/link/:hash', this.controllers.getHandler('link', 'open'));
-    app.post('/link', this.controllers.getHandler('auth', 'basicAuth'), this.controllers.getHandler('link', 'create'));
+    app.get('/:hash', validate('link', 'open'), this.controllers.getHandler('link', 'open'));
+    app.get('/:hash/template', validate('link', 'getTemplate'), this.controllers.getHandler('link', 'getTemplate'));
+    app.get('/link/:hash', validate('link', 'open'), this.controllers.getHandler('link', 'open'));
+    app.post('/link', this.controllers.getHandler('auth', 'basicAuth'), validate('link', 'create'), this.controllers.getHandler('link', 'create'));
   }
 
   /**

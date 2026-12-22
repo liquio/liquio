@@ -58,8 +58,9 @@ class Controller {
    * @param {object} res HTTP response.
    * @param {string|Error} [error] Error instance or message.
    * @param {number} [httpStatusCode] HTTP status code.
+   * @param {{path: string, message: string}[]} [details] Per-field validation errors.
    */
-  responseError(res, error = DEFAULT_ERROR_MESSAGE, httpStatusCode = HTTP_STATUS_CODE_SERVER_ERROR) {
+  responseError(res, error = DEFAULT_ERROR_MESSAGE, httpStatusCode = HTTP_STATUS_CODE_SERVER_ERROR, details?: { path: string; message: string }[]) {
     // Define params.
     // Only the text of public errors reaches the client; strings are written by the caller.
     const isError = error instanceof Error;
@@ -68,6 +69,7 @@ class Controller {
     // Define response object.
     const responseObject = {
       error: typeof message === 'string' ? { message } : message,
+      ...(details?.length ? { details } : {}),
     };
 
     // Log.

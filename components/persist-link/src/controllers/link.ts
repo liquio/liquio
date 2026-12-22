@@ -1,27 +1,8 @@
-// Constants.
-const MAX_JSON_MAP_ENTRIES = 100;
-const MAX_JSON_MAP_VALUE_LENGTH = 10000;
-
-/**
- * Is valid template jsonMap: plain object of strings (paths or arrow function sources) with bounded size.
- * @param {*} jsonMap JSON map.
- * @returns {boolean}
- */
-export function isValidJsonMap(jsonMap) {
-  if (jsonMap === undefined || jsonMap === null) {
-    return true;
-  }
-  if (typeof jsonMap !== 'object' || Array.isArray(jsonMap)) {
-    return false;
-  }
-  const entries = Object.entries(jsonMap);
-  return (
-    entries.length <= MAX_JSON_MAP_ENTRIES && entries.every(([, value]) => typeof value === 'string' && value.length <= MAX_JSON_MAP_VALUE_LENGTH)
-  );
-}
-
 // Import.
+import { matchedData } from 'express-validator';
+
 import { getLog } from '../lib/context';
+import { LinkNotFoundError } from '../lib/errors';
 import { describeOptions } from '../lib/log_redact';
 import { setFileSafetyHeaders } from '../lib/stream_response';
 import Controller from './controller';
@@ -61,8 +42,13 @@ class LinkController extends Controller {
    */
   async create(req, res) {
     // Define params.
-    const { qr } = req.query;
-    const { type, options, small, definedHash } = req.body;
+    const { qr } = matchedData<{ qr?: string }>(req, { locations: ['query'] });
+    const { type, options, small, definedHash } = matchedData<{
+      type: string;
+      options: Record<string, unknown>;
+      small?: boolean | null;
+      definedHash?: string;
+    }>(req, { locations: ['body'] });
     const linkProvider = this.linkProviders.list[type];
     const isValidOptions = linkProvider && linkProvider.isValidOptions(options);
 
@@ -118,14 +104,20 @@ class LinkController extends Controller {
    */
   async open(req, res) {
     // Define params.
-    const { hash } = req.params;
+    const { hash } = matchedData<{ hash: string }>(req, { locations: ['params'] });
     const {
       response_type: responseType,
       show_in_browser: _showInBrowser,
       convert: _convert,
       source_format: sourceFormat,
       target_format: targetFormat,
-    } = req.query;
+    } = matchedData<{
+      response_type?: string;
+      show_in_browser?: string;
+      convert?: string;
+      source_format?: string;
+      target_format?: string;
+    }>(req, { locations: ['query'] });
     const showInBrowser = _showInBrowser === 'true' ? true : false;
     const convert = _convert === 'true' ? true : false;
 
@@ -134,7 +126,7 @@ class LinkController extends Controller {
       data = await this.linkGenerator.defineDataByLink(hash);
     } catch (error) {
       getLog().save('open-link-parse-data-error', { error: error && error.message });
-      return this.responseError(res, 'Wrong URL.');
+      return this.responseError(res, 'Wrong URL.', error instanceof LinkNotFoundError ? error.httpStatusCode : 500);
     }
     const { type, options } = data;
     const linkProvider = this.linkProviders.list[type];
@@ -168,14 +160,14 @@ class LinkController extends Controller {
    */
   async getTemplate(req, res) {
     // Define params.
-    const { hash } = req.params;
-    const { response_type: responseType } = req.query;
+    const { hash } = matchedData<{ hash: string }>(req, { locations: ['params'] });
+    const { response_type: responseType } = matchedData<{ response_type?: string }>(req, { locations: ['query'] });
     let data;
     try {
       data = await this.linkGenerator.defineDataByLink(hash);
     } catch (error) {
       getLog().save('open-link-template-parse-data-error', { error: error && error.message });
-      return this.responseError(res, 'Wrong URL.');
+      return this.responseError(res, 'Wrong URL.', error instanceof LinkNotFoundError ? error.httpStatusCode : 500);
     }
     const { type, options } = data;
     const linkProvider = this.linkProviders.list[type];
@@ -223,7 +215,8 @@ class LinkController extends Controller {
   async findTemplateById(req, res) {
     // Find template.
     try {
-      const template = await this.templateModel.findById(req.params.id);
+      const { id } = matchedData<{ id: number }>(req, { locations: ['params'] });
+      const template = await this.templateModel.findById(id);
 
       // Response.
       return this.responseData(res, template);
@@ -239,14 +232,9 @@ class LinkController extends Controller {
    * @param {object} res HTTP response.
    */
   async createTemplate(req, res) {
-    // Check.
-    if (!isValidJsonMap(req.body?.jsonMap)) {
-      return this.responseError(res, 'Invalid jsonMap.', 400);
-    }
-
     // Create template.
     try {
-      const template = await this.templateModel.create(req.body);
+      const template = await this.templateModel.create(matchedData(req, { locations: ['body'] }));
 
       // Response.
       return this.responseData(res, template);
@@ -262,14 +250,10 @@ class LinkController extends Controller {
    * @param {object} res HTTP response.
    */
   async updateTemplate(req, res) {
-    // Check.
-    if (!isValidJsonMap(req.body?.jsonMap)) {
-      return this.responseError(res, 'Invalid jsonMap.', 400);
-    }
-
     // Update template.
     try {
-      const template = await this.templateModel.update(req.params.id, req.body);
+      const { id } = matchedData<{ id: number }>(req, { locations: ['params'] });
+      const template = await this.templateModel.update(id, matchedData(req, { locations: ['body'] }));
 
       // Response.
       return this.responseData(res, template);
@@ -287,12 +271,13 @@ class LinkController extends Controller {
   async deleteTemplate(req, res) {
     // Delete template.
     try {
-      const template = await this.templateModel.findById(req.params.id);
+      const { id } = matchedData<{ id: number }>(req, { locations: ['params'] });
+      const template = await this.templateModel.findById(id);
       if (!template) {
         return this.responseError(res, "Can't find template.");
       }
 
-      await this.templateModel.delete(req.params.id);
+      await this.templateModel.delete(id);
 
       // Response.
       return this.responseData(res, {});

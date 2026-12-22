@@ -1,4 +1,6 @@
 // Import.
+import crypto from 'node:crypto';
+
 import { TestApp, config } from './test_app';
 import { StubServer } from './stub_server';
 
@@ -51,7 +53,7 @@ describe('External link provider', () => {
   };
 
   const createHash = async (options: any) => {
-    const hash = `ext-${Math.random().toString(36).slice(2)}`;
+    const hash = `ext-${crypto.randomBytes(16).toString('hex')}`;
     await ctx.app.request().post('/link').set('token', token).send({ type: 'external', options, small: true, definedHash: hash }).expect(200);
     return hash;
   };
@@ -182,6 +184,6 @@ describe('External link provider', () => {
     await ctx.app.request().delete(`/templates/${template.id}`).set('token', token).expect(200);
     await ctx.app.request().delete(`/templates/${template.id}`).set('token', token).expect(500);
     await ctx.app.request().get(`/templates/${template.id}`).set('token', token).expect(200);
-    await ctx.app.request().get('/templates/not-a-number').set('token', token).expect(500);
+    await ctx.app.request().get('/templates/not-a-number').set('token', token).expect(400);
   });
 });

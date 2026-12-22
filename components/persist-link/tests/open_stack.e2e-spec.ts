@@ -1,4 +1,6 @@
 // Import.
+import crypto from 'node:crypto';
+
 import { TestApp, config } from './test_app';
 import { StubServer } from './stub_server';
 
@@ -63,7 +65,7 @@ describe('OpenStack link provider', () => {
   });
 
   const createHash = async (options: any) => {
-    const hash = `os-${Math.random().toString(36).slice(2)}`;
+    const hash = `os-${crypto.randomBytes(16).toString('hex')}`;
     await ctx.app.request().post('/link').set('token', token).send({ type: 'openStack', options, small: true, definedHash: hash }).expect(200);
     return hash;
   };

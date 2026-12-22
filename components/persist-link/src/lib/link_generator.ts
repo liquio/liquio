@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 
 import { getLog } from './context';
+import { LinkNotFoundError } from './errors';
 import LinksModel from '../models/links';
 
 // Constants.
@@ -105,7 +106,7 @@ class LinkGenerator {
     }
     const encryptedDataStringInDb = dbRecord && dbRecord[0] && dbRecord[0].dataValues && dbRecord[0].dataValues.data;
     if (!encryptedDataStringInDb) {
-      throw new Error('Data to decrypt not found.');
+      throw new LinkNotFoundError('Data to decrypt not found.');
     }
 
     // Decrypt data.
@@ -115,7 +116,7 @@ class LinkGenerator {
     } catch (error) {
       // Same generic error for any decrypt/parse failure (no oracle in messages).
       getLog().save('link-decrypt-error', { error: error && error.message });
-      throw new Error('Data to decrypt not found.');
+      throw new LinkNotFoundError('Data to decrypt not found.');
     }
   }
 

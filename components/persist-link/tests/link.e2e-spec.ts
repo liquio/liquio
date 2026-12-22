@@ -1,4 +1,6 @@
 // Import.
+import crypto from 'node:crypto';
+
 import { TestApp, config } from './test_app';
 
 describe('LinkController', () => {
@@ -35,7 +37,7 @@ describe('LinkController', () => {
           url: 'https://example.com',
         },
         small: true,
-        definedHash: 'unknown-provider-hash',
+        definedHash: 'unknown-provider-hash-0123456789ab',
       })
       .expect(400);
 
@@ -43,6 +45,7 @@ describe('LinkController', () => {
       error: {
         message: 'Provider not found for this type.',
       },
+      details: [{ path: 'type', message: 'Provider not found for this type.' }],
     });
   });
 
@@ -59,7 +62,7 @@ describe('LinkController', () => {
           notUrl: 'wrong-shape',
         },
         small: true,
-        definedHash: 'invalid-options-hash',
+        definedHash: 'invalid-options-hash-0123456789abc',
       })
       .expect(400);
 
@@ -73,7 +76,7 @@ describe('LinkController', () => {
   it('should create and open simple redirect link via /link/:hash and /:hash', async () => {
     await ctx.setup();
 
-    const definedHash = `simple-redirect-${Date.now()}`;
+    const definedHash = `simple-redirect-${crypto.randomBytes(16).toString('hex')}`;
     const targetUrl = 'https://example.com';
 
     const createResponse = await ctx.app
@@ -122,7 +125,7 @@ describe('LinkController', () => {
   it('should answer an error for an unknown hash', async () => {
     await ctx.setup();
 
-    const response = await ctx.app.request().get('/link/unknown-hash-value').expect(500);
+    const response = await ctx.app.request().get('/link/unknown-hash-value').expect(404);
     expect(JSON.stringify(response.body)).toContain('Wrong URL.');
   });
 
@@ -137,7 +140,7 @@ describe('LinkController', () => {
   it('should redirect a simple link without redirect flag and never fetch the url', async () => {
     await ctx.setup();
 
-    const definedHash = `simple-noredirect-${Date.now()}`;
+    const definedHash = `simple-noredirect-${crypto.randomBytes(16).toString('hex')}`;
     const targetUrl = 'http://127.0.0.1:1/';
 
     await ctx.app
@@ -153,7 +156,7 @@ describe('LinkController', () => {
   it('should reject duplicated definedHash on /link create', async () => {
     await ctx.setup();
 
-    const definedHash = `duplicate-hash-${Date.now()}`;
+    const definedHash = `duplicate-hash-${crypto.randomBytes(16).toString('hex')}`;
 
     await ctx.app
       .request()
@@ -195,7 +198,7 @@ describe('LinkController', () => {
   it('should return provider error for /:hash/template with simple provider', async () => {
     await ctx.setup();
 
-    const definedHash = `template-error-${Date.now()}`;
+    const definedHash = `template-error-${crypto.randomBytes(16).toString('hex')}`;
 
     await ctx.app
       .request()
