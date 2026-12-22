@@ -11,93 +11,93 @@ services:
       - "127.0.0.1:${SVC_ID_PORT}:8080"
   id-api:
     build: !reset null
-    image: ghcr.io/liquio/id-api:1.0.15
+    image: ghcr.io/liquio/id-api:1.0.16
     ports: !override
       - "127.0.0.1:${SVC_ID_API_PORT}:8080"
   id-migrations:
     build: !reset null
-    image: ghcr.io/liquio/id-api:1.0.15
+    image: ghcr.io/liquio/id-api:1.0.16
   admin-api:
     build: !reset null
-    image: ghcr.io/liquio/admin-api:1.0.14
+    image: ghcr.io/liquio/admin-api:1.0.15
     ports: !override
       - "127.0.0.1:${SVC_ADMIN_API_PORT}:8080"
   admin-front:
     build: !reset null
-    image: ghcr.io/liquio/admin-front:1.0.10
+    image: ghcr.io/liquio/admin-front:1.0.11
     ports: !override
       - "127.0.0.1:${SVC_ADMIN_FRONT_PORT}:8080"
   cabinet-api:
     build: !reset null
-    image: ghcr.io/liquio/cabinet-api:1.0.13
+    image: ghcr.io/liquio/cabinet-api:1.0.14
     ports: !override
       - "127.0.0.1:${SVC_CABINET_API_PORT}:8080"
   cabinet-front:
     build: !reset null
-    image: ghcr.io/liquio/cabinet-front:1.0.11
+    image: ghcr.io/liquio/cabinet-front:1.0.12
     ports: !override
       - "127.0.0.1:${SVC_CABINET_FRONT_PORT}:8080"
   manager-migrations:
     build: !reset null
-    image: ghcr.io/liquio/manager:1.0.15
+    image: ghcr.io/liquio/manager:1.0.16
   manager:
     build: !reset null
-    image: ghcr.io/liquio/manager:1.0.15
+    image: ghcr.io/liquio/manager:1.0.16
   register:
     build: !reset null
-    image: ghcr.io/liquio/register:1.0.15
+    image: ghcr.io/liquio/register:1.0.16
     ports: !override
       - "127.0.0.1:${SVC_REGISTER_PORT}:8080"
   register-migrations:
     build: !reset null
-    image: ghcr.io/liquio/register:1.0.15
+    image: ghcr.io/liquio/register:1.0.16
   event-plugin-installer:
     build: !reset null
-    image: ghcr.io/liquio/event:1.0.16
+    image: ghcr.io/liquio/event:1.0.17
   event:
     build: !reset null
-    image: ghcr.io/liquio/event:1.0.16
+    image: ghcr.io/liquio/event:1.0.17
   gateway:
     build: !reset null
-    image: ghcr.io/liquio/gateway:1.0.15
+    image: ghcr.io/liquio/gateway:1.0.16
   sign-tool:
     build: !reset null
-    image: ghcr.io/liquio/sign-tool:1.0.12
+    image: ghcr.io/liquio/sign-tool:1.0.13
     ports: !override
       - "127.0.0.1:${SVC_SIGN_TOOL_PORT}:8080"
   task-plugin-installer:
     build: !reset null
-    image: ghcr.io/liquio/task:1.0.16
+    image: ghcr.io/liquio/task:1.0.17
   task:
     build: !reset null
-    image: ghcr.io/liquio/task:1.0.16
+    image: ghcr.io/liquio/task:1.0.17
   notification:
     build: !reset null
-    image: ghcr.io/liquio/notification:1.0.14
+    image: ghcr.io/liquio/notification:1.0.15
   notification-migrations:
     build: !reset null
-    image: ghcr.io/liquio/notification:1.0.14
+    image: ghcr.io/liquio/notification:1.0.15
   external-reader-plugin-installer:
     build: !reset null
-    image: ghcr.io/liquio/external-reader:1.0.13
+    image: ghcr.io/liquio/external-reader:1.0.14
   external-reader:
     build: !reset null
-    image: ghcr.io/liquio/external-reader:1.0.13
+    image: ghcr.io/liquio/external-reader:1.0.14
     ports: !override
       - "127.0.0.1:${SVC_EXTERNAL_READER_PORT}:8080"
   pdf-generator:
     build: !reset null
-    image: ghcr.io/liquio/pdf-generator:1.0.14
+    image: ghcr.io/liquio/pdf-generator:1.0.15
     ports: !override
       - "127.0.0.1:${SVC_PDF_GENERATOR_PORT}:8080"
   filestorage:
     build: !reset null
-    image: ghcr.io/liquio/filestorage:1.0.14
+    image: ghcr.io/liquio/filestorage:1.0.15
     ports: !override
       - "127.0.0.1:${SVC_FILESTORAGE_PORT}:8080"
   filestorage-migrations:
     build: !reset null
-    image: ghcr.io/liquio/filestorage:1.0.14
+    image: ghcr.io/liquio/filestorage:1.0.15
   persist-link-migrations:
     build: !reset null
     image: ghcr.io/liquio/persist-link:1.0.11
