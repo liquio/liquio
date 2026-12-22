@@ -6,7 +6,7 @@ We release patches for security vulnerabilities. Currently supported versions:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
+| 1.1.x   | :white_check_mark: |
 
 ## Reporting a Vulnerability
 
@@ -184,4 +184,4 @@ SSL_KEY_PATH=/path/to/key.pem
 
 ## License
 
-This security policy is part of the Liquio Opensource project, licensed under AGPL-3.0. See [LICENSE.md](LICENSE.md) for details.
+This security policy is part of the Liquio Community Edition project, licensed under AGPL-3.0. See [LICENSE.md](LICENSE.md) for details.
