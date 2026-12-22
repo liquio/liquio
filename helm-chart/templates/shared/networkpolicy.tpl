@@ -142,66 +142,7 @@ spec:
           protocol: TCP
     {{- include "liquio.networkPolicy.serviceEgress" (dict "ctx" $ctx "component" $component) | nindent 4 }}
     {{- include "liquio.networkPolicy.externalEgress" (dict "ctx" $ctx "component" $component) | nindent 4 }}
-    {{- if $ctx.Values.networkPolicy.egress.postgres.enabled }}
-    # PostgreSQL
-    {{- if $ctx.Values.postgresql.enabled }}
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
-              app.kubernetes.io/component: postgresql
-      ports:
-        - port: {{ $ctx.Values.config.database.port | int }}
-          protocol: TCP
-    {{- else }}
-    # External PostgreSQL: restrict to port only, link-local excluded
-    - to:
-        {{- include "liquio.networkPolicy.anyIPv4" . | nindent 8 }}
-      ports:
-        - port: {{ $ctx.Values.config.database.port | int }}
-          protocol: TCP
-    {{- end }}
-    {{- end }}
-    {{- if $ctx.Values.networkPolicy.egress.redis.enabled }}
-    # Redis
-    {{- if $ctx.Values.redis.enabled }}
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
-              app.kubernetes.io/component: redis
-      ports:
-        - port: {{ $ctx.Values.config.redis.port | int }}
-          protocol: TCP
-    {{- else }}
-    # External Redis: restrict to port only, link-local excluded
-    - to:
-        {{- include "liquio.networkPolicy.anyIPv4" . | nindent 8 }}
-      ports:
-        - port: {{ $ctx.Values.config.redis.port | int }}
-          protocol: TCP
-    {{- end }}
-    {{- end }}
-    {{- if $ctx.Values.networkPolicy.egress.rabbitmq.enabled }}
-    # RabbitMQ
-    {{- if $ctx.Values.rabbitmq.enabled }}
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
-              app.kubernetes.io/component: rabbitmq
-      ports:
-        - port: {{ $ctx.Values.config.rabbitmq.port | int }}
-          protocol: TCP
-    {{- else }}
-    # External RabbitMQ: restrict to port only, link-local excluded
-    - to:
-        {{- include "liquio.networkPolicy.anyIPv4" . | nindent 8 }}
-      ports:
-        - port: {{ $ctx.Values.config.rabbitmq.port | int }}
-          protocol: TCP
-    {{- end }}
-    {{- end }}
+    {{- include "liquio.networkPolicy.dataStoreEgress" $ctx | trim | nindent 4 }}
     {{- if $ctx.Values.networkPolicy.egress.smtp.enabled }}
     # SMTP relay: port only, link-local excluded
     - to:
@@ -279,66 +220,7 @@ spec:
           protocol: TCP
     {{- include "liquio.networkPolicy.serviceEgress" (dict "ctx" $ctx "component" $component) | nindent 4 }}
     {{- include "liquio.networkPolicy.externalEgress" (dict "ctx" $ctx "component" $component) | nindent 4 }}
-    {{- if $ctx.Values.networkPolicy.egress.postgres.enabled }}
-    # PostgreSQL
-    {{- if $ctx.Values.postgresql.enabled }}
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
-              app.kubernetes.io/component: postgresql
-      ports:
-        - port: {{ $ctx.Values.config.database.port | int }}
-          protocol: TCP
-    {{- else }}
-    # External PostgreSQL: restrict to port only, link-local excluded
-    - to:
-        {{- include "liquio.networkPolicy.anyIPv4" . | nindent 8 }}
-      ports:
-        - port: {{ $ctx.Values.config.database.port | int }}
-          protocol: TCP
-    {{- end }}
-    {{- end }}
-    {{- if $ctx.Values.networkPolicy.egress.redis.enabled }}
-    # Redis
-    {{- if $ctx.Values.redis.enabled }}
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
-              app.kubernetes.io/component: redis
-      ports:
-        - port: {{ $ctx.Values.config.redis.port | int }}
-          protocol: TCP
-    {{- else }}
-    # External Redis: restrict to port only, link-local excluded
-    - to:
-        {{- include "liquio.networkPolicy.anyIPv4" . | nindent 8 }}
-      ports:
-        - port: {{ $ctx.Values.config.redis.port | int }}
-          protocol: TCP
-    {{- end }}
-    {{- end }}
-    {{- if $ctx.Values.networkPolicy.egress.rabbitmq.enabled }}
-    # RabbitMQ
-    {{- if $ctx.Values.rabbitmq.enabled }}
-    - to:
-        - podSelector:
-            matchLabels:
-              {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
-              app.kubernetes.io/component: rabbitmq
-      ports:
-        - port: {{ $ctx.Values.config.rabbitmq.port | int }}
-          protocol: TCP
-    {{- else }}
-    # External RabbitMQ: restrict to port only, link-local excluded
-    - to:
-        {{- include "liquio.networkPolicy.anyIPv4" . | nindent 8 }}
-      ports:
-        - port: {{ $ctx.Values.config.rabbitmq.port | int }}
-          protocol: TCP
-    {{- end }}
-    {{- end }}
+    {{- include "liquio.networkPolicy.dataStoreEgress" $ctx | trim | nindent 4 }}
     {{- if $ctx.Values.networkPolicy.egress.smtp.enabled }}
     # SMTP relay: port only, link-local excluded
     - to:
@@ -363,7 +245,9 @@ spec:
 liquio.networkPolicy.gateway
   Covers: gateway
   Ingress: ingress-controller namespace + optional Prometheus
-  Egress:  DNS + all backend-tier pods in namespace
+  Egress:  DNS; all backend-tier pods in namespace;
+           PostgreSQL/Redis/RabbitMQ (awaited by the init
+           containers), same rules as liquio.networkPolicy.backend
 ──────────────────────────────────────────────────────────────
 */}}
 {{- define "liquio.networkPolicy.gateway" -}}
@@ -431,6 +315,7 @@ spec:
             matchLabels:
               {{- include "liquio.selectorLabels" $ctx | nindent 14 }}
               app.kubernetes.io/tier: backend
+    {{- include "liquio.networkPolicy.dataStoreEgress" $ctx | trim | nindent 4 }}
 {{- end }}
 {{- end -}}
 
@@ -511,6 +396,79 @@ liquio.networkPolicy.serviceEgress
           app.kubernetes.io/component: {{ $target }}
   ports:
     - port: {{ $svc.containerPort | default 8080 | int }}
+      protocol: TCP
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{/*
+──────────────────────────────────────────────────────────────
+liquio.networkPolicy.dataStoreEgress
+  Arg: the root context.
+  Egress to PostgreSQL, Redis and RabbitMQ (podSelector when
+  internal, port-only when external). Each rule follows its
+  networkPolicy.egress.<name>.enabled switch.
+──────────────────────────────────────────────────────────────
+*/}}
+{{- define "liquio.networkPolicy.dataStoreEgress" -}}
+{{- $ctx := . -}}
+{{- if $ctx.Values.networkPolicy.egress.postgres.enabled }}
+# PostgreSQL
+{{- if $ctx.Values.postgresql.enabled }}
+- to:
+    - podSelector:
+        matchLabels:
+          {{- include "liquio.selectorLabels" $ctx | nindent 10 }}
+          app.kubernetes.io/component: postgresql
+  ports:
+    - port: {{ $ctx.Values.config.database.port | int }}
+      protocol: TCP
+{{- else }}
+# External PostgreSQL: restrict to port only, link-local excluded
+- to:
+    {{- include "liquio.networkPolicy.anyIPv4" . | nindent 4 }}
+  ports:
+    - port: {{ $ctx.Values.config.database.port | int }}
+      protocol: TCP
+{{- end }}
+{{- end }}
+{{- if $ctx.Values.networkPolicy.egress.redis.enabled }}
+# Redis
+{{- if $ctx.Values.redis.enabled }}
+- to:
+    - podSelector:
+        matchLabels:
+          {{- include "liquio.selectorLabels" $ctx | nindent 10 }}
+          app.kubernetes.io/component: redis
+  ports:
+    - port: {{ $ctx.Values.config.redis.port | int }}
+      protocol: TCP
+{{- else }}
+# External Redis: restrict to port only, link-local excluded
+- to:
+    {{- include "liquio.networkPolicy.anyIPv4" . | nindent 4 }}
+  ports:
+    - port: {{ $ctx.Values.config.redis.port | int }}
+      protocol: TCP
+{{- end }}
+{{- end }}
+{{- if $ctx.Values.networkPolicy.egress.rabbitmq.enabled }}
+# RabbitMQ
+{{- if $ctx.Values.rabbitmq.enabled }}
+- to:
+    - podSelector:
+        matchLabels:
+          {{- include "liquio.selectorLabels" $ctx | nindent 10 }}
+          app.kubernetes.io/component: rabbitmq
+  ports:
+    - port: {{ $ctx.Values.config.rabbitmq.port | int }}
+      protocol: TCP
+{{- else }}
+# External RabbitMQ: restrict to port only, link-local excluded
+- to:
+    {{- include "liquio.networkPolicy.anyIPv4" . | nindent 4 }}
+  ports:
+    - port: {{ $ctx.Values.config.rabbitmq.port | int }}
       protocol: TCP
 {{- end }}
 {{- end }}
