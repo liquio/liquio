@@ -11,6 +11,11 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Liquio Community Edition',
+      logo: {
+        light: './src/assets/liquio-docs-logo-light-theme.svg',
+        dark: './src/assets/liquio-docs-logo-dark-theme.svg',
+        replacesTitle: true,
+      },
       defaultLocale: 'root',
       locales: { root: { label: 'English', lang: 'en' } },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/liquio/liquio' }],
