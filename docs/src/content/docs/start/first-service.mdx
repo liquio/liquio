@@ -28,14 +28,17 @@ Liquio gives your register, [register key](/liquio/concepts/glossary/#register-k
 
 ## Create the register
 
-1. Open `http://localhost:8082` and sign in with `config/admin.p12` and the password `admin`. The admin panel opens.
-2. Open `http://localhost:8082/registry`. You see the list of registers.
-3. Select **Create**. The **New Register** window opens.
-4. Enter `Library` in **Name**. You see the name in the field.
-5. Enter `Library` in **Name of the registry in the cabinet**. You see the name in the field.
-6. Select **Save**. The register appears in the list.
-7. Write down the number under the name `Library`. This is `REGISTER_ID`.
-8. Select the register. You see its list of keys, which is empty.
+The admin panel and the cabinet use the same session. If you are still signed in to the cabinet as `demo`, sign out first.
+
+1. If you are signed in to the cabinet, select **Exit** at the top right. You leave the cabinet.
+2. Open `http://localhost:8082` and sign in with `config/admin.p12` and the password `admin`. The admin panel opens.
+3. Open `http://localhost:8082/registry`. You see the list of registers.
+4. Select **Create**. The **New Register** window opens.
+5. Enter `Library` in **Name**. You see the name in the field.
+6. Enter `Library` in **Name of the registry in the cabinet**. You see the name in the field.
+7. Select **Save**. The register appears in the list.
+8. Write down the number under the name `Library`. This is `REGISTER_ID`.
+9. Select the register. You see its list of keys, which is empty.
 
 ## Create the register key
 
@@ -80,11 +83,10 @@ A register key holds [records](/liquio/concepts/glossary/#record) with the same 
 
 Without this step, nobody sees the saved records. Access is given to a [unit](/liquio/concepts/glossary/#unit). The `admin` user belongs to the unit **System admin**.
 
-1. In the row of your key, select the **Access** icon. The **Edit access rights to the key** window opens.
-2. Select **add unit**. New fields appear.
-3. In **Unit**, select **System admin**. You see the unit in the field.
-4. Turn on **View**. The switch is on.
-5. Select **Save**. The window closes.
+1. In the row of your key, select the **Access** icon. The **Edit access rights to the key** window opens with one empty unit row.
+2. In **Unit**, select **System admin**. You see the unit in the field.
+3. Turn on **View**. The switch is on.
+4. Select **Save**. The window closes.
 
 ## Create the process
 
@@ -94,13 +96,14 @@ Without this step, nobody sees the saved records. Access is given to a [unit](/l
 4. Select **Continue**. A diagram with a start event, a thin circle, opens.
 5. Write down the number at the end of the page address. This is the number of your process.
 6. In the toolbar on the left of the diagram, select the rectangle, then select a place to the right of the start event. A [task](/liquio/concepts/glossary/#task) appears.
-7. In the same toolbar, select the circle with a double line, then select a place to the right of the task. An intermediate event appears, and the **Select a type:** window opens.
-8. Select **request**. The window closes.
-9. In the toolbar, select the circle with a thick line, then select a place to the right of the event. An end event appears.
-10. In the toolbar, select the connect tool, which has arrows as its icon. Select the start event, then the task. A line with an arrow joins them.
-11. Select the connect tool again. Select the task, then the intermediate event. A line joins them.
-12. Select the connect tool again. Select the intermediate event, then the end event. A line joins them.
-13. Select **Save** at the top right. The button becomes inactive when the process is saved.
+7. In the same toolbar, select the circle with a double line, then select a place to the right of the task. An intermediate event appears.
+8. If the **Select a type:** window opens, select **request**. The window closes.
+9. Select the intermediate event. In the panel on the right, check that **Event Type** is **request**. If it isn't, select **request**.
+10. In the toolbar, select the circle with a thick line, then select a place to the right of the event. An end event appears.
+11. In the toolbar, select the connect tool, which has arrows as its icon. Select the start event, then the task. A line with an arrow joins them.
+12. Select the connect tool again. Select the task, then the intermediate event. A line joins them.
+13. Select the connect tool again. Select the intermediate event, then the end event. A line joins them.
+14. Select **Save** at the top right. The button becomes inactive when the process is saved.
 
 ## Add the form
 
@@ -191,7 +194,7 @@ A new process is stopped. The **Stop Process** switch works in reverse: when it 
 
 ## See the record
 
-1. Select your name at the top right, then **Exit**. You leave the cabinet.
+1. Select **Exit** at the top right. You leave the cabinet.
 2. Open `http://localhost:8081` and sign in with `config/admin.p12` and the password `admin`. The cabinet opens.
 3. Open `http://localhost:8081/registry`. You see the list of registers.
 4. Select **Library cards**. You see a record with `Jane Doe`, `jane.doe@example.com` and `central`.
