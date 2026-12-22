@@ -84,13 +84,30 @@ describe('x509 validation (e2e)', () => {
   });
 
   it('rejects many unknown properties with a bounded message', async () => {
-    const unknown = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`k${i}`, i]));
+    const unknown = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`k${i}`, i]));
     const res = await http()
       .post('/x509/hash-data')
       .send({ data: 'aGVsbG8=', ...unknown })
       .expect(400);
     expect(res.body.message.length).toBeLessThanOrEqual(1024);
     expect(res.body.message.endsWith('; ...')).toBe(true);
+  });
+
+  it('rejects a body with a huge number of properties', async () => {
+    const unknown = Object.fromEntries(Array.from({ length: 80_000 }, (_, i) => [`k${i}`, i]));
+    const res = await http()
+      .post('/x509/hash-data')
+      .send({ data: 'aGVsbG8=', ...unknown })
+      .expect(400);
+    expect(res.body).toEqual({ statusCode: 400, message: 'Too many properties', error: 'Bad Request' });
+  });
+
+  it.each([
+    ['a large nested object', JSON.stringify({ data: Object.fromEntries(Array.from({ length: 80_000 }, (_, i) => [`k${i}`, i])) })],
+    ['a deeply nested value', `{"data":${'['.repeat(100_000)}${']'.repeat(100_000)}}`],
+  ])('rejects %s', async (_name, body) => {
+    const res = await http().post('/x509/hash-data').set('Content-Type', 'application/json').send(body).expect(400);
+    expect(res.body).toEqual({ statusCode: 400, message: 'Property values must not be objects or arrays', error: 'Bad Request' });
   });
 
   it('strips built-in member names', async () => {

@@ -1,8 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
 
 import { HashDataDto } from '../../x509/x509.dto';
-import { createValidationPipe, formatValidationErrors } from './validation.pipe';
+import { createValidationPipe, formatValidationErrors, MAX_BODY_KEYS, NESTED_VALUE_MESSAGE, TOO_MANY_PROPERTIES_MESSAGE } from './validation.pipe';
 
 const transform = (body: unknown) => createValidationPipe().transform(body, { type: 'body', metatype: HashDataDto, data: '' });
 
@@ -14,6 +14,8 @@ const rejectionMessage = async (body: unknown): Promise<string> => {
   expect(error).toBeInstanceOf(BadRequestException);
   return ((error as BadRequestException).getResponse() as { message: string }).message;
 };
+
+const unknownKeys = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, i) => [`k${i}`, i]));
 
 const errorsOf = (messages: string[]): ValidationError[] => messages.map((message, i) => ({ property: `p${i}`, constraints: { c: message } }));
 
@@ -58,12 +60,45 @@ describe('createValidationPipe', () => {
   });
 
   it('rejects many unknown properties with a bounded message', async () => {
-    const unknown = Object.fromEntries(Array.from({ length: 1000 }, (_, i) => [`k${i}`, i]));
-    const message = await rejectionMessage({ data: 'aGVsbG8=', ...unknown });
+    const message = await rejectionMessage({ data: 'aGVsbG8=', ...unknownKeys(15) });
     expect(message.startsWith('property k0 should not exist; property k1 should not exist')).toBe(true);
     expect(message.match(/should not exist/g)).toHaveLength(10);
     expect(message.endsWith('; ...')).toBe(true);
     expect(message.length).toBeLessThanOrEqual(1024);
+  });
+
+  it('validates a body with the maximum number of properties', async () => {
+    const message = await rejectionMessage({ data: 'aGVsbG8=', ...unknownKeys(MAX_BODY_KEYS - 1) });
+    expect(message.startsWith('property k0 should not exist')).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['one property over the maximum', { data: 'aGVsbG8=', ...unknownKeys(MAX_BODY_KEYS) }],
+    ['80000 properties', unknownKeys(80_000)],
+    ['a long array', Array.from({ length: 80_000 }, (_, i) => i)],
+  ])('rejects %s before the transformer', async (_name, body) => {
+    const spy = jest.spyOn(ValidationPipe.prototype, 'transform');
+    expect(await rejectionMessage(body)).toBe(TOO_MANY_PROPERTIES_MESSAGE);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it.each<[string, unknown]>([
+    ['a large object value', { data: unknownKeys(80_000) }],
+    ['an array value', { data: ['aGVsbG8='] }],
+    ['a deeply nested value', { data: JSON.parse('['.repeat(100_000) + ']'.repeat(100_000)) as unknown }],
+    ['an object under an inherited member name', { data: 'aGVsbG8=', toString: {} }],
+    ['an object inside an array body', [unknownKeys(80_000)]],
+  ])('rejects %s before the transformer', async (_name, body) => {
+    const spy = jest.spyOn(ValidationPipe.prototype, 'transform');
+    expect(await rejectionMessage(body)).toBe(NESTED_VALUE_MESSAGE);
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it.each(['__proto__', 'constructor', 'prototype'])('strips a nested value under %s', async (key) => {
+    const body: unknown = JSON.parse(`{"data":"aGVsbG8=","${key}":{"a":{"b":1}}}`);
+    await expect(transform(body)).resolves.toEqual({ data: 'aGVsbG8=' });
   });
 
   it('rejects a long property name containing replacement patterns literally', async () => {
