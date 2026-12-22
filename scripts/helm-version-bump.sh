@@ -5,8 +5,8 @@
 # bump and offers to bump their own patch version (required for CI to actually
 # rebuild their images). Then refreshes every component's package-lock.json,
 # syncs their current package.json versions into
-# helm-chart/templates/shared/_service-helpers.tpl, and bumps the chart version
-# in helm-chart/Chart.yaml.
+# helm-chart/templates/shared/_service-helpers.tpl and into the image tags in
+# compose.release.yaml, and bumps the chart version in helm-chart/Chart.yaml.
 # Usage: ./scripts/helm-version-bump.sh [-v major|minor|patch] [-f]
 
 set -euo pipefail
@@ -36,8 +36,9 @@ didn't will silently keep running its old image.
 Then refreshes every component's package-lock.json under components/*
 (dependency resolution only - this step never bumps a component version
 itself), syncs their current package.json versions into
-helm-chart/templates/shared/_service-helpers.tpl, and bumps the chart version
-in helm-chart/Chart.yaml (appVersion is left untouched).
+helm-chart/templates/shared/_service-helpers.tpl, updates the image tags in
+compose.release.yaml, and bumps the chart version in helm-chart/Chart.yaml
+(appVersion is left untouched).
 
 If no package-lock.json ends up changed and the service helper template is
 already in sync, the chart version is left untouched and the script exits
@@ -222,6 +223,8 @@ main() {
     #   "task" "0.1.9"
     sed -i -E "s/(\"$component\"[[:space:]]+\")[0-9]+\.[0-9]+\.[0-9]+(\")/\1$version\2/" "$SERVICE_HELPERS_TPL"
   done
+
+  "$SCRIPT_DIR/sync-compose-tags.sh"
 
   local tpl_hash_after
   tpl_hash_after="$(sha256sum "$SERVICE_HELPERS_TPL" | awk '{print $1}')"
