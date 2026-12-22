@@ -56,13 +56,27 @@ The network policies of the chart let pods reach external servers over IPv4 on t
    CREATE EXTENSION pg_trgm;
    ```
 
-6. On RabbitMQ, create a user. The command asks for the password.
+6. On the RabbitMQ server, enter a password for the new user. Type it and press Enter. Nothing shows while you type, and it stays out of the shell history.
 
    ```bash
-   rabbitmqctl add_user liquio
+   read -rs RABBITMQ_PASSWORD
    ```
 
-7. Allow the user to use the default virtual host. You see that the permissions are set.
+7. Create the user. The password goes to the command through a pipe, not as an argument. You see `Done.`
+
+   ```bash
+   printf '%s\n' "$RABBITMQ_PASSWORD" | rabbitmqctl add_user liquio
+   ```
+
+   If RabbitMQ runs in a Docker container, put `docker exec -i <container>` before `rabbitmqctl`. Don't add `-` at the end of the command, because `-` becomes the password.
+
+8. Remove the password from the shell. You see no output.
+
+   ```bash
+   unset RABBITMQ_PASSWORD
+   ```
+
+9. Allow the user to use the default virtual host. You see that the permissions are set.
 
    ```bash
    rabbitmqctl set_permissions -p / liquio ".*" ".*" ".*"
@@ -180,7 +194,7 @@ config:
 ```
 
 - `ca` is the public certificate of the authority that signed the server certificate. Leave it out if that authority is publicly trusted.
-- `config.database.host` must be a name in the server certificate.
+- `config.database.host` must be a DNS name that the server certificate lists, not an IP address. With an IP address, the `persist-link` and `task` services reject the certificate.
 - `notification` doesn't use `config.database.port`. For a port other than 5432, replace the `notification` entry in the block above with this one, and set your port:
 
   ```yaml
@@ -191,6 +205,12 @@ config:
             port: 6432
             dialectOptions: *tls
   ```
+
+An upgrade doesn't restart the services when only these settings change. If Liquio already runs, restart them after the upgrade. You see `restarted` for each deployment.
+
+```bash
+kubectl rollout restart deployment --namespace liquio
+```
 
 ## TLS to RabbitMQ
 
