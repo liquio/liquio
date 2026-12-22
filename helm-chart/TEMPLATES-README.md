@@ -1,63 +1,40 @@
 # Liquio Helm Chart Templates Organization
 
-This directory contains the Kubernetes manifests for the Liquio platform, organized by service categories:
+The `templates/` directory contains the Kubernetes manifests for the Liquio platform, organized by service categories.
 
 ## Directory Structure
 
-### 📁 `shared/`
-Common templates used across all services:
-- `_helpers.tpl` - Helm template helpers and functions
-- `configmaps.yaml` - Global configuration maps
-- `secrets.yaml` - Secret management templates
-- `serviceaccount.yaml` - Service account definitions
-- `migrations.yaml` - Database migration jobs
-- `ingress.yaml` - Ingress controller configuration
+### 📁 `templates/admin/`
+Administration panel: `admin-api` and `admin-front`.
 
-### 📁 `infrastructure/`
-Core infrastructure services:
-- `infrastructure-postgresql.yaml` - PostgreSQL database
-- `infrastructure-rabbitmq.yaml` - RabbitMQ message broker
-- `infrastructure-redis.yaml` - Redis cache
+### 📁 `templates/cabinet/`
+User cabinet: `cabinet-api` and `cabinet-front`.
 
-### 📁 `core-services/`
-Essential platform services:
-- `id-api.yaml` - Identity & Authentication API
-- `id-front.yaml` - Identity & Authentication Frontend
-- `configmap-id.yaml` - ID service configuration
-- `configmap-gateway.yaml` - API Gateway configuration
-- `configmap-filestorage.yaml` - File storage configuration
+### 📁 `templates/core-services/`
+Platform services: `event`, `external-reader`, `filestorage`, `gateway`, `manager`, `notification`, `pdf-generator`, `persist-link`, `register`, `sign-tool` and `task`.
 
-### 📁 `admin/`
-Administration services:
-- `admin-api.yaml` - Administration API
-- `admin-front.yaml` - Administration Frontend
-- `configmap-admin-api.yaml` - Admin API configuration
-- `configmap-admin-front.yaml` - Admin Frontend configuration
+### 📁 `templates/frontend-services/`
+The `id-front` configuration: `id-front.configmap.yaml`.
 
-### 📁 `cabinet/`
-Document cabinet services:
-- `cabinet-api.yaml` - Document Cabinet API
-- `cabinet-front.yaml` - Document Cabinet Frontend
-- `configmap-cabinet-api.yaml` - Cabinet API configuration
-- `configmap-cabinet-front.yaml` - Cabinet Frontend configuration
+### 📁 `templates/id/`
+Identity service: `id-api`, the `id-front` deployment and service, their configuration and the ID jobs.
 
-### 📁 `workflows/`
-Workflow and process management services:
-- `configmap-manager.yaml` - Process manager configuration
-- `configmap-task.yaml` - Task service configuration
-- `configmap-event.yaml` - Event service configuration
-- `configmap-register.yaml` - Registry service configuration
+### 📁 `templates/infrastructure/`
+Bundled PostgreSQL, RabbitMQ and Redis.
 
-### 📁 `integrations/`
-External integration services:
-- `configmap-external-reader.yaml` - External reader service
-- `configmap-notification.yaml` - Notification service
-- `configmap-sign-tool.yaml` - Digital signing service
+### 📁 `templates/shared/`
+Common templates used across all services, for example:
+- `_helpers.tpl`, `_config-helpers.tpl`, `_service-helpers.tpl`, `_init-containers.tpl` - template helpers
+- `init-secrets.job.yaml`, `init-secrets.rbac.yaml` - secret generation
+- `ingress.yaml`, `tls-secret.yaml` - external access
+- `networkpolicies.yaml`, `networkpolicy.tpl` - network policies
+- `pdbs.yaml`, `_poddisruptionbudget.tpl` - disruption budgets
+- `rbac.yaml`, `serviceaccount.yaml` - access rights and service accounts
 
 ## Template Guidelines
 
-1. **Service Grouping**: Each service should have its deployment, service, and configmap templates in the same directory
-2. **Naming Convention**: Files should be named `{service-name}.yaml` for deployments and `configmap-{service-name}.yaml` for configurations
+1. **Service Grouping**: Keep the deployment, service, configmap and job templates of a service in the same directory
+2. **Naming Convention**: Files are named `<service>.<kind>.yaml`, for example `task.deployment.yaml`, `task.service.yaml` and `task.configmap.yaml`
 3. **Labels**: All resources should use consistent labeling with `app.kubernetes.io/component` for service identification
 4. **Dependencies**: Services that depend on others should use proper Helm ordering and readiness checks
 
@@ -65,7 +42,8 @@ External integration services:
 
 When adding a new service:
 1. Choose the appropriate directory based on service function
-2. Create deployment and service definitions in `{service-name}.yaml`
-3. Create configuration in `configmap-{service-name}.yaml`
-4. Update the main `values.yaml` with service configuration options
-5. Add appropriate conditional rendering with `{{- if .Values.services.{serviceName}.enabled }}`
+2. Create `<service>.deployment.yaml` and `<service>.service.yaml`
+3. Create the configuration in `<service>.configmap.yaml`
+4. Add the image tag to the `liquio.serviceTag` list in `templates/shared/_service-helpers.tpl`. It must equal the version in `components/<service>/package.json`
+5. Update the main `values.yaml` with service configuration options
+6. Add appropriate conditional rendering with `{{- if .Values.services.<serviceName>.enabled }}`, where `<serviceName>` is the camelCase key in `values.yaml`
