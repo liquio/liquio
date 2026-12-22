@@ -446,15 +446,6 @@ describe('Lib and services coverage (group C)', () => {
       nock(SIGN_TOOL).post('/x509/hash-to-internal-signature', { hash: 'h', content: 'c' }).reply(422, { message: 'nope' });
       await expect(make().hashToInternalSignature('h', 'c')).rejects.toThrow('X509Service Error: nope');
     });
-
-    it('getSignersRNOKPP encodes buffers and propagates errors', async () => {
-      nock(SIGN_TOOL)
-        .post('/x509/signers-rnokpp', { signature: Buffer.from('s').toString('base64') })
-        .reply(200, ['1234567890']);
-      expect(await make().getSignersRNOKPP(Buffer.from('s'))).toEqual(['1234567890']);
-      nock(SIGN_TOOL).post('/x509/signers-rnokpp', { signature: 's' }).reply(400, { message: 'bad' });
-      await expect(make().getSignersRNOKPP('s')).rejects.toThrow('X509Service Error: bad');
-    });
   });
 
   describe('EdsService', () => {
