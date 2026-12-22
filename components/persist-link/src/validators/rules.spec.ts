@@ -34,4 +34,11 @@ describe('rules', () => {
       expect(isSafeObjectPath(value)).toBe(false);
     },
   );
+
+  it.each([' ', '   ', '%20', ' %20 ', 'a\tb', 'a\rb', 'a\nb', '.\t./file', 'a%09b', 'a%0Db', 'a%0ab'])(
+    'rejects blank or broken object path %p',
+    (value) => {
+      expect(isSafeObjectPath(value)).toBe(false);
+    },
+  );
 });

@@ -98,6 +98,7 @@ describe('Request validation', () => {
   it.each([
     [{ type: ['filestorage'], options: { serverName: 'fs1', fileId: '../x' } }, 'type'],
     [{ type: 'openStack', options: { serverName: 'os1', fileName: '../other/file' } }, 'options'],
+    [{ type: 'openStack', options: { serverName: 'os1', fileName: ' ' } }, 'options'],
     [{ ...simple, definedHash: 'a'.repeat(31) }, 'definedHash'],
   ])('rejects POST /link %p', async (body, path) => {
     const response = await post(body).expect(400);

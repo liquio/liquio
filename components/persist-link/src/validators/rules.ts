@@ -31,7 +31,9 @@ export const isOneOf =
 
 // The name goes unencoded into the storage URL, so it must not be able to leave its container.
 export const isSafeObjectPath: Rule = (value) => {
-  if (typeof value !== 'string' || value === '' || /[?#\\]/.test(value)) return false;
+  // URL parsing also drops tabs and line breaks.
+  if (typeof value !== 'string' || /[?#\\\t\r\n]|%09|%0a|%0d/i.test(value)) return false;
+  if (value.replace(/%20/g, ' ').trim() === '') return false;
   // URL parsing drops trailing spaces, which would turn ".. " into "..".
   const decoded = value.replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '\\').replace(/ +$/, '');
   return !decoded.includes('\\') && !decoded.split('/').some((segment) => segment === '.' || segment === '..');
