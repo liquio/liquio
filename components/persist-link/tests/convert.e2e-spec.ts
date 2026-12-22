@@ -1,7 +1,11 @@
 // Import.
+import crypto from 'node:crypto';
+
 import { TestApp, config } from './test_app';
 import { setAppContext } from '../src/lib/context';
 import { StubServer } from './stub_server';
+
+const DOC_ID = '00000000-0000-4000-8000-000000000001';
 
 describe('File conversion', () => {
   const ctx = TestApp.use();
@@ -44,13 +48,13 @@ describe('File conversion', () => {
   });
 
   const createHash = async (type: string, options: any) => {
-    const hash = `cv-${Math.random().toString(36).slice(2)}`;
+    const hash = `cv-${crypto.randomBytes(16).toString('hex')}`;
     await ctx.app.request().post('/link').set('token', token).send({ type, options, small: true, definedHash: hash }).expect(200);
     return hash;
   };
 
   it('should stream the converted file and send it with safety headers', async () => {
-    const hash = await createHash('filestorage', { serverName: 'fs1', fileId: 'doc-1' });
+    const hash = await createHash('filestorage', { serverName: 'fs1', fileId: DOC_ID });
 
     const response = await ctx.app.request().get(`/${hash}?convert=true&source_format=docx&target_format=pdf&show_in_browser=true`).expect(200);
     expect(response.text).toBe('converted-bytes');
@@ -61,13 +65,13 @@ describe('File conversion', () => {
 
   it('should answer 500 when the converter fails', async () => {
     converterStatus = 502;
-    const hash = await createHash('filestorage', { serverName: 'fs1', fileId: 'doc-1' });
+    const hash = await createHash('filestorage', { serverName: 'fs1', fileId: DOC_ID });
 
     await ctx.app.request().get(`/${hash}?convert=true&source_format=docx&target_format=pdf`).expect(500);
   });
 
   it('should answer 500 when the file stream cannot be taken', async () => {
-    const hash = await createHash('filestorage', { serverName: 'unknown', fileId: 'doc-1' });
+    const hash = await createHash('filestorage', { serverName: 'unknown', fileId: DOC_ID });
 
     await ctx.app.request().get(`/${hash}?convert=true&source_format=docx&target_format=pdf`).expect(500);
   });

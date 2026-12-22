@@ -30,6 +30,7 @@
     "axios": "^1.21.1",
     "body-parser": "^2.4.0",
     "express": "^5.3.0",
+    "express-validator": "^7.3.2",
     "jsontoxml": "^1.0.1",
     "jszip": "^3.10.2",
     "lodash": "^4.17.21",

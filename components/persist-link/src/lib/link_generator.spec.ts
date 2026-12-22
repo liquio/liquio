@@ -11,6 +11,7 @@ jest.mock('../models/links', () => ({
 }));
 jest.mock('./context', () => ({ getLog: () => ({ save: jest.fn() }) }));
 
+import { LinkNotFoundError } from './errors';
 import LinkGenerator from './link_generator';
 
 const KEY = '12345678901234567890123456789012';
@@ -69,6 +70,21 @@ describe('LinkGenerator encryption', () => {
     await expect(g.defineDataByLink('abc')).rejects.toThrow('Data to decrypt not found.');
     findAll.mockResolvedValueOnce([{ dataValues: { data: good } }]);
     await expect(g.defineDataByLink('abc')).resolves.toEqual({ type: 'simple' });
+  });
+
+  it('defineDataByLink rejects a missing or undecryptable record with LinkNotFoundError', async () => {
+    const g = make();
+    findAll.mockResolvedValueOnce([]);
+    await expect(g.defineDataByLink('abc')).rejects.toBeInstanceOf(LinkNotFoundError);
+    findAll.mockResolvedValueOnce([{ dataValues: { data: 'zz-not-hex' } }]);
+    await expect(g.defineDataByLink('abc')).rejects.toBeInstanceOf(LinkNotFoundError);
+  });
+
+  it('defineDataByLink rethrows a DB error as is', async () => {
+    const error = new Error('connection lost');
+    findAll.mockRejectedValueOnce(error);
+
+    await expect(make().defineDataByLink('abc')).rejects.toBe(error);
   });
 
   it('generateLinkByData stores V2 data for small links', async () => {

@@ -1,4 +1,5 @@
 import { Controller } from './controller';
+import { setAppContext } from '../lib/context';
 
 describe('Controller', () => {
   const makeRes = () => {
@@ -29,6 +30,23 @@ describe('Controller', () => {
       expect(value).not.toMatch(/[\r\n]/);
       expect(value).toMatch(/^attachment; filename="[a-zA-Z0-9._-]+"; filename\*=UTF-8''[A-Za-z0-9%._-]+$/);
       expect(value).toContain("filename*=UTF-8''abc%D1%84%D0%B0%D0%B9%D0%BB.html");
+    });
+  });
+
+  describe('responseError', () => {
+    const respond = (details?: { path: string; message: string }[]) => {
+      setAppContext({ log: { save: jest.fn() } });
+      const res = { status: jest.fn().mockReturnThis(), send: jest.fn() };
+      new Controller().responseError(res, 'Invalid id.', 400, details);
+      return res.send.mock.calls[0][0];
+    };
+
+    it('adds details when there are any', () => {
+      expect(respond([{ path: 'id', message: 'Invalid id.' }])).toMatchObject({ details: [{ path: 'id', message: 'Invalid id.' }] });
+    });
+
+    it.each([{ details: undefined }, { details: [] }])('omits details for $details', ({ details }) => {
+      expect(respond(details)).not.toHaveProperty('details');
     });
   });
 });

@@ -1,3 +1,5 @@
+import { matchedData } from 'express-validator';
+
 import { Controller } from './controller';
 import { P7sSignatureModel } from '../models/p7s_signature';
 import { getLog } from '../lib/context';
@@ -31,7 +33,7 @@ export class P7sSignaturesController extends Controller {
    */
   async findInfoByFileId(req, res) {
     // Define params.
-    const { fileId } = req.params;
+    const { fileId } = matchedData(req, { locations: ['params'] });
 
     // Get file.
     let p7sSignatureModelResponse;
@@ -58,7 +60,7 @@ export class P7sSignaturesController extends Controller {
    */
   async findById(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Get signature.
     let p7sSignatureModelResponse;
@@ -85,7 +87,7 @@ export class P7sSignaturesController extends Controller {
    */
   async create(req, res) {
     // Define params.
-    const { fileId, p7s, meta } = req.body;
+    const { fileId, p7s, meta } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Get signatures.
@@ -113,8 +115,8 @@ export class P7sSignaturesController extends Controller {
    */
   async update(req, res) {
     // Define params.
-    const { id } = req.params;
-    const { p7s, meta } = req.body;
+    const { id } = matchedData(req, { locations: ['params'] });
+    const { p7s, meta } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Get signatures.
@@ -142,7 +144,7 @@ export class P7sSignaturesController extends Controller {
    */
   async delete(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Delete signature.
     let deletedRowsCountModelResponse;
@@ -169,7 +171,7 @@ export class P7sSignaturesController extends Controller {
    */
   async deleteByFileId(req, res) {
     // Define params.
-    const { fileId } = req.params;
+    const { fileId } = matchedData(req, { locations: ['params'] });
 
     // Delete signature.
     let deletedRowsCountModelResponse;

@@ -1,0 +1,44 @@
+import { isIntBetween, isNullable, isOneOf, isPlainObject, isSafeObjectPath, isShortText, isText } from './rules';
+
+describe('rules', () => {
+  it.each([1, '1', '10'])('accepts %p as an integer in range', (value) => {
+    expect(isIntBetween(1, 10)(value)).toBe(true);
+  });
+
+  it.each([0, 11, 1.5, '1.0', '-1', '', ['1'], null])('rejects %p as an integer in range', (value) => {
+    expect(isIntBetween(1, 10)(value)).toBe(false);
+  });
+
+  it('limits text', () => {
+    expect(isText('a'.repeat(1000))).toBe(true);
+    expect(isText('a\u0000')).toBe(false);
+    expect(isShortText('😀'.repeat(255))).toBe(true);
+    expect(isShortText('a'.repeat(256))).toBe(false);
+  });
+
+  it('checks nullable, object and listed values', () => {
+    expect(isNullable(isText)(null)).toBe(true);
+    expect(isPlainObject({})).toBe(true);
+    expect([null, [], 'a'].some(isPlainObject)).toBe(false);
+    expect(isOneOf(['a'])('a')).toBe(true);
+    expect(isOneOf(['a'])(['a'])).toBe(false);
+  });
+
+  it.each(['report.pdf', 'dir/sub/my file.v1.pdf', 'a..b.pdf'])('accepts object path %p', (value) => {
+    expect(isSafeObjectPath(value)).toBe(true);
+  });
+
+  it.each(['../other/file', 'a/../b', './a', '%2e%2e/file', '%2E./file', '..%2ffile', 'a\\..\\b', 'a%5cb', 'a?x', 'a#x', '.. ', 'a/.. ', '', 1])(
+    'rejects object path %p',
+    (value) => {
+      expect(isSafeObjectPath(value)).toBe(false);
+    },
+  );
+
+  it.each([' ', '   ', '%20', ' %20 ', 'a\tb', 'a\rb', 'a\nb', '.\t./file', 'a%09b', 'a%0Db', 'a%0ab'])(
+    'rejects blank or broken object path %p',
+    (value) => {
+      expect(isSafeObjectPath(value)).toBe(false);
+    },
+  );
+});

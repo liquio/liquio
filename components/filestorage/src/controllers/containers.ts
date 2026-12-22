@@ -1,3 +1,5 @@
+import { matchedData } from 'express-validator';
+
 import { Controller } from './controller';
 import { ContainerModel } from '../models/container';
 import { getLog } from '../lib/context';
@@ -31,18 +33,22 @@ export class ContainersController extends Controller {
    */
   async getAll(req, res) {
     // Define params.
-    const { offset, limit, parent_id } = { offset: 0, limit: 20, ...req.query };
+    const { offset, limit, parent_id } = {
+      offset: 0,
+      limit: 20,
+      ...matchedData<{ offset?: number; limit?: number; parent_id?: number }>(req, { locations: ['query'] }),
+    };
     const filter: any = {};
     if (parent_id) {
-      filter.parent_id = parseInt(parent_id);
+      filter.parent_id = parent_id;
     }
 
     // Get containers.
     let containersModelResponse;
     try {
       containersModelResponse = await this.containerModel.getAll({
-        offset: parseInt(offset),
-        limit: Math.min(parseInt(limit), this.config.pagination.maxLimit),
+        offset,
+        limit: Math.min(limit, this.config.pagination.maxLimit),
         filter,
       });
     } catch (error) {
@@ -61,12 +67,12 @@ export class ContainersController extends Controller {
    */
   async findById(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Get container.
     let containerModelResponse;
     try {
-      containerModelResponse = await this.containerModel.findById(parseInt(id));
+      containerModelResponse = await this.containerModel.findById(id);
     } catch (error) {
       getLog().save('get-container-by-id-error', { error: error && error.message });
     }
@@ -88,7 +94,7 @@ export class ContainersController extends Controller {
    */
   async create(req, res) {
     // Define params.
-    const { name, description, parentId, meta } = req.body;
+    const { name, description, parentId, meta } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Get containers.
@@ -116,14 +122,14 @@ export class ContainersController extends Controller {
    */
   async update(req, res) {
     // Define params.
-    const { id } = req.params;
-    const { name, description, parentId, meta } = req.body;
+    const { id } = matchedData(req, { locations: ['params'] });
+    const { name, description, parentId, meta } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Get containers.
     let containerModelResponse;
     try {
-      containerModelResponse = await this.containerModel.update(parseInt(id), { name, description, parentId, meta, user });
+      containerModelResponse = await this.containerModel.update(id, { name, description, parentId, meta, user });
     } catch (error) {
       getLog().save('update-container-error', { error: error && error.message });
     }
@@ -145,12 +151,12 @@ export class ContainersController extends Controller {
    */
   async delete(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Delete container.
     let deletedRowsCountModelResponse;
     try {
-      deletedRowsCountModelResponse = await this.containerModel.delete(parseInt(id));
+      deletedRowsCountModelResponse = await this.containerModel.delete(id);
     } catch (error) {
       getLog().save('delete-container-error', { error: error && error.message });
     }

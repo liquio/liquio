@@ -1,4 +1,5 @@
 import AdmZip from 'adm-zip';
+import { matchedData } from 'express-validator';
 import JSZip from 'jszip';
 import translit from 'ua-en-translit';
 import mime from 'mime-types';
@@ -56,21 +57,25 @@ export class FilesController extends Controller {
    */
   async getAll(req, res) {
     // Define params.
-    const { offset, limit, name, container_id } = { offset: 0, limit: 20, ...req.query };
+    const { offset, limit, name, container_id } = {
+      offset: 0,
+      limit: 20,
+      ...matchedData<{ offset?: number; limit?: number; name?: string; container_id?: number }>(req, { locations: ['query'] }),
+    };
     const filter: any = {};
     if (name) {
       filter.name = name;
     }
     if (container_id) {
-      filter.container_id = parseInt(container_id);
+      filter.container_id = container_id;
     }
 
     // Get files.
     let filesModelResponse;
     try {
       filesModelResponse = await this.fileModel.getAll({
-        offset: parseInt(offset),
-        limit: Math.min(parseInt(limit), this.config.pagination.maxLimit),
+        offset,
+        limit: Math.min(limit, this.config.pagination.maxLimit),
         filter,
       });
     } catch (error) {
@@ -89,7 +94,7 @@ export class FilesController extends Controller {
    */
   async findInfoById(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Get file.
     let fileModelResponse;
@@ -116,7 +121,7 @@ export class FilesController extends Controller {
    */
   async download(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Get file.
     let fileModelResponse;
@@ -143,7 +148,7 @@ export class FilesController extends Controller {
    */
   async downloadPreview(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Get file.
     let fileModelResponse;
@@ -175,7 +180,7 @@ export class FilesController extends Controller {
     // Define params.
     let filesIds;
     try {
-      filesIds = Helpers.parseIds(req.params.ids, this.getArchiveLimits().maxZipFiles);
+      filesIds = Helpers.parseIds(matchedData(req, { locations: ['params'] }).ids, this.getArchiveLimits().maxZipFiles);
     } catch (error) {
       return this.responseError(res, error, error.status || 400);
     }
@@ -273,7 +278,7 @@ export class FilesController extends Controller {
    */
   async uploadArchive(req, res) {
     // Define params.
-    const { description, container_id: containerId = 1, meta: metaBase64 } = req.query;
+    const { description, container_id: containerId = 1, meta: metaBase64 } = matchedData(req, { locations: ['query'] });
     let meta;
     if (metaBase64) {
       try {
@@ -393,9 +398,15 @@ export class FilesController extends Controller {
    */
   async upload(req, res) {
     // Define params.
-    const { description, container_id: containerId, meta: metaBase64, is_set_extension: isSetExtension, with_preview = 'true' } = req.query;
+    const {
+      description,
+      container_id: containerId,
+      meta: metaBase64,
+      is_set_extension: isSetExtension,
+      with_preview = 'true',
+    } = matchedData(req, { locations: ['query'] });
     const withPreview = with_preview === 'false' ? false : true;
-    let { name } = req.query;
+    let { name } = matchedData(req, { locations: ['query'] });
     let meta;
     if (metaBase64) {
       try {
@@ -485,14 +496,13 @@ export class FilesController extends Controller {
    */
   async update(req, res) {
     // Define params.
-    const { id } = req.params;
-    const { description, containerId, meta } = req.body;
-    let { name } = req.body;
+    const { id } = matchedData(req, { locations: ['params'] });
+    const { description, containerId, meta } = matchedData(req, { locations: ['body'] });
+    let { name } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Sanitize the name the same way as on create (silent cleaning).
     if (typeof name !== 'undefined') {
-      if (typeof name !== 'string') return this.responseError(res, 'Name should be a string.', 400);
       name = Helpers.sanitizeFileName(name);
     }
 
@@ -521,7 +531,7 @@ export class FilesController extends Controller {
    */
   async delete(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Delete file.
     let deletedRowsCountModelResponse;
@@ -548,7 +558,7 @@ export class FilesController extends Controller {
    */
   async copy(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
     const { user } = req.auth;
 
     // Copy file.
@@ -576,8 +586,8 @@ export class FilesController extends Controller {
    */
   async getP7sSignatureByFileId(req, res) {
     // Define params.
-    const { id: fileId } = req.params;
-    const { as_file: asFile, as_base64: asBase64, not_last_user_id: notLastUserId } = req.query;
+    const { id: fileId } = matchedData(req, { locations: ['params'] });
+    const { as_file: asFile, as_base64: asBase64, not_last_user_id: notLastUserId } = matchedData(req, { locations: ['query'] });
 
     // Get signatures.
     let signaturesModelResponse;
@@ -644,8 +654,8 @@ export class FilesController extends Controller {
    */
   async createAsicManifest(req, res) {
     // Define params.
-    const { filesIds, dataObject = {} } = req.body;
-    const { description, container_id: containerId = 1, meta: metaBase64 } = req.query;
+    const { filesIds, dataObject = {} } = matchedData(req, { locations: ['body'] });
+    const { description, container_id: containerId = 1, meta: metaBase64 } = matchedData(req, { locations: ['query'] });
     let meta;
     if (metaBase64) {
       try {
@@ -655,6 +665,12 @@ export class FilesController extends Controller {
       }
     }
     const { user } = req.auth;
+
+    // Each entry costs a DB query, duplicates included.
+    const { maxZipFiles } = this.getArchiveLimits();
+    if (filesIds.length > maxZipFiles) {
+      return this.responseError(res, `Too many files. Max ${maxZipFiles}.`, 400);
+    }
 
     // Define files container.
     const files = [];
@@ -723,10 +739,10 @@ export class FilesController extends Controller {
    */
   async createAsice(req, res) {
     // Define params.
-    const { manifestFileId } = req.body;
+    const { manifestFileId, filesIds: rawFilesIds } = matchedData(req, { locations: ['body'] });
     let filesIds;
     try {
-      filesIds = Helpers.parseIds(req.body.filesIds, this.getArchiveLimits().maxZipFiles);
+      filesIds = Helpers.parseIds(rawFilesIds, this.getArchiveLimits().maxZipFiles);
     } catch (error) {
       return this.responseError(res, error, error.status || 400);
     }
@@ -840,7 +856,7 @@ export class FilesController extends Controller {
    */
   async createAsics(req, res) {
     // Define params.
-    const { fileId } = req.body;
+    const { fileId } = matchedData(req, { locations: ['body'] });
 
     // Get file.
     let fileModelResponse;
@@ -905,8 +921,8 @@ export class FilesController extends Controller {
    */
   async getFileIdsWithP7s(req, res) {
     // Define params.
-    const { ids } = req.params;
-    const fileIds = ids.split(',');
+    const { ids } = matchedData(req, { locations: ['params'] });
+    const fileIds = Helpers.parseIds(ids, Number.MAX_SAFE_INTEGER);
 
     let fileWithP7sMeta;
     try {

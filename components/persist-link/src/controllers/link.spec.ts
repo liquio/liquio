@@ -21,7 +21,17 @@ jest.mock('../models/template', () =>
 jest.mock('../lib/qr', () => jest.fn());
 jest.mock('../lib/file_converter', () => jest.fn());
 
-import LinkController, { isValidJsonMap } from './link';
+import { LinkNotFoundError } from '../lib/errors';
+import { LinkValidator } from '../validators/link';
+import { TemplateValidator } from '../validators/template';
+import LinkController from './link';
+
+const validated = async (schema: ReturnType<LinkValidator['open']>, input: { params?: object; query?: object; body?: object }) => {
+  const req = { params: {}, query: {}, body: {}, headers: {}, ...input };
+  await schema.run(req);
+  return req;
+};
+const linkRequest = (query: object = {}) => validated(new LinkValidator({}).open(), { params: { hash: 'h' }, query });
 
 const createRes = (headersSent = false) => ({
   headersSent,
@@ -47,7 +57,7 @@ describe('LinkController', () => {
       provider.open.mockRejectedValueOnce(new Error('boom'));
       const res = createRes();
 
-      await controller.open({ params: { hash: 'h' }, query: {} }, res);
+      await controller.open(await linkRequest(), res);
 
       expect(res.status).toHaveBeenCalledWith(500);
     });
@@ -56,7 +66,7 @@ describe('LinkController', () => {
       provider.open.mockRejectedValueOnce(new Error('boom'));
       const res = createRes(true);
 
-      await controller.open({ params: { hash: 'h' }, query: {} }, res);
+      await controller.open(await linkRequest(), res);
 
       expect(res.status).not.toHaveBeenCalled();
     });
@@ -70,10 +80,7 @@ describe('LinkController', () => {
       provider.getFileStream = jest.fn().mockResolvedValue({});
       const res = createRes();
 
-      await controller.open(
-        { params: { hash: 'h' }, query: { convert: 'true', source_format: 'docx', target_format: 'pdf', show_in_browser: String(show) } },
-        res,
-      );
+      await controller.open(await linkRequest({ convert: 'true', source_format: 'docx', target_format: 'pdf', show_in_browser: String(show) }), res);
 
       expect(res.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
       expect(res.setHeader).toHaveBeenCalledWith('Content-Security-Policy', "sandbox; default-src 'none'");
@@ -86,36 +93,39 @@ describe('LinkController', () => {
       provider.getTemplate.mockRejectedValueOnce(new Error('boom'));
       const res = createRes();
 
-      await controller.getTemplate({ params: { hash: 'h' }, query: {} }, res);
+      await controller.getTemplate(await linkRequest(), res);
 
       expect(res.status).toHaveBeenCalledWith(500);
     });
   });
 
-  describe('isValidJsonMap', () => {
-    it.each([undefined, null, {}, { a: 'path', b: 'async () => 1' }])('accepts %p', (v) => {
-      expect(isValidJsonMap(v)).toBe(true);
-    });
+  describe.each(['open', 'getTemplate'])('%s with an unresolved link', (method) => {
+    it.each([
+      [new LinkNotFoundError('Data to decrypt not found.'), 404],
+      [new Error('connection lost'), 500],
+    ])('answers Wrong URL for %p with %i', async (error, status) => {
+      controller.linkGenerator.defineDataByLink.mockRejectedValueOnce(error);
+      const res = createRes();
 
-    it.each([{ a: 1 }, { a: null }, { a: { b: 'c' } }, ['x'], 'str', 5, { a: 'x'.repeat(10001) }])('rejects %p', (v) => {
-      expect(isValidJsonMap(v)).toBe(false);
+      await controller[method](await linkRequest(), res);
+
+      expect(res.status).toHaveBeenCalledWith(status);
+      expect(res.send).toHaveBeenCalledWith({ error: { message: 'Wrong URL.' } });
     });
   });
 
   describe('createTemplate / updateTemplate', () => {
-    it('should reject invalid jsonMap with 400 and not touch the model', async () => {
-      const res = createRes();
-      await controller.createTemplate({ body: { jsonMap: { a: 1 } } }, res);
-      await controller.updateTemplate({ params: { id: 1 }, body: { jsonMap: { a: 1 } } }, createRes());
+    it('passes only validated fields to the model', async () => {
+      const validator = new TemplateValidator({});
+      const body = { name: 'n', method: 'm', jsonMap: { a: 'b' }, extra: 1 };
+      const createReq = await validated(validator.create(), { body });
+      const updateReq = await validated(validator.update(), { params: { id: '1' }, body });
 
-      expect(res.status).toHaveBeenCalledWith(400);
-      expect(templateModel.create).not.toHaveBeenCalled();
-      expect(templateModel.update).not.toHaveBeenCalled();
-    });
+      await controller.createTemplate(createReq, createRes());
+      await controller.updateTemplate(updateReq, createRes());
 
-    it('should create template with valid jsonMap', async () => {
-      await controller.createTemplate({ body: { jsonMap: { a: 'b' } } }, createRes());
-      expect(templateModel.create).toHaveBeenCalled();
+      expect(templateModel.create).toHaveBeenCalledWith({ name: 'n', method: 'm', jsonMap: { a: 'b' } });
+      expect(templateModel.update).toHaveBeenCalledWith(1, { name: 'n', method: 'm', jsonMap: { a: 'b' } });
     });
   });
 });

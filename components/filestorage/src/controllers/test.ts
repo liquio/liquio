@@ -1,3 +1,5 @@
+import { matchedData } from 'express-validator';
+
 import { Controller } from './controller';
 import { Preview } from '../lib/preview';
 import { OpenStack as Openstack } from '../providers/openstack';
@@ -51,7 +53,7 @@ export class TestController extends Controller {
    */
   async pingWithAuth(req, res) {
     // Define params.
-    const healthCheck = req.query.health_check;
+    const healthCheck = matchedData(req, { locations: ['query'] }).health_check === 'true';
 
     // Prepare response data.
     const processPid = process.pid;
@@ -144,8 +146,8 @@ export class TestController extends Controller {
    * @param {object} res HTTP response.
    */
   async checkOpenstackProvider(req, res) {
-    const { query } = req;
-    const { count_object: countObject } = query;
+    // The provider compares the raw flag with 'true' itself.
+    const { count_object: countObject } = matchedData(req, { locations: ['query'] });
     const { openstack: openstackConfig } = (this.providersConfig && this.providersConfig.list) || {};
     const activeProviderName = this.providersConfig && this.providersConfig.activeProvider;
     if (!openstackConfig || activeProviderName !== OPENSTACK_PROVIDER_NAME) {

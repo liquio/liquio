@@ -17,6 +17,11 @@ const DEFAULT_FILE_NAME = 'file';
 const DEFAULT_ERROR_MESSAGE = 'Server error.';
 const RESPONSE_REPLACEMENT_TEXT = '*****';
 
+export interface ErrorDetail {
+  path: string;
+  message: string;
+}
+
 /**
  * Controller.
  */
@@ -101,13 +106,14 @@ export class Controller {
    * @param {object} res HTTP response.
    * @param {string|Error} [error] Error instance or message.
    * @param {number} [httpStatusCode] HTTP status code.
+   * @param {ErrorDetail[]} [details] Invalid fields.
    */
-  responseError(res, error: any = DEFAULT_ERROR_MESSAGE, httpStatusCode = HTTP_STATUS_CODE_SERVER_ERROR) {
+  responseError(res, error: any = DEFAULT_ERROR_MESSAGE, httpStatusCode = HTTP_STATUS_CODE_SERVER_ERROR, details?: ErrorDetail[]) {
     // Define params.
     const message = error instanceof Error ? error.message : error;
 
     // Define response object.
-    const responseObject = { error: { message }, traceId: getTraceId() };
+    const responseObject = { error: { message }, traceId: getTraceId(), ...(details?.length ? { details } : {}) };
     // Log.
     getLog().save('http-response', responseObject);
 
