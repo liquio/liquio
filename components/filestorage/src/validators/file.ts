@@ -1,7 +1,7 @@
 import { checkSchema, ParamSchema, Schema } from 'express-validator';
 
 import { Helpers } from '../lib/helpers';
-import { isFlag, isIntBetween, isNullable, isPlainObject, isShortText, isText, isUuid, Rule } from './rules';
+import { isFlag, isIntBetween, isNullable, isPlainObject, isShortText, isText, Rule } from './rules';
 import { MAX_ID, PAGINATION_SCHEMA, uuidField, Validator } from './validator';
 
 const isString: Rule = (value) => typeof value === 'string';
@@ -22,12 +22,8 @@ const isIdList = (value: unknown): boolean => {
   return true;
 };
 
-// Duplicates count towards the archive limit, so the list is not normalized here.
-const isUuidArray = (value: unknown): boolean => {
-  if (!Array.isArray(value)) throw new Error('Files IDs should be an array.');
-  if (!value.every(isUuid)) throw new Error('Invalid file ID.');
-  return true;
-};
+// `isUUID` checks each element as a string, so nested arrays would pass it.
+const isStringList: Rule = (value) => Array.isArray(value) && value.every(isString);
 
 const ID_SCHEMA: ParamSchema = uuidField('params', 'Invalid file ID.');
 
@@ -41,6 +37,14 @@ const flagQuery = (field: string): ParamSchema => ({
 });
 
 const containerIdQuery: ParamSchema = { in: ['query'], custom: { options: isIntBetween(1, MAX_ID) }, errorMessage: 'Invalid container_id.' };
+
+// Duplicates count towards the archive limit, so the list is not normalized here.
+const UUID_LIST_SCHEMA: ParamSchema = {
+  in: ['body'],
+  isArray: { bail: true, errorMessage: 'Files IDs should be an array.' },
+  custom: { options: isStringList, bail: true, errorMessage: 'Invalid file ID.' },
+  isUUID: { options: 'loose', errorMessage: 'Invalid file ID.' },
+};
 
 const UPLOAD_SCHEMA: Schema = {
   container_id: { ...containerIdQuery, optional: true },
@@ -135,7 +139,7 @@ export class FileValidator extends Validator {
   createAsicManifest() {
     return checkSchema({
       ...UPLOAD_SCHEMA,
-      filesIds: { in: ['body'], custom: { options: isUuidArray } },
+      filesIds: UUID_LIST_SCHEMA,
       dataObject: { in: ['body'], optional: true, custom: { options: isNullable(isPlainObject) }, errorMessage: 'Invalid dataObject.' },
     });
   }

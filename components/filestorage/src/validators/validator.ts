@@ -1,6 +1,6 @@
 import { Location, ParamSchema, Schema } from 'express-validator';
 
-import { isIntBetween, isUuid } from './rules';
+import { isIntBetween } from './rules';
 
 export const MAX_ID = 2147483647;
 
@@ -17,7 +17,8 @@ export const PAGINATION_SCHEMA: Schema = {
 
 export const uuidField = (location: Location, errorMessage: string): ParamSchema => ({
   in: [location],
-  custom: { options: isUuid },
+  isString: { bail: true },
+  isUUID: { options: 'loose' },
   errorMessage,
 });
 

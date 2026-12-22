@@ -1,4 +1,4 @@
-import { isIntBetween, isNullable, isOneOf, isPlainObject, isSafeObjectPath, isShortText, isText, isUuid } from './rules';
+import { isIntBetween, isNullable, isOneOf, isPlainObject, isSafeObjectPath, isShortText, isText } from './rules';
 
 describe('rules', () => {
   it.each([1, '1', '10'])('accepts %p as an integer in range', (value) => {
@@ -7,11 +7,6 @@ describe('rules', () => {
 
   it.each([0, 11, 1.5, '1.0', '-1', '', ['1'], null])('rejects %p as an integer in range', (value) => {
     expect(isIntBetween(1, 10)(value)).toBe(false);
-  });
-
-  it('accepts a UUID of any version and rejects it inside an array', () => {
-    expect(isUuid('00000000-0000-0000-0000-000000000000')).toBe(true);
-    expect(isUuid(['00000000-0000-0000-0000-000000000000'])).toBe(false);
   });
 
   it('limits text', () => {

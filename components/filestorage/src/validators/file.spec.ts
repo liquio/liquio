@@ -98,8 +98,22 @@ describe('FileValidator', () => {
     [UUID, 'Files IDs should be an array.'],
     [[UUID, 'x'], 'Invalid file ID.'],
     [[[UUID]], 'Invalid file ID.'],
+    [[UUID, [UUID]], 'Invalid file ID.'],
+    [[{ toString: 'x' }], 'Invalid file ID.'],
+    [[null], 'Invalid file ID.'],
   ])('createAsicManifest rejects filesIds=%p', async (filesIds, message) => {
     expect((await run(validator.createAsicManifest(), { body: { filesIds } })).invalid).toEqual([`filesIds: ${message}`]);
+  });
+
+  it.each([UUID, UUID.toUpperCase(), '00000000-0000-0000-0000-000000000000'])('accepts the ID %s', async (id) => {
+    expect((await run(validator.findInfoById(), { params: { id } })).invalid).toEqual([]);
+    expect((await run(validator.createAsicManifest(), { body: { filesIds: [id, id] } })).invalid).toEqual([]);
+    expect((await run(validator.createAsics(), { body: { fileId: id } })).invalid).toEqual([]);
+  });
+
+  it.each([[[UUID]], [[UUID, UUID]], [[]], [`${UUID}x`], [undefined]])('rejects a single ID given as %p', async (id) => {
+    expect((await run(validator.findInfoById(), { params: { id } })).invalid).toEqual(['id: Invalid file ID.']);
+    expect((await run(validator.createAsics(), { body: { fileId: id } })).invalid).toEqual(['fileId: Invalid fileId.']);
   });
 
   it.each(['downloadZip', 'getFileIdsWithP7s'] as const)('%s checks the ID list', async (method) => {

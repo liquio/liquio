@@ -1,6 +1,6 @@
 import { CustomValidator, ParamSchema, Schema, checkSchema } from 'express-validator';
 
-import { Rule, isNullable, isOneOf, isPlainObject, isSafeObjectPath, isUuid } from './rules';
+import { Rule, isNullable, isOneOf, isPlainObject, isSafeObjectPath } from './rules';
 import { Validator } from './validator';
 
 const LINK_TYPES = ['simple', 'openStack', 'filestorage', 'external'];
@@ -16,12 +16,21 @@ const isHash: Rule = (value) =>
 
 const isFormat: Rule = (value) => typeof value === 'string' && FORMAT_REGEXP.test(value);
 
+const FILE_OPTIONS_SCHEMA: Schema = {
+  fileId: { in: ['body'], isString: { bail: true }, isUUID: { options: 'loose' } },
+};
+
+const isFilestorageOptions = async (options: object): Promise<boolean> => {
+  const results = await checkSchema(FILE_OPTIONS_SCHEMA).run({ body: options });
+  return results.every((result) => result.isEmpty());
+};
+
 // Checked as part of `options`: a separate `options.fileId` field would add that key to every link's options.
-const isLinkOptions: CustomValidator = (value: unknown, { req }) => {
+const hasValidOptions = async (value: unknown, type: unknown): Promise<boolean> => {
   if (!isPlainObject(value)) return false;
-  switch (req.body?.type) {
+  switch (type) {
     case 'filestorage':
-      return isUuid(value.fileId);
+      return isFilestorageOptions(value);
     case 'external':
       return isPlainObject(value.filter);
     case 'openStack':
@@ -29,6 +38,12 @@ const isLinkOptions: CustomValidator = (value: unknown, { req }) => {
     default:
       return true;
   }
+};
+
+// An async validator fails only by rejecting.
+const isLinkOptions: CustomValidator = async (value: unknown, { req }) => {
+  if (!(await hasValidOptions(value, req.body?.type))) throw new Error();
+  return true;
 };
 
 const HASH_SCHEMA: Schema = {

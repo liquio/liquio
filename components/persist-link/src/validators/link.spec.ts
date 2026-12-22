@@ -58,13 +58,27 @@ describe('LinkValidator', () => {
 
   it.each([
     ['filestorage', { fileId: UUID }, []],
+    ['filestorage', { fileId: UUID.toUpperCase() }, []],
+    ['filestorage', { fileId: '00000000-0000-0000-0000-000000000000' }, []],
     ['filestorage', { fileId: '../x' }, ['options']],
+    ['filestorage', { fileId: [UUID] }, ['options']],
+    ['filestorage', { fileId: [UUID, UUID] }, ['options']],
+    ['filestorage', { fileId: [] }, ['options']],
+    ['filestorage', {}, ['options']],
     ['external', { filter: {} }, []],
     ['external', { filter: 'x' }, ['options']],
     ['openStack', { fileName: 'report.pdf' }, []],
     ['openStack', { fileName: '../other/file' }, ['options']],
   ])('checks %s options %p', async (type, options, invalid) => {
     expect((await create({ type, options })).invalid).toEqual(invalid);
+  });
+
+  it('reports a bad fileId on options with the provider message', async () => {
+    const req = { params: {}, query: {}, body: { type: 'filestorage', options: { fileId: 'x' } }, headers: {} };
+
+    await validator.create().run(req);
+
+    expect(validationResult(req).array()).toMatchObject([{ path: 'options', msg: 'Invalid provider options.' }]);
   });
 
   it('rejects a non-boolean small', async () => {

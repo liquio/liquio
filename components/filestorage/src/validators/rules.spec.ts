@@ -1,6 +1,4 @@
-import { isFlag, isIntBetween, isNullable, isPlainObject, isShortText, isText, isUuid } from './rules';
-
-const UUID = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+import { isFlag, isIntBetween, isNullable, isPlainObject, isShortText, isText } from './rules';
 
 describe('validation rules', () => {
   it.each([1, 10, '1', '10', '0005'])('isIntBetween accepts %p', (value) => {
@@ -13,14 +11,6 @@ describe('validation rules', () => {
       expect(isIntBetween(1, 10)(value)).toBe(false);
     },
   );
-
-  it('isUuid accepts any version in either case', () => {
-    expect([UUID, UUID.toUpperCase(), '00000000-0000-0000-0000-000000000000'].every(isUuid)).toBe(true);
-  });
-
-  it.each(['abc', `${UUID}x`, [UUID], 1, undefined])('isUuid rejects %p', (value) => {
-    expect(isUuid(value)).toBe(false);
-  });
 
   it('isText rejects NUL characters and non-strings', () => {
     expect(isText('a b')).toBe(true);
