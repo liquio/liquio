@@ -58,11 +58,10 @@ function assertFlatBody(body: unknown): void {
   if (typeof body !== 'object' || body === null) {
     return;
   }
-  const entries = Object.entries(body);
-  if (entries.length > MAX_BODY_KEYS) {
+  if (Object.keys(body).length > MAX_BODY_KEYS) {
     throw new BadRequestException(TOO_MANY_PROPERTIES_MESSAGE);
   }
-  if (entries.some(([key, value]) => typeof value === 'object' && value !== null && !STRIPPED_KEYS.has(key))) {
+  if (Object.entries(body).some(([key, value]) => typeof value === 'object' && value !== null && !STRIPPED_KEYS.has(key))) {
     throw new BadRequestException(NESTED_VALUE_MESSAGE);
   }
 }
