@@ -32,6 +32,9 @@ import type { JsonSchemaNode } from 'components/JsonSchema/types';
 const getSchemaProperty = (properties: Record<string, JsonSchemaNode> | undefined, key: string): JsonSchemaNode | undefined =>
   properties?.[key];
 
+// These types show nothing but an editor, so closing it closes the window too.
+const EDITOR_ONLY_TYPES = ['json', 'stringify', 'indexSearch', 'toExport'];
+
 interface KeyRecord {
   id?: string;
   name?: string;
@@ -258,7 +261,7 @@ class KeyFormModal extends React.Component<KeyFormModalProps, KeyFormModalState>
             }}
             onChange={handleChangeAdapter(value as never, this.handleChange as never)}
             handleSave={this.handleSave}
-            onClose={onClose}
+            onClose={type && EDITOR_ONLY_TYPES.includes(type) ? onClose : undefined}
           />
 
           {signatureDetails ? (

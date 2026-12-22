@@ -7,48 +7,88 @@ sidebar:
 
 ## Admin panel
 
-The web application where you build services and manage users and registers.
+The web application where you build services and manage users and registers. You build the library card service here.
+
+## Application
+
+One run of a [process](#process). Usually started by a person in the [cabinet](#cabinet). Each request for a library card is a separate application with its own [tasks](#task) and [documents](#document).
 
 ## Cabinet
 
-The web application where people and businesses start services and complete their tasks.
+The web application where people and businesses start services and complete their tasks. A reader asks for a library card here.
+
+## Certificate authority
+
+The key and certificate that sign [key files](#key-file). Liquio accepts a key file only if a certificate authority that it trusts signed it. The setup script makes one for your computer, and on Kubernetes it is kept in a [Secret](#secret).
+
+## Demo user
+
+A sample user for trying Liquio on one computer. You sign in as this user with `config/demo.p12` and the password `demo`, for example to ask for a library card. Don't use it for real data.
+
+## Document
+
+The saved answers of a [form](#form), together with its files and signatures. A [task](#task) with a form has one document. In the library card service, the document holds the name, email and branch.
 
 ## Event
 
-A process step that the platform runs on its own, such as writing a record.
+A point on a [process](#process) diagram where something happens without a person, such as the start, the end or an automatic step. The library card service uses an event to write a [record](#record).
 
 ## Form
 
-The set of fields that a user sees and fills in.
+The set of fields that a user sees and fills in. Its fields are described by a [schema](#schema). The library card form has **Full name**, **Email** and **Library branch**.
 
 ## Gateway
 
-A point in a process where paths split or join.
+A point in a [process](#process) where paths split or join. For example, a process can take one path for an approved request and another for a rejected one. The library card service has no gateway.
+
+## Helm chart
+
+A package that installs an application on a Kubernetes cluster. The Liquio chart installs the services, and you change its settings in a values file.
+
+## Ingress
+
+The Kubernetes object that sends requests from outside the cluster to a service, by host name. Liquio opens only its sites, their APIs and document links this way.
 
 ## Key file
 
-A file with a private key and a certificate that you use to sign in.
+A file with a private key and a certificate that you use to sign in, such as `admin.p12`. A password protects it. It has nothing to do with a [register key](#register-key).
 
 ## Process
 
-The sequence of tasks, events and gateways that carries out a service.
+The sequence of [tasks](#task), [events](#event) and [gateways](#gateway) that carries out a service. The word has two meanings: the template that you draw once in the [admin panel](#admin-panel), and a running copy of it, called an [application](#application). `Library card` is one template, and each reader's request is one application of it.
 
 ## Record
 
-One entry of data in a register key.
+One entry of data in a [register key](#register-key). The library card service adds one record for each request, with the name, email and branch.
 
 ## Register
 
-A store of structured data, divided into register keys.
+A store of structured data, divided into [register keys](#register-key). A register holds no [records](#record) itself: each record belongs to one of its keys. The library card tutorial uses the register `Library`.
 
 ## Register key
 
-A part of a register that holds records with the same structure.
+A part of a [register](#register) that holds [records](#record) with the same structure. Its [schema](#schema) lists the fields of a record. In the tutorial, the key `Library cards` is in the register `Library`.
+
+## Release
+
+A numbered version of Liquio, published with its container images and its [Helm chart](#helm-chart). Use the images and the chart of the same release.
+
+## Schema
+
+A description, written as JSON, of the fields that data can have and their types. A [form](#form) and a [register key](#register-key) each have a schema.
+
+## Secret
+
+A Kubernetes object that stores passwords, keys and tokens. Liquio services read their secret settings from Secrets. Back them up with your data.
 
 ## Task
 
-A process step that a user completes.
+A step of a [process](#process) that a person completes. On the diagram, a task is a box in the template, with its own [form](#form). For a person, a task is one item of work in one [application](#application), so one box gives a new task in every application.
 
 ## Unit
 
-A group of users who can be given tasks and access rights.
+A group of users who can be given [tasks](#task) and access rights. A unit has members and heads. The tutorial gives the unit **System admin** the right to view the library cards.
+
+## Workflow
+
+The name for a [process](#process) in page addresses and in code. For example, the list of processes is at `/workflow` in the [admin panel](#admin-panel).

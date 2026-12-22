@@ -1,8 +1,226 @@
 ---
 title: Your first service
-description: Build a small service in Liquio.
+description: Build a small service in Liquio by hand, in the admin panel.
 sidebar:
   order: 2
 ---
 
-This page will cover how to build a small service with a [register](/liquio/concepts/glossary/#register), a [process](/liquio/concepts/glossary/#process) and a [task](/liquio/concepts/glossary/#task).
+Build a service that lets a person ask for a library card in the [cabinet](/liquio/concepts/glossary/#cabinet). Liquio saves each request. You build it by hand in the [admin panel](/liquio/concepts/glossary/#admin-panel), from four parts:
+
+- a [register](/liquio/concepts/glossary/#register) that stores the requests
+- a [form](/liquio/concepts/glossary/#form) that the person fills in
+- a [process](/liquio/concepts/glossary/#process) that runs the service
+- an [event](/liquio/concepts/glossary/#event) that writes the request to the register
+
+It takes about 30 minutes.
+
+## Before you start
+
+Finish the [Quick start](/liquio/start/quick-start/). Liquio must be running, and you need the two [key files](/liquio/concepts/glossary/#key-file) that it creates. The key files and their passwords are for use on your own computer only.
+
+Liquio gives your register, [register key](/liquio/concepts/glossary/#register-key) and process their own numbers. Write each number down when you see it. In the code on this page, replace these words with your numbers:
+
+| Word | Your number |
+|---|---|
+| `REGISTER_ID` | The number of the register |
+| `KEY_ID` | The number of the register key |
+| `TASK_ID` | The number of the process followed by `001` |
+
+## Create the register
+
+The admin panel and the cabinet use the same session. If you are still signed in to the cabinet as `demo`, sign out first.
+
+1. If you are signed in to the cabinet, select **Exit** at the top right. You leave the cabinet.
+2. Open `http://localhost:8082` and sign in with `config/admin.p12` and the password `admin`. The admin panel opens.
+3. Open `http://localhost:8082/registry`. You see the list of registers.
+4. Select **Create**. The **New Register** window opens.
+5. Enter `Library` in **Name**. You see the name in the field.
+6. Enter `Library` in **Name of the registry in the cabinet**. You see the name in the field.
+7. Select **Save**. The register appears in the list.
+8. Write down the number under the name `Library`. This is `REGISTER_ID`.
+9. Select the register. You see its list of keys, which is empty.
+
+## Create the register key
+
+A register key holds [records](/liquio/concepts/glossary/#record) with the same fields. The window has three code fields. For each one, you open a code editor, replace all of its text and close it with **×**.
+
+1. Select **Create**. The **Key settings** window opens.
+2. Enter `Library cards` in **Name**. You see the name in the field.
+3. Check that **Contains personal data** is on. The switch is on for a new key.
+4. Under **Schema**, select **Edit visual**. A code editor opens.
+5. Replace all the text with this code, then select **×**. The editor closes.
+
+   ```json
+   {
+     "type": "object",
+     "properties": {
+       "fullName": { "type": "string", "description": "Full name", "public": true },
+       "email": { "type": "string", "description": "Email", "public": true },
+       "branch": { "type": "string", "description": "Library branch", "public": true }
+     },
+     "required": ["fullName", "email", "branch"]
+   }
+   ```
+
+6. Under **ToString function**, select **Edit javascript**. A code editor opens.
+7. Replace all the text with this code, then select **×**. The editor closes. This code sets the name of each record.
+
+   ```js
+   (record) => record.data.fullName + ' (' + record.data.email + ')';
+   ```
+
+8. Under **ToSearchString function**, select **Edit javascript**. A code editor opens.
+9. Replace all the text with this code, then select **×**. The editor closes. This code sets the values that search looks in.
+
+   ```js
+   (record) => { return [record.data.fullName, record.data.email]; }
+   ```
+
+10. Select **Save**. The key appears in the list.
+11. Write down the number under the name `Library cards`. This is `KEY_ID`.
+
+## Give access to the records
+
+Without this step, nobody sees the saved records. Access is given to a [unit](/liquio/concepts/glossary/#unit). The `admin` user belongs to the unit **System admin**.
+
+1. In the row of your key, select the **Access** icon. The **Edit access rights to the key** window opens with one empty unit row.
+2. In **Unit**, select **System admin**. You see the unit in the field.
+3. Turn on **View**. The switch is on.
+4. Select **Save**. The window closes.
+
+## Create the process
+
+1. Open `http://localhost:8082/workflow`. You see the list of processes.
+2. Select **Create**. A window opens.
+3. Enter `Library card` in **Process Name**. You see the name in the field.
+4. Select **Continue**. A diagram with a start event, a thin circle, opens.
+5. Write down the number at the end of the page address. This is the number of your process.
+6. In the toolbar on the left of the diagram, select the rectangle, then select a place to the right of the start event. A [task](/liquio/concepts/glossary/#task) appears.
+7. In the same toolbar, select the circle with a double line, then select a place to the right of the task. An intermediate event appears.
+8. If the **Select a type:** window opens, select **request**. The window closes.
+9. Select the intermediate event. In the panel on the right, check that **Event Type** is **request**. If it isn't, select **request**.
+10. In the toolbar, select the circle with a thick line, then select a place to the right of the event. An end event appears.
+11. In the toolbar, select the connect tool, which has arrows as its icon. Select the start event, then the task. A line with an arrow joins them.
+12. Select the connect tool again. Select the task, then the intermediate event. A line joins them.
+13. Select the connect tool again. Select the intermediate event, then the end event. A line joins them.
+14. Select **Save** at the top right. The button becomes inactive when the process is saved.
+
+## Add the form
+
+1. Select the task. The panel on the right shows `task-` and a number. The number is `TASK_ID`: your process number followed by `001`.
+2. In the panel, select **Edit form**. An editor opens. If you see a visual editor, select the **{ }** tab.
+3. Replace all the text with this code. You see the new code in the editor.
+
+   ```json
+   {
+     "title": "Library card",
+     "type": "object",
+     "pdfRequired": false,
+     "signRequired": false,
+     "forceRedirect": true,
+     "calcTriggers": [],
+     "finalScreen": { "title": "() => `<p>Your request has been sent.</p>`", "subtitle": "  " },
+     "properties": {
+       "request": {
+         "type": "object",
+         "description": "Your details",
+         "properties": {
+           "fullName": { "type": "string", "description": "Full name" },
+           "email": { "type": "string", "description": "Email" },
+           "branch": {
+             "type": "string",
+             "control": "select",
+             "description": "Library branch",
+             "options": [
+               { "id": "central", "name": "Central library" },
+               { "id": "north", "name": "North branch" }
+             ]
+           }
+         },
+         "required": ["fullName", "email", "branch"]
+       }
+     }
+   }
+   ```
+
+4. Select **Save** in the editor. The button becomes inactive.
+5. Select **×**. The editor closes.
+
+The list field saves the `id` of the chosen option, so the record holds `central` or `north`.
+
+## Set up the event
+
+The event copies the answers from the form to the register.
+
+1. Select the intermediate event on the diagram. The panel on the right shows **Event Type** with the value **request**.
+2. In the panel, select **Event schema**. A code editor opens.
+3. Replace all the text with this code. Put your numbers in place of `REGISTER_ID`, `KEY_ID` and all three `TASK_ID`.
+
+   ```json
+   {
+     "saveToRegisters": {
+       "registerId": REGISTER_ID,
+       "keyId": KEY_ID,
+       "map": {
+         "fullName": "documents.TASK_ID.data.request.fullName",
+         "email": "documents.TASK_ID.data.request.email",
+         "branch": "documents.TASK_ID.data.request.branch"
+       }
+     }
+   }
+   ```
+
+4. Select **×**. The editor closes.
+5. Select **Save** at the top right. The button becomes inactive.
+
+## Turn the process on
+
+A new process is stopped. The **Stop Process** switch works in reverse: when it is on, the process is stopped.
+
+1. Select an empty place on the diagram. The panel on the right shows the process settings.
+2. Turn **Stop Process** off. The switch is off.
+3. Select **Save** at the top right. The button becomes inactive.
+
+## Use the service
+
+1. Select your name at the top right, then **Exit**. You leave the admin panel.
+2. Open `http://localhost:8081` and sign in with `config/demo.p12` and the password `demo`. The cabinet opens.
+3. Select **Order service**. You see the list of services.
+4. Select **Library card**. The form opens. The service has no category, so it is at the top level of the list.
+5. Enter `Jane Doe` in **Full name**. You see the name in the field.
+6. Enter `jane.doe@example.com` in **Email**. You see the address in the field.
+7. In **Library branch**, select **Central library**. You see it in the field.
+8. Select **Finish**. You see **Your request has been sent.**
+
+## See the record
+
+1. Select **Exit** at the top right. You leave the cabinet.
+2. Open `http://localhost:8081` and sign in with `config/admin.p12` and the password `admin`. The cabinet opens.
+3. Open `http://localhost:8081/registry`. You see the list of registers.
+4. Select **Library cards**. You see a record with `Jane Doe`, `jane.doe@example.com` and `central`.
+
+## If something goes wrong
+
+### The service is not in the list
+
+The process is still stopped, or the change is not saved. Sign in to the admin panel, open your process and select an empty place on the diagram. Check that **Stop Process** is off, then select **Save**.
+
+### The record is missing
+
+- Check the numbers in the event schema. `registerId`, `keyId` and each `TASK_ID` must match the numbers that you wrote down.
+- Check that the key gives **View** to **System admin**.
+- Read the process log at `http://localhost:8082/workflow/journal`. It shows the steps of each process and their errors.
+
+### A message in Ukrainian
+
+`Обов'язкове поле` means "Required field": the field is empty. Fill it in, then select **Save** again.
+
+## What you built
+
+- The [register](/liquio/concepts/glossary/#register) `Library` with the [register key](/liquio/concepts/glossary/#register-key) `Library cards`, which holds one [record](/liquio/concepts/glossary/#record) for each request.
+- Access for a [unit](/liquio/concepts/glossary/#unit) to read those records.
+- The [process](/liquio/concepts/glossary/#process) `Library card` with one [task](/liquio/concepts/glossary/#task).
+- A [form](/liquio/concepts/glossary/#form) on that task.
+- An [event](/liquio/concepts/glossary/#event) that saves the answers.
+
+Next, read how the parts of Liquio work together in the [overview](/liquio/concepts/overview/). To run Liquio for other people, follow the [Deployment guide](/liquio/deploy/kubernetes/).

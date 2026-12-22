@@ -1,6 +1,6 @@
 {
   "application": {
-    "name": "Адмінпанель",
+    "name": "Liquio",
     "environment": "development",
     "type": "adminpanel"
   },

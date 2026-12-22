@@ -5,4 +5,58 @@ sidebar:
   order: 1
 ---
 
-This page will cover the parts of Liquio and how a [process](/liquio/concepts/glossary/#process) moves through them.
+Liquio runs services as [processes](/liquio/concepts/glossary/#process). The platform itself is made of several smaller programs, listed in [The services](#the-services), that work together.
+
+## The sites
+
+People use two sites:
+
+- In the [admin panel](/liquio/concepts/glossary/#admin-panel), you build what people can order: [forms](/liquio/concepts/glossary/#form), processes and [registers](/liquio/concepts/glossary/#register). You also manage users.
+- In the [cabinet](/liquio/concepts/glossary/#cabinet), people and businesses start those processes and complete their [tasks](/liquio/concepts/glossary/#task).
+
+Both sites use one sign-in, which has its own site. After you sign in on one site, the other uses the same session. To change the user, sign out first.
+
+## The life of an application
+
+An [application](/liquio/concepts/glossary/#application) is one run of a process. This example follows a request for a library card.
+
+1. The person selects the service in the cabinet. The `cabinet-api` service passes the request to `task`, which creates the application.
+2. `task` shows the form and saves the answers as a [document](/liquio/concepts/glossary/#document).
+3. When the person finishes the task, `manager` moves the process on to the next step of the diagram.
+4. If the next step is a [gateway](/liquio/concepts/glossary/#gateway), the `gateway` service chooses the path. The library card process has no gateway.
+5. At an [event](/liquio/concepts/glossary/#event), the `event` service does the automatic work, such as saving the answers to a register.
+6. `register` keeps the [record](/liquio/concepts/glossary/#record).
+
+If the next step is another task, `task` creates it for the right person or [unit](/liquio/concepts/glossary/#unit). At the end event, the application is finished.
+
+## The services
+
+| Group | Service | What it does |
+| --- | --- | --- |
+| Sites | `admin-front` | The admin panel in the browser |
+| Sites | `cabinet-front` | The cabinet in the browser |
+| Sites | `id-front` | The sign-in pages |
+| APIs of the sites | `admin-api` | Serves the admin panel |
+| APIs of the sites | `cabinet-api` | Serves the cabinet and passes most requests to `task` |
+| APIs of the sites | `id-api` | Manages accounts, sign-in and sessions |
+| Process engine | `task` | Runs tasks, forms, documents and signing |
+| Process engine | `manager` | Passes each process to its next step |
+| Process engine | `gateway` | Chooses the paths at gateways |
+| Process engine | `event` | Does the automatic steps |
+| Data | `register` | Stores and searches records |
+| Data | `filestorage` | Stores files |
+| Supporting | `notification` | Sends messages to users |
+| Supporting | `sign-tool` | Checks and creates digital signatures |
+| Supporting | `pdf-generator` | Makes PDF files |
+| Supporting | `persist-link` | Makes links for sharing documents |
+| Supporting | `external-reader` | Reads data from other systems |
+
+## Infrastructure
+
+Liquio also needs three servers that are not part of it:
+
+- **PostgreSQL** stores the data: accounts, sign-in sessions, processes, documents, records and, by default, files.
+- **RabbitMQ** carries messages between the services that run processes, so that each one learns what to do next.
+- **Redis** holds cached data and short-lived sign-in data, such as counts of failed attempts.
+
+For the full diagram and the calls between services, see [ARCHITECTURE.md](https://github.com/liquio/liquio/blob/main/ARCHITECTURE.md).
