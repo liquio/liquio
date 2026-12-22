@@ -5,4 +5,314 @@ sidebar:
   order: 1
 ---
 
-This page will cover how to install Liquio on a Kubernetes cluster with the Helm chart.
+import { Aside, Code } from '@astrojs/starlight/components';
+import { version } from '../../../release';
+
+Install Liquio {version} on a Kubernetes cluster with the published Helm chart. Then create the first administrator. To only try it on your own computer, see [Try it on minikube](#try-it-on-minikube).
+
+## What you need
+
+- A Kubernetes cluster, version 1.26 or newer.
+- `kubectl`, connected to that cluster.
+- Helm 3.8 or newer.
+- Internet access from the cluster. It downloads the images, and the job that creates the Secrets installs packages.
+- An [ingress-nginx](https://kubernetes.github.io/ingress-nginx/) controller.
+- One domain with seven host names, or a wildcard DNS record, that points to the controller.
+- A TLS certificate that covers the seven host names.
+- `git` and `openssl` on the computer where you create the first administrator.
+
+The chart can run PostgreSQL, RabbitMQ and Redis for you. These bundled servers are for trials: they keep no data by default. For real data, [use your own servers](/liquio/deploy/external-infrastructure/).
+
+<Aside type="caution">
+  The chart works only with ingress-nginx. That controller was retired in March 2026 and gets no more security fixes. It is the only tested option today.
+</Aside>
+
+## Write the values file
+
+Create `my-values.yaml`. The example uses the domain `example.com`. Replace it with your domain in every place.
+
+```yaml
+global:
+  domain: .example.com
+
+ingress:
+  configurationSnippet: ""
+  selfSigned:
+    enabled: false
+  tls:
+    - secretName: liquio-public-tls
+      hosts:
+        - id.example.com
+        - id-api.example.com
+        - admin.example.com
+        - admin-api.example.com
+        - cabinet.example.com
+        - cabinet-api.example.com
+        - plink.example.com
+  hosts:
+    - host: id.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: id-front
+    - host: id-api.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: id-api
+    - host: admin.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: admin-front
+    - host: admin-api.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: admin-api
+    - host: cabinet.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: cabinet-front
+    - host: cabinet-api.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: cabinet-api
+    - host: plink.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+          service: persist-link
+```
+
+- The names before the domain (`id`, `admin` and so on) are fixed. `global.domain` builds the addresses that Liquio uses, and `ingress.hosts` builds the routes. They must match.
+- `configurationSnippet: ""` is needed. The default adds a snippet that ingress-nginx rejects unless you turn on an option that is off by default. You don't need the snippet over HTTPS.
+
+## Install
+
+1. Create the namespace. You see `namespace/liquio created`.
+
+   ```bash
+   kubectl create namespace liquio
+   ```
+
+2. Add your certificate and its private key as a Secret. Replace the file names with yours. You see `secret/liquio-public-tls created`.
+
+   ```bash
+   kubectl create secret tls liquio-public-tls --namespace liquio --cert=fullchain.pem --key=privkey.pem
+   ```
+
+3. Install the chart. The command waits for the database migrations, so it takes several minutes. At the end you see `STATUS: deployed`.
+
+   <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio --create-namespace -f my-values.yaml --timeout 15m`} />
+
+4. Check the pods.
+
+   ```bash
+   kubectl get pods -n liquio
+   ```
+
+   Each service pod shows `Running` with all containers ready, for example `1/1`. Pods of the migration and `update-client-redirects` jobs show `Completed` or are gone. Some pods can restart while the database gets ready. If so, wait a few minutes and run the command again.
+
+## Create the first administrator
+
+You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). The script creates one and signs it with the certificate authority in the Secret `liquio-ca-certs`.
+
+<Aside type="caution">
+  - Type a strong password. **Never just press Enter:** the script then uses the serial number as the password, and that number is public.
+  - Run the script on a computer that only you use, not on a shared server. While it runs, it copies the private key of the certificate authority to `/tmp`. It shows the password on the screen and passes it to `openssl` as a command argument.
+  - Keep `umask 077` and the brackets around the command. They keep the created files private.
+  - Keep `admin.p12` and its password apart. The certificate is valid for 10 years, and Liquio can't revoke a single lost key file.
+  - Whoever can read the Secret `liquio-ca-certs` can create a key for any user, the administrator included. Restrict access to it.
+</Aside>
+
+1. Clone the release. Git creates the `liquio` directory.
+
+   <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git`} />
+
+2. Go to the directory. You see no output.
+
+   ```bash
+   cd liquio
+   ```
+
+3. Create the key file. Replace `Jane` and `Doe` with the administrator's name. Keep the serial number: `0000000001` belongs to the built-in administrator.
+
+   ```bash
+   (umask 077 && ./scripts/generate-user.sh --k8s-secret liquio-ca-certs --k8s-namespace liquio \
+     --serial-number 0000000001 --first-name Jane --last-name Doe --output admin.p12)
+   ```
+
+   The script asks for a password. At the end you see `Certificate generated successfully!` and the file `admin.p12`.
+
+4. Open `https://admin.example.com`. The sign-in page opens.
+5. Select **Personal key**. You see **Log in using a personal key**.
+6. Add the file `admin.p12`. You see its name.
+7. Enter your password in **Password**.
+8. Select **Continue**. The [admin panel](/liquio/concepts/glossary/#admin-panel) opens.
+
+The [cabinet](/liquio/concepts/glossary/#cabinet) is at `https://cabinet.example.com`.
+
+## Secrets
+
+At the first install, the chart creates the passwords, tokens and keys that the services share. It stores them in Secrets whose names start with `liquio-`:
+
+- one `liquio-<service>-secret-config` for each back-end service;
+- `liquio-ca-certs`, the certificate authority that signs key files;
+- `liquio-infra-secrets`, the passwords of the bundled PostgreSQL and RabbitMQ;
+- `liquio-monitoring-tokens`, the tokens for the monitoring routes.
+
+An upgrade doesn't change these values. It only adds what a new version needs.
+
+**Back them up.** If you lose the [register](/liquio/concepts/glossary/#register) encryption key in `liquio-register-secret-config`, encrypted records become unreadable. This command saves all Secrets of the namespace to a file. You see no output. Store the file in a safe place, because it holds every password and key.
+
+```bash
+(umask 077 && kubectl get secrets -n liquio -o yaml > liquio-secrets.yaml)
+```
+
+For all settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/helm-chart/README.md`}>settings reference</a>.
+
+## Upgrade
+
+1. Read the [release notes](https://github.com/liquio/liquio/releases) of every version between yours and the new one.
+2. Back up the databases with your database tools. The bundled PostgreSQL keeps no data by default, so an upgrade that restarts it loses the data.
+3. Back up the Secrets with the command in [Secrets](#secrets).
+4. Run the install command with the new version number and the same values files. You see `STATUS: deployed`.
+
+   <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio -f my-values.yaml --timeout 15m`} />
+
+5. Check the pods and the jobs. The pods are ready. The jobs are complete or already removed.
+
+   ```bash
+   kubectl get pods,jobs -n liquio
+   ```
+
+## Uninstall
+
+This command removes Liquio. You see `release "liquio" uninstalled`.
+
+```bash
+helm uninstall liquio -n liquio
+```
+
+The Secrets that the job created stay. To install again with the same Secrets, add `secrets.createSecrets: false` to your values. The chart then doesn't add new Secret keys on upgrade, so compare them with the release notes.
+
+## Try it on minikube
+
+This section is for a trial on one Linux computer. It uses the default host names, a self-signed certificate and simple passwords. Don't use it for real data or other users.
+
+You need [minikube](https://minikube.sigs.k8s.io/docs/start/), `kubectl`, Helm, `git`, `openssl`, 4 free CPUs and 10 GB of free memory.
+
+1. Start the cluster. The command ends with `Done!`.
+
+   ```bash
+   minikube start --cpus=4 --memory=10g
+   ```
+
+2. Enable the ingress controller. You see that the `ingress` addon is enabled.
+
+   ```bash
+   minikube addons enable ingress
+   ```
+
+3. Install Liquio. At the end you see `STATUS: deployed`.
+
+   <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio --create-namespace --set ingress.configurationSnippet="" --timeout 15m`} />
+
+4. Add the seven host names to the hosts file. You see the added line.
+
+   ```bash
+   echo "$(minikube ip) id.liquio.local id-api.liquio.local admin.liquio.local admin-api.liquio.local cabinet.liquio.local cabinet-api.liquio.local plink.liquio.local" | sudo tee -a /etc/hosts
+   ```
+
+5. Clone the release and go to the directory. Git creates the `liquio` directory.
+
+   <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git && cd liquio`} />
+
+6. Create the administrator key. You see `Certificate generated successfully!`. The password `admin` is for this local cluster only.
+
+   ```bash
+   (umask 077 && ./scripts/generate-user.sh --k8s-secret liquio-ca-certs --k8s-namespace liquio \
+     --serial-number 0000000001 --first-name Admin --last-name Liquio --password admin --output admin.p12)
+   ```
+
+7. Create a second user for the cabinet. You see the same message. The password `demo` is for this local cluster only.
+
+   ```bash
+   (umask 077 && ./scripts/generate-user.sh --k8s-secret liquio-ca-certs --k8s-namespace liquio \
+     --serial-number 3123456789 --first-name Demo --last-name Liquio --password demo --output demo.p12)
+   ```
+
+8. Open `https://id.liquio.local`, `https://id-api.liquio.local`, `https://admin-api.liquio.local` and `https://cabinet-api.liquio.local`. Each shows a certificate warning. Accept it, because the certificate is self-signed. Without this, the sites can't reach their APIs.
+9. Open `https://admin.liquio.local` and accept the warning. The sign-in page opens.
+10. Select **Personal key**, add `admin.p12`, enter `admin` in **Password** and select **Continue**. The admin panel opens.
+11. Select your name at the top right, then **Exit**. You leave the admin panel.
+12. Open `https://cabinet.liquio.local` and accept the warning. Sign in with `demo.p12` and the password `demo`. The cabinet opens.
+
+To remove the cluster, run `minikube delete`, and delete the line from the hosts file.
+
+## If something goes wrong
+
+### The ingress is rejected because of snippets
+
+The install fails with a message about `configuration-snippet`. Set `ingress.configurationSnippet: ""` in your values. Don't allow snippets in the controller. Then run `helm uninstall liquio -n liquio`. The Secrets that the failed install created stay. Before you install again, delete or keep them as described in [The `init-secrets` job fails](#the-init-secrets-job-fails).
+
+### Pods wait for the database
+
+A pod stays in `Init`. Read the log of its waiting container. Replace `<pod>` with its name.
+
+```bash
+kubectl logs <pod> -n liquio -c wait-for-postgres
+```
+
+The log repeats `Waiting for PostgreSQL to be ready...`. With the bundled database, check that the `postgresql` pod runs: `kubectl describe pod` shows why it doesn't. With your own server, check `config.database.host`, the port and your firewall.
+
+### The `init-secrets` job fails
+
+The job needs internet access to install packages. Read its log within five minutes of the failure.
+
+```bash
+kubectl logs -n liquio job/liquio-init-secrets
+```
+
+Fix the cause, run `helm uninstall liquio -n liquio`, and install again. If Secrets exist from the failed run, the job can't create them again. If Liquio was **never installed successfully** with them, delete the Secrets whose names start with `liquio-`, except your TLS Secret. If it was, keep them and set `secrets.createSecrets: false`.
+
+### Sign-in returns to the wrong address
+
+`global.domain` and `ingress.hosts` don't match. Fix your values and run the install command again. With your own PostgreSQL, also update the [client addresses](/liquio/deploy/external-infrastructure/#known-limits).
+
+### Network policies block connections
+
+The chart limits which pods can talk to each other. The policies are on by default and work only with a network plugin that enforces them. A blocked connection usually times out instead of being refused: the logs show timeouts, or the ingress answers `504`.
+
+To see whether a policy is the cause, list the policies and read the one of the failing component. It shows the allowed sources, destinations and ports. Compare them with the connection that fails.
+
+```bash
+kubectl get networkpolicy -n liquio
+kubectl describe networkpolicy liquio-<component> -n liquio
+```
+
+- **Your ingress controller is in a namespace other than `ingress-nginx`.** Point the policy at a label of that namespace.
+
+  ```yaml
+  networkPolicy:
+    ingress:
+      ingressController:
+        namespaceSelector:
+          kubernetes.io/metadata.name: my-ingress-namespace
+  ```
+
+- **A service needs an address outside the cluster.** Allow it for that component, address range and port only. This example lets `filestorage` reach one server on port 9000.
+
+  ```yaml
+  networkPolicy:
+    egress:
+      external:
+        filestorage:
+          - cidr: 203.0.113.10/32
+            ports: [9000]
+  ```
+
+Keep `networkPolicy.enabled` on. Without the policies, every pod in the cluster can call the internal services.

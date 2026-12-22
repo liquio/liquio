@@ -5,4 +5,240 @@ sidebar:
   order: 2
 ---
 
-This page will cover how to connect Liquio to a PostgreSQL server and a RabbitMQ server that you manage yourself.
+import { Aside, Code } from '@astrojs/starlight/components';
+import script from '../../../snippets/create-secrets.sh?raw';
+import { version } from '../../../release';
+
+Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deployment guide](/liquio/deploy/kubernetes/). Write `my-values.yaml` and create the TLS Secret as described there.
+
+<Aside type="caution">
+  - Keep all three servers in a private network.
+  - Let only the cluster connect to Redis, with a firewall or a security group. Liquio can't use a password or TLS for Redis, and whoever can write to it can act as any signed-in user.
+  - Without the TLS settings below, passwords and personal data travel unencrypted.
+</Aside>
+
+The network policies of the chart let pods reach external servers over IPv4 on the ports in your values.
+
+## Prepare the servers
+
+1. On PostgreSQL, connect as an administrator with `psql`. You see the `postgres=#` prompt.
+2. Create a user. You see `CREATE ROLE`.
+
+   ```sql
+   CREATE USER liquio;
+   ```
+
+3. Set its password. `psql` asks for it twice.
+
+   ```sql
+   \password liquio
+   ```
+
+4. Create the six databases. You see `CREATE DATABASE` six times.
+
+   ```sql
+   CREATE DATABASE id OWNER liquio;
+   CREATE DATABASE register OWNER liquio;
+   CREATE DATABASE bpmn OWNER liquio;
+   CREATE DATABASE notify OWNER liquio;
+   CREATE DATABASE filestorage OWNER liquio;
+   CREATE DATABASE persist_link OWNER liquio;
+   ```
+
+5. Add the extensions that the `id` and `bpmn` databases need. You see `CREATE EXTENSION` after each one.
+
+   ```sql
+   \c id
+   CREATE EXTENSION pgcrypto;
+   CREATE EXTENSION pg_trgm;
+   \c bpmn
+   CREATE EXTENSION pgcrypto;
+   CREATE EXTENSION pg_trgm;
+   ```
+
+6. On RabbitMQ, create a user. The command asks for the password.
+
+   ```bash
+   rabbitmqctl add_user liquio
+   ```
+
+7. Allow the user to use the default virtual host. You see that the permissions are set.
+
+   ```bash
+   rabbitmqctl set_permissions -p / liquio ".*" ".*" ".*"
+   ```
+
+## Create the Secrets
+
+The chart can't create the Secrets for your servers, so this script does. It creates 17 Secrets with random tokens and keys, and with your passwords. It changes nothing if any of them exists. It needs `bash`, `kubectl`, `jq`, `openssl` and `base64`.
+
+<Code lang="bash" code={script} title="create-secrets.sh" />
+
+1. Save the script as `create-secrets.sh`.
+2. Create the namespace, unless it exists. You see `namespace/liquio created`.
+
+   ```bash
+   kubectl create namespace liquio
+   ```
+
+3. Enter the PostgreSQL password. Type it and press Enter. Nothing shows while you type, and it stays out of the shell history.
+
+   ```bash
+   read -rs POSTGRES_PASSWORD && export POSTGRES_PASSWORD
+   ```
+
+4. Enter the RabbitMQ password in the same way.
+
+   ```bash
+   read -rs RABBITMQ_PASSWORD && export RABBITMQ_PASSWORD
+   ```
+
+5. Set the RabbitMQ address. You see no output.
+
+   ```bash
+   export RABBITMQ_USER=liquio RABBITMQ_HOST=rabbitmq.example.com RABBITMQ_PORT=5672
+   ```
+
+6. Run the script. You see `Created Secret` 17 times.
+
+   ```bash
+   bash create-secrets.sh
+   ```
+
+7. Remove the passwords from the shell. You see no output.
+
+   ```bash
+   unset POSTGRES_PASSWORD RABBITMQ_PASSWORD
+   ```
+
+The script uses the release name `liquio` and the namespace `liquio`. To change them, export `RELEASE` and `NAMESPACE` before you run it.
+
+If you see `These Secrets already exist`, the script changed nothing. After a run that stopped halfway **before the first install**, delete exactly the named Secrets by hand and run the script again. Once Liquio has been installed with them, never delete them: a new [register](/liquio/concepts/glossary/#register) encryption key makes encrypted records unreadable. To change a database password later, edit the Secrets. Don't run the script for that.
+
+[Back up the Secrets](/liquio/deploy/kubernetes/#secrets) now.
+
+## Set the values
+
+Create `external-values.yaml` with your server addresses. Don't put passwords in it.
+
+```yaml
+postgresql:
+  enabled: false
+rabbitmq:
+  enabled: false
+redis:
+  enabled: false
+
+secrets:
+  createSecrets: false
+
+config:
+  database:
+    host: postgres.example.com
+    port: 5432
+    username: liquio
+  rabbitmq:
+    host: rabbitmq.example.com
+    port: 5672
+    username: liquio
+  redis:
+    host: redis.example.com
+    port: 6379
+```
+
+## Turn on TLS to PostgreSQL
+
+This block is not tested yet.
+
+There is no single switch, but you can extend the database settings of each service. Add these entries under the `config` key in `external-values.yaml`, next to `database`, `rabbitmq` and `redis`.
+
+```yaml
+config:
+  adminApi: &db
+    db:
+      dialectOptions: &tls
+        ssl:
+          rejectUnauthorized: true
+          ca: |
+            -----BEGIN CERTIFICATE-----
+            ...
+            -----END CERTIFICATE-----
+  cabinetApi: *db
+  event: *db
+  filestorage: *db
+  gateway: *db
+  manager: *db
+  persist-link: *db
+  register: *db
+  task: *db
+  id:
+    config:
+      production: *db
+  notification:
+    config:
+      production: *db
+```
+
+- `ca` is the public certificate of the authority that signed the server certificate. Leave it out if that authority is publicly trusted.
+- `config.database.host` must be a name in the server certificate.
+- `notification` doesn't use `config.database.port`. For a port other than 5432, replace the `notification` entry in the block above with this one, and set your port:
+
+  ```yaml
+    notification:
+      config:
+        production:
+          db:
+            port: 6432
+            dialectOptions: *tls
+  ```
+
+## TLS to RabbitMQ
+
+This setup is not tested. Export `RABBITMQ_SCHEME=amqps` before you run the script, use the TLS port in `RABBITMQ_PORT`, and set the same port in `config.rabbitmq.port`. The server certificate must be publicly trusted, because the chart has no setting for your own authority here.
+
+## Install
+
+Install the chart with both values files. At the end you see `STATUS: deployed`.
+
+<Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio -f my-values.yaml -f external-values.yaml --timeout 15m`} />
+
+Check the pods, then [create the first administrator](/liquio/deploy/kubernetes/#create-the-first-administrator). Use both files for every upgrade.
+
+## Secrets reference
+
+Names are for the release `liquio`. A value that appears in two places must be the same in both.
+
+| Secret | Keys | What it holds | Must match |
+| --- | --- | --- | --- |
+| `liquio-infra-secrets` | `postgresql-password`, `rabbitmq-password` | Server passwords | PostgreSQL password with every `db.json`; RabbitMQ password with every `message_queue.json` |
+| `liquio-ca-certs` | `ca.crt`, `ca.key` | Authority that signs key files | `ca.crt` with sign-tool `x509.json` |
+| `liquio-sign-tool-secret-config` | `x509.json` | Trusted authorities | `ca-certs` |
+| `liquio-admin-api-secret-config` | `db.json`, `message_queue.json`, `auth.json`, `filestorage.json`, `register.json`, `server.json`, `elastic.json`, `notifier.json`, `system_notifier.json`, `sign.json`, `task.json` | Passwords, tokens and signing secrets | Portal client and JWT secrets, id-api client token, filestorage, register, notification and task tokens |
+| `liquio-cabinet-api-secret-config` | `db.json`, `auth.json` | Database password, sign-in secrets | Portal client and JWT secrets, id-api client token |
+| `liquio-id-secret-config` | `config.json` | id-api secrets and the hashes of its clients | Portal client secret, JWT secret, notification token, hashes of the client tokens |
+| `liquio-event-secret-config` | `db.json`, `user.json`, `external_bpmn.json`, `message_queue.json`, `filestorage.json`, `requester.json`, `notifier.json`, `system_notifier.json`, `server.json`, `ping.json`, `persist_link.json` | Passwords and tokens | Task, filestorage, register, persist-link, notification and manager monitoring tokens, id-api client token |
+| `liquio-external-reader-secret-config` | `auth.json` | Accepted login | Task `external_reader.json` |
+| `liquio-pdf-generator-secret-config` | `auth.json` | Accepted tokens | `pdf_generator.json` of task and persist-link |
+| `liquio-filestorage-secret-config` | `db.json`, `auth.json` | Database password, accepted tokens | Callers' filestorage tokens |
+| `liquio-gateway-secret-config` | `db.json`, `message_queue.json`, `system_notifier.json`, `server.json` | Passwords, monitoring token | Monitoring token |
+| `liquio-manager-secret-config` | `db.json`, `message_queue.json`, `system_notifier.json`, `server.json` | Passwords, monitoring token | Monitoring token |
+| `liquio-monitoring-tokens` | `manager`, `gateway`, `event` | Tokens for the monitoring routes | `server.json` of each service |
+| `liquio-notification-secret-config` | `config.json` | Database password, accepted login, admin password | Callers' notification login, id-api client token |
+| `liquio-register-secret-config` | `db.json`, `encryption.json`, `auth.json` | Database password, record encryption key, accepted tokens | Callers' register tokens |
+| `liquio-task-secret-config` | `db.json`, `message_queue.json`, `auth.json`, `register.json`, `external_reader.json`, `filestorage.json`, `storage.json`, `pdf_generator.json`, `download_token.json`, `notifier.json`, `system_notifier.json`, `basic_auth.json`, `ping.json`, `persist_link.json` | Passwords, tokens and signing secrets | The tokens of the services it calls, the tokens of admin-api and event |
+| `liquio-persist-link-secret-config` | `db.json`, `auth.json`, `link_generator.json`, `pdf_generator.json` | Database password, accepted token, link keys | Task and event `persist_link.json`, pdf-generator token |
+
+## Known limits
+
+- The job `update-client-redirects` always connects to the bundled database. With your own server it only logs an error. Its Secret `liquio-infra-secrets` must still exist.
+- An upgrade doesn't add new Secret keys in this mode. Compare your Secrets with the release notes.
+- After you change the domain, update the sign-in addresses yourself. Run this in the `id` database, with your domain. You see `UPDATE 1`.
+
+  ```sql
+  UPDATE clients
+  SET "redirectUri" = ARRAY[
+    'https://cabinet.example.com/',
+    'https://admin.example.com/'
+  ]
+  WHERE "clientId" = 'liquio-portal';
+  ```
