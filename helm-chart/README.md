@@ -4,8 +4,8 @@ This Helm chart deploys the Liquio platform on Kubernetes.
 
 ## Prerequisites
 
-- Kubernetes cluster (version 1.16+)
-- Helm 3.0+
+- Kubernetes cluster (version 1.26+)
+- Helm 3.8+
 - PostgreSQL (can be deployed as part of this chart)
 - RabbitMQ (can be deployed as part of this chart)
 - Redis (can be deployed as part of this chart)
@@ -14,7 +14,7 @@ This Helm chart deploys the Liquio platform on Kubernetes.
 
 ### OCI Registry (Recommended)
 
-Charts are published to GitHub Container Registry on every `helm-v*` tag.
+Charts are published to GitHub Container Registry from `release/**` branches.
 
 ```bash
 # Install latest release
@@ -27,37 +27,15 @@ helm upgrade liquio oci://ghcr.io/liquio/charts/liquio --version <version>
 helm show values oci://ghcr.io/liquio/charts/liquio --version <version>
 ```
 
-Replace `<version>` with a published chart version, e.g. `0.1.0`.
+Replace `<version>` with a published chart version from the [GitHub releases page](https://github.com/liquio/liquio/releases).
 
 ### From Source (Development)
 
-### Quick Start
+Images are public and pulled automatically:
 
-1. Build Docker images for all components:
-   ```bash
-   # Build images for each service
-   docker build -t id-front:latest ./components/id-front
-   docker build -t id-api:latest ./components/id-api
-   docker build -t admin-front:latest ./components/admin-front
-   docker build -t admin-api:latest ./components/admin-api
-   docker build -t cabinet-front:latest ./components/cabinet-front
-   docker build -t cabinet-api:latest ./components/cabinet-api
-   docker build -t event:latest ./components/event
-   docker build -t gateway:latest ./components/gateway
-   docker build -t manager:latest ./components/manager
-   docker build -t notification:latest ./components/notification
-   docker build -t register:latest ./components/register
-   docker build -t sign-tool:latest ./components/sign-tool
-   docker build -t pdf-generator:latest ./components/pdf-generator
-   docker build -t task:latest ./components/task
-   docker build -t external-reader:latest ./components/external-reader
-   docker build -t filestorage:latest ./components/filestorage
-   ```
-
-2. Install the chart:
-   ```bash
-   helm install liquio ./helm-chart
-   ```
+```bash
+helm install liquio ./helm-chart
+```
 
 ### Custom Installation
 
@@ -188,16 +166,16 @@ config:
     host: my-postgres.example.internal
     port: 5432
     username: postgres
-    password: "<from-secret>"
   rabbitmq:
     host: my-rabbitmq.example.internal
     port: 5672
     username: guest
-    password: "<from-secret>"
   redis:
     host: my-redis.example.internal
     port: 6379
 ```
+
+The PostgreSQL and RabbitMQ passwords are not set in values. They come from the Secrets described in [Mode B](#mode-b-bring-your-own-createsecrets-false).
 
 ### Secrets — Deploy With Your Own Secrets
 
@@ -289,6 +267,8 @@ secrets:
     register: liquio-register-secret-config
     sign-tool: liquio-sign-tool-secret-config
     task: liquio-task-secret-config
+    persist-link: liquio-persist-link-secret-config
+    monitoring: liquio-monitoring-tokens
 ```
 
 Notes:
@@ -297,7 +277,7 @@ Notes:
 - `existingSecrets` is optional; any missing service key falls back to `<release>-<service>-secret-config`.
 - Backend services read credentials from JSON files mounted via `SECRET_PATH` from these per-service secrets.
   - Sign-tool loads `x509.json` from the `sign-tool` secret (default: `<release>-sign-tool-secret-config`).
-- `infra-secrets` is an internal chart secret used by PostgreSQL and RabbitMQ pods only.
+- `<release>-infra-secrets` holds the PostgreSQL and RabbitMQ passwords. The bundled PostgreSQL and RabbitMQ pods read it, and the job `update-client-redirects` reads its key `postgresql-password` after every install and upgrade, so the Secret must exist in Mode B too.
 
 ### X.509 (key-file) login
 
@@ -468,7 +448,7 @@ networkPolicy:
       sign-tool: [{ cidr: 0.0.0.0/0, ports: [80, 443] }]
 ```
 
-Typical needs: filestorage -> S3/MinIO, sign-tool -> OCSP/TSP/CRL, external-reader and event -> external APIs/Trembita,
+Typical needs: filestorage -> S3/MinIO, sign-tool -> OCSP/TSP/CRL, external-reader and event -> external APIs,
 id-api -> OIDC/LDAP, admin-api and task -> Elasticsearch, persist-link -> OpenStack, pdf-generator -> allowlisted asset hosts.
 
 Link-local and cloud metadata addresses are never reachable: every IP-range rule (including the port-only rules for external
@@ -584,17 +564,41 @@ By default, services are exposed as ClusterIP. For external access, enable ingre
 ingress:
   enabled: true
   hosts:
-    - host: liquio.local
+    - host: id.liquio.local
       paths:
         - path: /
           pathType: Prefix
           service: id-front
-        - path: /admin
+    - host: id-api.liquio.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: id-api
+    - host: admin.liquio.local
+      paths:
+        - path: /
           pathType: Prefix
           service: admin-front
-        - path: /cabinet
+    - host: admin-api.liquio.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: admin-api
+    - host: cabinet.liquio.local
+      paths:
+        - path: /
           pathType: Prefix
           service: cabinet-front
+    - host: cabinet-api.liquio.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: cabinet-api
+    - host: plink.liquio.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: persist-link
 ```
 
 ## Persistence

@@ -1,4 +1,4 @@
-# Contributing to Liquio Opensource
+# Contributing to Liquio Community Edition
 
 Thank you for your interest in contributing to Liquio! This document provides guidelines and instructions for contributing to the project.
 
@@ -27,8 +27,10 @@ This project and everyone participating in it is governed by our [Code of Conduc
 ### Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) and [Docker Compose](https://docs.docker.com/compose/install/)
-- [Node.js](https://nodejs.org/) (v18 or higher)
+- [Node.js](https://nodejs.org/) (v24 or higher)
 - [Git](https://git-scm.com/)
+- [jq](https://jqlang.org/download/)
+- [OpenSSL](https://www.openssl.org/)
 - Basic understanding of JavaScript/TypeScript and Node.js
 
 ### Fork and Clone
@@ -36,12 +38,12 @@ This project and everyone participating in it is governed by our [Code of Conduc
 1. Fork the repository on GitHub
 2. Clone your fork locally:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/liquio-opensource.git
-   cd liquio-opensource
+   git clone https://github.com/YOUR_USERNAME/liquio.git
+   cd liquio
    ```
 3. Add the upstream repository:
    ```bash
-   git remote add upstream https://github.com/ORIGINAL_OWNER/liquio-opensource.git
+   git remote add upstream https://github.com/liquio/liquio.git
    ```
 
 ### Initial Setup
@@ -76,7 +78,7 @@ The basic local deployment includes an automatically generated Central Authority
 6. Click import, continue without skipping the validation, and select "examples/workflow-1000.bpmn" file for import. Confirm to continue.
 7. You can now open the workflow configuration page and play with it: http://localhost:8082/workflow/1000
 8. Let's log out and open the cabinet: http://localhost:8081. Use the demo key this time.
-9. Click "Order a service" and select "Student editing".
+9. Click "Order service", then "Test Process", then "Student editing".
 
 **Running Tests**
 
@@ -84,6 +86,10 @@ After the environment is set up, you can run Playwright tests:
 
 ```bash
 cd test
+
+# Before the first run: install dependencies and the browser
+npm install
+npx playwright install chromium
 
 # Run tests in headless mode
 npm run test
@@ -111,10 +117,12 @@ For Kubernetes development and testing:
    > **For local development:** if you have made code changes and need to rebuild images, point your shell at minikube's Docker daemon and run the build script before installing:
    > ```bash
    > eval $(minikube docker-env)
-   > ./scripts/build-images.sh --registry ghcr.io/liquio --tag 0.1.0
+   > ./scripts/build-images.sh --registry ghcr.io/liquio --tag <version>
    > # or rebuild a single service:
-   > ./scripts/build-images.sh --registry ghcr.io/liquio --tag 0.1.0 --image cabinet-api
+   > ./scripts/build-images.sh --registry ghcr.io/liquio --tag <version> --image cabinet-api
    > ```
+   > `<version>` must equal the service version in `helm-chart/templates/shared/_service-helpers.tpl`.
+   >
    > Then install with `image.pullPolicy=IfNotPresent` so Kubernetes uses the locally built images instead of pulling from the registry:
    > ```bash
    > helm install liquio ./helm-chart -f ./helm-chart/values.yaml --create-namespace --namespace liquio \
@@ -125,11 +133,11 @@ For Kubernetes development and testing:
 8. Setup domain name resolution:
     8.1. Start minikube tunnel (in a separate terminal, keep it running): `minikube tunnel`
     8.2. Get the LoadBalancer ClusterIP: `CLUSTER_IP=$(kubectl get svc ingress-nginx-controller -n ingress-nginx -o jsonpath='{.spec.clusterIP}')`
-    8.3. Add service domain names to hosts file (mapped to ClusterIP): `echo "$CLUSTER_IP admin.liquio.local admin-api.liquio.local cabinet.liquio.local cabinet-api.liquio.local id.liquio.local id-api.liquio.local" | sudo tee -a /etc/hosts`
+    8.3. Add service domain names to hosts file (mapped to ClusterIP): `echo "$CLUSTER_IP admin.liquio.local admin-api.liquio.local cabinet.liquio.local cabinet-api.liquio.local id.liquio.local id-api.liquio.local plink.liquio.local" | sudo tee -a /etc/hosts`
 9. Generate user keys:
     9.1. `./scripts/generate-user.sh --k8s-secret "liquio-ca-certs" --first-name "Admin" --last-name "Liquio" --serial-number "0000000001" --password "admin" --output admin.p12`
     9.2. `./scripts/generate-user.sh --k8s-secret "liquio-ca-certs" --first-name "Demo" --last-name "Liquio" --serial-number "3123456789" --password "demo" --output demo.p12`
-10. Access http://admin.liquio.local from the browser.
+10. Access https://admin.liquio.local from the browser. The browser warns about the self-signed certificate.
 
 ## Development Workflow
 
@@ -438,6 +446,7 @@ CI runs on GitHub Actions (`.github/workflows/`):
 | **Release** (`release.yml`) | Pushes to `release/**` | Full Code Quality and E2E, a chart tag check, then the component images and the Helm chart. See [Releases](#releases). |
 | **Build and Push Images** (`docker-build.yml`) | Release workflow, or by hand | Builds and pushes `ghcr.io/liquio/<service>:<version>` for each version not yet published. |
 | **Helm** (`helm.yml`) | Pushes to `main` touching `helm-chart/`, and the Release workflow | Lints the chart (helm lint, kubeconform, kube-linter). Publishes it only when called from the Release workflow. |
+| **Docs** (`docs.yml`) | PRs to `main` and pushes to `main` | Builds the documentation site and checks its internal links. |
 | **Publish to NPM** (`publish-npm.yml`) | After Code Quality passes on `main` | Publishes each `packages/*` package whose version isn't on npm yet. |
 | **GitLab mirror** (`gitlab-mirror.yml`) | Pushes to `main` | Mirrors `main` to GitLab. |
 
@@ -462,7 +471,7 @@ A PR needs a green Code Quality run before it is merged. Run the same checks loc
 
 2. Open a Pull Request on GitHub against the `main` branch
 
-3. Fill out the PR template with:
+3. Include in the description:
    - Clear description of changes
    - Link to related issues
    - Screenshots (if UI changes)
@@ -499,7 +508,7 @@ feat(service-name): add feature description
 
 ### Bug Reports
 
-Use the bug report template and include:
+Include:
 
 - Clear, descriptive title
 - Steps to reproduce
@@ -510,7 +519,7 @@ Use the bug report template and include:
 
 ### Feature Requests
 
-Use the feature request template and include:
+Include:
 
 - Clear description of the feature
 - Use case and motivation
@@ -561,8 +570,7 @@ async function createWorkflow(templateId, variables) {
 
 ### Communication Channels
 
-- **GitHub Issues**: Bug reports, feature requests
-- **GitHub Discussions**: General questions, ideas
+- **GitHub Issues**: Bug reports, feature requests, general questions (not security problems, see [SECURITY.md](SECURITY.md))
 - **Pull Requests**: Code review and discussions
 
 ### Getting Help
@@ -576,7 +584,6 @@ async function createWorkflow(templateId, variables) {
 
 Contributors will be recognized in:
 - Release notes
-- CONTRIBUTORS file
 - Security advisories (for security researchers)
 
 ## Development Tips

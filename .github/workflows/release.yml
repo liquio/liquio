@@ -71,6 +71,9 @@ jobs:
           fi
           exit $STATUS
 
+      - name: Compose release file is up to date
+        run: ./scripts/sync-compose-tags.sh --check
+
   images:
     name: images
     needs: [quality, e2e, chart-tags]

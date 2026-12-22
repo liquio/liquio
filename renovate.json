@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Liquio Opensource monorepo dependency update configuration",
+  "description": "Liquio Community Edition monorepo dependency update configuration",
   "extends": [
     "config:base",
     ":dependencyDashboard",

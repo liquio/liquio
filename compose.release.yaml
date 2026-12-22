@@ -1,0 +1,118 @@
+# Runs the published release images instead of building from source:
+#   docker compose -f compose.yaml -f compose.release.yaml up -d
+# Ports are open only to this computer (127.0.0.1): Redis has no password.
+# Needs Docker Engine 28.0.0 or newer: older versions let the local network reach these ports.
+# Tags are updated by scripts/sync-compose-tags.sh.
+services:
+  id-front:
+    build: !reset null
+    image: ghcr.io/liquio/id-front:1.0.7
+    ports: !override
+      - "127.0.0.1:${SVC_ID_PORT}:8080"
+  id-api:
+    build: !reset null
+    image: ghcr.io/liquio/id-api:1.0.14
+    ports: !override
+      - "127.0.0.1:${SVC_ID_API_PORT}:8080"
+  id-migrations:
+    build: !reset null
+    image: ghcr.io/liquio/id-api:1.0.14
+  admin-api:
+    build: !reset null
+    image: ghcr.io/liquio/admin-api:1.0.14
+    ports: !override
+      - "127.0.0.1:${SVC_ADMIN_API_PORT}:8080"
+  admin-front:
+    build: !reset null
+    image: ghcr.io/liquio/admin-front:1.0.10
+    ports: !override
+      - "127.0.0.1:${SVC_ADMIN_FRONT_PORT}:8080"
+  cabinet-api:
+    build: !reset null
+    image: ghcr.io/liquio/cabinet-api:1.0.13
+    ports: !override
+      - "127.0.0.1:${SVC_CABINET_API_PORT}:8080"
+  cabinet-front:
+    build: !reset null
+    image: ghcr.io/liquio/cabinet-front:1.0.11
+    ports: !override
+      - "127.0.0.1:${SVC_CABINET_FRONT_PORT}:8080"
+  manager-migrations:
+    build: !reset null
+    image: ghcr.io/liquio/manager:1.0.15
+  manager:
+    build: !reset null
+    image: ghcr.io/liquio/manager:1.0.15
+  register:
+    build: !reset null
+    image: ghcr.io/liquio/register:1.0.15
+    ports: !override
+      - "127.0.0.1:${SVC_REGISTER_PORT}:8080"
+  register-migrations:
+    build: !reset null
+    image: ghcr.io/liquio/register:1.0.15
+  event-plugin-installer:
+    build: !reset null
+    image: ghcr.io/liquio/event:1.0.16
+  event:
+    build: !reset null
+    image: ghcr.io/liquio/event:1.0.16
+  gateway:
+    build: !reset null
+    image: ghcr.io/liquio/gateway:1.0.15
+  sign-tool:
+    build: !reset null
+    image: ghcr.io/liquio/sign-tool:1.0.11
+    ports: !override
+      - "127.0.0.1:${SVC_SIGN_TOOL_PORT}:8080"
+  task-plugin-installer:
+    build: !reset null
+    image: ghcr.io/liquio/task:1.0.15
+  task:
+    build: !reset null
+    image: ghcr.io/liquio/task:1.0.15
+  notification:
+    build: !reset null
+    image: ghcr.io/liquio/notification:1.0.14
+  notification-migrations:
+    build: !reset null
+    image: ghcr.io/liquio/notification:1.0.14
+  external-reader-plugin-installer:
+    build: !reset null
+    image: ghcr.io/liquio/external-reader:1.0.12
+  external-reader:
+    build: !reset null
+    image: ghcr.io/liquio/external-reader:1.0.12
+    ports: !override
+      - "127.0.0.1:${SVC_EXTERNAL_READER_PORT}:8080"
+  pdf-generator:
+    build: !reset null
+    image: ghcr.io/liquio/pdf-generator:1.0.13
+    ports: !override
+      - "127.0.0.1:${SVC_PDF_GENERATOR_PORT}:8080"
+  filestorage:
+    build: !reset null
+    image: ghcr.io/liquio/filestorage:1.0.13
+    ports: !override
+      - "127.0.0.1:${SVC_FILESTORAGE_PORT}:8080"
+  filestorage-migrations:
+    build: !reset null
+    image: ghcr.io/liquio/filestorage:1.0.13
+  persist-link-migrations:
+    build: !reset null
+    image: ghcr.io/liquio/persist-link:1.0.10
+  persist-link:
+    build: !reset null
+    image: ghcr.io/liquio/persist-link:1.0.10
+    ports: !override
+      - "127.0.0.1:${SVC_PERSIST_LINK_PORT}:8080"
+  postgres:
+    ports: !override
+      - "127.0.0.1:${POSTGRES_PUBLISHED_PORT:-5432}:5432"
+  rabbitmq:
+    ports: !override
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PUBLISHED_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_AMQP_PUBLISHED_PORT:-5672}:5672"
+  redis:
+    ports: !override
+      - "127.0.0.1:${REDIS_PUBLISHED_PORT:-6379}:6379"

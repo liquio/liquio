@@ -296,6 +296,25 @@ updates:
       - "dependencies"
       - "test"
 
+  # Documentation site
+  - package-ecosystem: "npm"
+    directory: "/docs"
+    schedule:
+      interval: "weekly"
+      day: "friday"
+      time: "04:00"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "docs"
+    groups:
+      docs:
+        patterns:
+          - "*"
+
   # Helm Chart updates (if applicable)
   - package-ecosystem: "docker"
     directory: "/"
