@@ -5,6 +5,186 @@ sidebar:
   order: 1
 ---
 
+import { Aside, Code } from '@astrojs/starlight/components';
 import { version } from '../../../release';
 
-This page will cover how to run Liquio {version} on your own computer and sign in with a [key file](/liquio/concepts/glossary/#key-file).
+Run Liquio {version} on one Linux computer with the published images. Then sign in to the [admin panel](/liquio/concepts/glossary/#admin-panel) and the [cabinet](/liquio/concepts/glossary/#cabinet).
+
+<Aside type="caution">
+  This setup is for trying Liquio on one computer. Its ports accept connections only from that computer, and they must stay that way. Redis has no password, and whoever reaches it can act as any signed-in user.
+
+  Don't change `127.0.0.1` in `compose.release.yaml` and don't forward these ports. For use by other people, follow the [Deployment guide](/liquio/deploy/kubernetes/).
+
+  The key files `admin.p12` and `demo.p12` have well-known passwords, so don't share them.
+</Aside>
+
+## Before you start
+
+Linux on an x86-64 processor is supported. macOS, Windows with WSL2 and ARM processors are untested, and there are no ARM images.
+
+You need:
+
+- Docker Engine 28.0.0 or newer
+- Docker Compose 2.24.4 or newer
+- `git`, `jq` and `openssl`
+- at least 8 GB of free memory
+- permission to run Docker
+- internet access
+
+Print the Docker Engine version. You see a number such as `28.0.0`.
+
+<Code lang="bash" code={`docker version --format '{{.Server.Version}}'`} />
+
+Before 28.0.0, other computers on the same local network can reach ports that Docker opens on `127.0.0.1`. If your version is older, [update Docker](https://docs.docker.com/engine/install/) first and don't go on until the command shows 28.0.0 or newer.
+
+Print the Compose version. You see 2.24.4 or newer.
+
+```bash
+docker compose version
+```
+
+Open the sites in a browser on the same computer. The addresses are fixed to `localhost`, and `compose.release.yaml` opens the ports only there.
+
+These ports must be free: 8080–8082, 8100–8105, 7007, 3004, 3346, 5432, 5672, 15672 and 6379.
+
+## Get Liquio
+
+1. Clone the release. Git creates the `liquio` directory.
+
+   <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git`} />
+
+2. Go to the directory. Run all the other commands on this page from it.
+
+   ```bash
+   cd liquio
+   ```
+
+## Create the configuration
+
+Run the setup script:
+
+```bash
+./scripts/init.sh
+```
+
+The script ends without an error. It creates the `config/` directory and two [key files](/liquio/concepts/glossary/#key-file): `config/admin.p12` and `config/demo.p12`.
+
+## Start Liquio
+
+1. Start the services. The first start downloads the images, so it takes a while.
+
+   ```bash
+   docker compose -f compose.yaml -f compose.release.yaml up -d
+   ```
+
+2. Check the services.
+
+   ```bash
+   docker compose ps -a
+   ```
+
+   The services are running: their status starts with `Up`. Services whose names end in `-migrations` or `-plugin-installer` show `Exited (0)`. Some services can restart while the database gets ready. If so, wait a few minutes and run the command again.
+
+Use both `-f` files at every start. `docker compose up` without them builds the images from source and opens the ports to the network, including Redis, which has no password.
+
+## Sign in to the admin panel
+
+1. Open `http://localhost:8082`. The sign-in page opens.
+2. Select **Personal key**. You see **Log in using a personal key**.
+3. Add the file `config/admin.p12` from the `liquio` directory. You see its name.
+4. Enter `admin` in **Password**.
+5. Select **Continue**. The admin panel opens.
+
+## Sign in to the cabinet
+
+The admin panel and the cabinet use the same session, so sign out first.
+
+1. In the admin panel, select your name at the top right. A menu opens.
+2. Select **Exit**. You leave the admin panel.
+3. Open `http://localhost:8081`. The sign-in page opens.
+4. Select **Personal key**. You see **Log in using a personal key**.
+5. Add the file `config/demo.p12`. You see its name.
+6. Enter `demo` in **Password**.
+7. Select **Continue**. The cabinet opens on the messages page.
+
+## Stop, start again, remove
+
+Stop the services. Your data stays.
+
+```bash
+docker compose stop
+```
+
+Start them again. Use the full command with both files. The services show `Started`.
+
+```bash
+docker compose -f compose.yaml -f compose.release.yaml up -d
+```
+
+To remove Liquio's containers and **delete all data**, run this command. You see each container and volume removed.
+
+```bash
+docker compose down -v
+```
+
+`./scripts/init.sh -f` replaces the configuration and creates new passwords and key files. The old data doesn't accept the new passwords, so run `docker compose down -v` before it.
+
+## If something goes wrong
+
+### A port is already in use
+
+The start command shows an error that names the port. `docker compose ps` shows the services that are running.
+
+Ports 8080, 8081, 8082, 8101 and 8102 are part of browser addresses in the configuration. Don't change them. Stop the program that uses the port instead.
+
+You can change the other ports in the `.env` file:
+
+- For ports 8100, 8103, 8104, 8105, 7007, 3004 and 3346, change the number in the line that has it.
+- For ports 5432, 5672, 15672 and 6379, add a line with a free port number. The names are `POSTGRES_PUBLISHED_PORT`, `RABBITMQ_AMQP_PUBLISHED_PORT`, `RABBITMQ_MANAGEMENT_PUBLISHED_PORT` and `REDIS_PUBLISHED_PORT`. For example, `REDIS_PUBLISHED_PORT=16379`.
+
+Then run the start command again. The error doesn't appear.
+
+```bash
+docker compose -f compose.yaml -f compose.release.yaml up -d
+```
+
+### The configuration already exists
+
+`./scripts/init.sh` says `Config directory already exists`. To keep your configuration, skip the script and start Liquio.
+
+To create a new configuration, run these commands. The first one **deletes all data**. The script ends without an error.
+
+```bash
+docker compose down -v
+./scripts/init.sh -f
+```
+
+### A service restarts
+
+Read its log. Replace `<service>` with the name from `docker compose ps -a`. The last lines show the error.
+
+```bash
+docker compose logs <service>
+```
+
+### Services can't read their files
+
+A log shows `permission denied` for a file. This happens if your `umask` was strict when you cloned the repository or ran `init.sh`.
+
+The commands below let the containers read the files. They also let other users of this computer read them, including the passwords in `config/`. On a first start there is no data to lose: `down -v` **deletes all data**.
+
+```bash
+docker compose down -v
+chmod -R a+rX config init
+docker compose -f compose.yaml -f compose.release.yaml up -d
+```
+
+The services start, and `docker compose ps -a` shows them running.
+
+### Get help
+
+Ask questions in [GitHub Issues](https://github.com/liquio/liquio/issues). Don't report security problems there. Follow [SECURITY.md](https://github.com/liquio/liquio/blob/main/SECURITY.md) instead.
+
+## Next
+
+Build [your first service](/liquio/start/first-service/).
