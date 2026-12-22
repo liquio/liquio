@@ -1,5 +1,6 @@
 import { TestController } from './test';
 import { setAppContext } from '../lib/context';
+import { TestValidator } from '../validators/test';
 
 const mockGetMetadata = jest.fn();
 jest.mock('../providers/openstack', () => ({
@@ -40,5 +41,14 @@ describe('TestController.checkOpenstackProvider', () => {
     await controller.checkOpenstackProvider({ query: {} }, res);
     expect(res.status).toHaveBeenCalledWith(500);
     expect(JSON.stringify(res.send.mock.calls)).not.toContain('secret upstream');
+  });
+
+  it.each(['true', 'false'])('passes count_object=%s to the provider', async (countObject) => {
+    mockGetMetadata.mockResolvedValue({});
+    const controller = build({ activeProvider: 'openstack', list: { openstack: { container: 'c' } } });
+    const req = { params: {}, body: {}, headers: {}, query: { count_object: countObject } };
+    await new TestValidator({}).checkOpenstackProvider().run(req);
+    await controller.checkOpenstackProvider(req, res);
+    expect(mockGetMetadata).toHaveBeenCalledWith('c', countObject);
   });
 });

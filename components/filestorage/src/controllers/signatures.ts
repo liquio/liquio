@@ -1,3 +1,5 @@
+import { matchedData } from 'express-validator';
+
 import { Controller } from './controller';
 import { SignatureModel } from '../models/signature';
 import { getLog } from '../lib/context';
@@ -31,7 +33,11 @@ export class SignaturesController extends Controller {
    */
   async getAll(req, res) {
     // Define params.
-    const { offset, limit, file_id } = { offset: 0, limit: 20, ...req.query };
+    const { offset, limit, file_id } = {
+      offset: 0,
+      limit: 20,
+      ...matchedData<{ offset?: number; limit?: number; file_id?: string }>(req, { locations: ['query'] }),
+    };
     const filter: any = {};
     if (file_id) {
       filter.file_id = file_id;
@@ -41,8 +47,8 @@ export class SignaturesController extends Controller {
     let signaturesModelResponse;
     try {
       signaturesModelResponse = await this.signatureModel.getAll({
-        offset: parseInt(offset),
-        limit: Math.min(parseInt(limit), this.config.pagination.maxLimit),
+        offset,
+        limit: Math.min(limit, this.config.pagination.maxLimit),
         filter,
       });
     } catch (error) {
@@ -61,7 +67,7 @@ export class SignaturesController extends Controller {
    */
   async findById(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Get signature.
     let signatureModelResponse;
@@ -88,7 +94,7 @@ export class SignaturesController extends Controller {
    */
   async create(req, res) {
     // Define params.
-    const { fileId, signedData, signature, certificate, meta } = req.body;
+    const { fileId, signedData, signature, certificate, meta } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Get signatures.
@@ -116,8 +122,8 @@ export class SignaturesController extends Controller {
    */
   async update(req, res) {
     // Define params.
-    const { id } = req.params;
-    const { fileId, signedData, signature, certificate, meta } = req.body;
+    const { id } = matchedData(req, { locations: ['params'] });
+    const { fileId, signedData, signature, certificate, meta } = matchedData(req, { locations: ['body'] });
     const { user } = req.auth;
 
     // Get signatures.
@@ -145,7 +151,7 @@ export class SignaturesController extends Controller {
    */
   async delete(req, res) {
     // Define params.
-    const { id } = req.params;
+    const { id } = matchedData(req, { locations: ['params'] });
 
     // Delete signature.
     let deletedRowsCountModelResponse;
@@ -172,7 +178,7 @@ export class SignaturesController extends Controller {
    */
   async deleteByFileId(req, res) {
     // Define params.
-    const { fileId } = req.params;
+    const { fileId } = matchedData(req, { locations: ['params'] });
 
     // Delete signature.
     let deletedRowsCountModelResponse;
