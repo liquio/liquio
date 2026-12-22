@@ -48,7 +48,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@fast-csv/parse": "5.0.8",
     "@fullcalendar/core": "6.1.20",
-    "@fullcalendar/daygrid": "6.1.8",
+    "@fullcalendar/daygrid": "6.1.22",
     "@fullcalendar/interaction": "6.1.8",
     "@fullcalendar/react": "6.1.8",
     "@fullcalendar/timegrid": "6.1.8",
