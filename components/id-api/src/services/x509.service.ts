@@ -202,19 +202,6 @@ export class X509Service extends BaseService {
     }
   }
 
-  async getSignersRNOKPP(signature: Buffer | string) {
-    if (signature instanceof Buffer) {
-      signature = signature.toString('base64');
-    }
-
-    try {
-      return await this.post('/x509/signers-rnokpp', { signature });
-    } catch (error: any) {
-      this.log.save(`x509-service|get-signers-rnokpp|error`, Helpers.prepareAxiosErrorToLog(error), 'error');
-      throw error;
-    }
-  }
-
   private async post(url: string, data: Buffer | string | Record<string, any>): Promise<any> {
     try {
       const headers = { 'x-trace-id': getTraceId() };

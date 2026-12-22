@@ -31,6 +31,8 @@
     "@peculiar/webcrypto": "^2.0.0",
     "asn1js": "^4.1.0",
     "body-parser": "^2.4.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
     "pkijs": "^4.0.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",

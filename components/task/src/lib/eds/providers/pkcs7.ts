@@ -474,14 +474,21 @@ export class Pkcs7EdsProvider extends EdsProvider {
 
   /**
    * Hash data via sign-tool service.
-   * @param {Buffer} data Data to hash.
-   * @param {boolean} [isReturnAsBase64=true] Return as base64.
-   * @returns {string|Buffer} Hashed data.
+   * A string is hashed as UTF-8 text. With `isReturnAsBase64 = false` the raw digest Buffer is returned.
    */
-  async hashData(data, isReturnAsBase64 = true) {
+  async hashData(data: Buffer | string, isReturnAsBase64 = true): Promise<Buffer | string> {
+    let dataBase64: string;
+    if (Buffer.isBuffer(data)) {
+      dataBase64 = data.toString('base64');
+    } else if (typeof data === 'string') {
+      dataBase64 = Buffer.from(data, 'utf8').toString('base64');
+    } else {
+      throw new Error('Pkcs7EdsProvider.hashData: invalid data type, expected Buffer or string');
+    }
+
     const result = await this._callSignTool('/x509/hash-data', {
-      data: data.toString('base64'),
-      isReturnAsBase64,
+      data: dataBase64,
+      isReturnAsBase64: true,
     });
 
     if (result) {

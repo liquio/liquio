@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 
 import { SignToolConfig, ConfigurationService } from './configuration/configuration.service';
 import { applyBodyLimit } from './common/body-limit';
+import { createValidationPipe } from './common/pipes/validation.pipe';
 import { requireClientCert } from './common/tls';
 import { LoggingInterceptor } from './observability/logging.interceptor';
 import { LoggerService } from './observability/logger.service';
@@ -21,6 +22,8 @@ export function configureApp(app: INestApplication, logger: LoggerService, opts:
 
   // Set the payload size limit (falls back to a safe default when not configured)
   applyBodyLimit(app, config.acceptedBodySize);
+
+  app.useGlobalPipes(createValidationPipe());
 
   app.useGlobalInterceptors(new LoggingInterceptor(logger));
   app.useGlobalInterceptors(new ErrorsInterceptor(logger));

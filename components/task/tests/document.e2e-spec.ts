@@ -2897,6 +2897,13 @@ describe('EDS, encryptor and static cache services', () => {
       expect(Buffer.isBuffer(await provider.hashData(Buffer.from('data'), false))).toBe(true);
     });
 
+    it('sends base64-encoded data to the sign tool for string input', async () => {
+      const digest = crypto.createHash('sha256').update('hello').digest('base64');
+      nock(SIGN_TOOL).post('/x509/hash-data', { data: 'aGVsbG8=', isReturnAsBase64: true }).reply(200, digest);
+      expect(await provider.hashData('hello')).toBe(digest);
+      expect(nock.isDone()).toBe(true);
+    });
+
     it('converts a signed hash to an internal signature', async () => {
       nock(SIGN_TOOL).post('/x509/hash-to-internal-signature').reply(200, 'internal');
       expect(await provider.hashToInternalSignature('signed', 'content')).toBe('internal');
