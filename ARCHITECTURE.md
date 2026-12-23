@@ -7,12 +7,13 @@ under `packages/`.
 
 ## Deployment model
 
-Liquio is designed to run on **Kubernetes** (see [CONTRIBUTING.md § Kubernetes Setup](CONTRIBUTING.md#kubernetes-setup)),
+Liquio is designed to run on **Kubernetes** (see the
+[Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/)),
 deployed via the umbrella [Helm chart](helm-chart/) described throughout
 this document (ingress, network policies, per-service toggles, data-layer
 configuration). For **local development**, the same set of services is
-brought up with [`compose.yaml`](compose.yaml) — see
-[CONTRIBUTING.md § Docker Compose Setup](CONTRIBUTING.md#docker-compose-setup) —
+brought up with [`compose.yaml`](compose.yaml) (see the
+[Quick start](https://liquio.github.io/liquio/start/quick-start/)),
 which wires up the equivalent Postgres/RabbitMQ/Redis dependencies without
 Kubernetes. The two are kept in sync but are not identical — e.g.
 Kubernetes-only concerns like Ingress hostnames and NetworkPolicy tiers

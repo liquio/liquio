@@ -50,23 +50,12 @@ This project and everyone participating in it is governed by our [Code of Conduc
 
 #### Docker Compose Setup
 
-**Basic requirements**
+The [Quick start](https://liquio.github.io/liquio/start/quick-start/) lists the prerequisites, describes how to sign in and helps with common problems. It runs the published images. To run your own code, build the images from source:
 
-To deploy the Liquio platform locally, ensure you have Docker and Docker Compose installed on your system. You can find the official Docker Compose installation guide [here](https://docs.docker.com/compose/). Additionally, make sure you have the necessary permissions to execute shell scripts. The included shell scripts, such as `./scripts/init.sh`, are used to generate configuration files required for the platform's operation. Docker Compose is then utilized to set up and manage the containerized environment, simplifying the deployment process.
+1. Run `./scripts/init.sh`. It creates the `config/` directory and the key files.
+2. Run `docker compose up -d --build`. It builds the images and starts the services.
 
-**Access control**
-
-The basic local deployment includes an automatically generated Central Authority certificate and user X.509 certificates in PKCS#12 format, simplifying the initial setup process. These certificates are essential for secure communication and authentication within the platform. For production deployments, you can integrate your existing Public Key Infrastructure (PKI) to replace the auto-generated certificates, ensuring compliance with organizational security policies and standards.
-
-**Local startup**
-
-1. Run `./scripts/init.sh` to generate configuration files from templates.
-2. Run `docker compose up -d` to setup Docker Compose environment.
-3. Navigate to http://localhost:8082 to enter the admin panel.
-4. Use the generated key file for admin located in config/admin.p12. The default password is 'admin'.
-5. Logout and navigate to http://localhost:8081 to enter the cabinet.
-6. Use the generated key file for demo user located in config/demo.p12. The default password is 'demo'.
-7. Use the `./scripts/generate-user.sh` to create more user key files.
+> **Caution:** this start opens the ports, Redis without a password included, on all network interfaces, so use it only on a trusted network.
 
 **Example process**
 
@@ -103,41 +92,29 @@ npm run test:ui
 
 ## Kubernetes Setup
 
-For Kubernetes development and testing:
+To install Liquio, follow the [Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/). It has a section for a [trial on minikube](https://liquio.github.io/liquio/deploy/kubernetes/#try-it-on-minikube).
 
-1. Install prerequisites:
-   - [minikube](https://minikube.sigs.k8s.io/docs/start/)
-   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl)
-   - [helm](https://helm.sh/docs/intro/install/)
-2. Start minikube: `minikube start`.
-3. Add ingress addon: `minikube addons enable ingress`.
-4. Patch ingress controller to use LoadBalancer type: `kubectl patch svc ingress-nginx-controller -n ingress-nginx -p '{"spec": {"type": "LoadBalancer"}}'`.
-5. Install the Helm chart: `helm install liquio ./helm-chart -f ./helm-chart/values.yaml --create-namespace --namespace liquio`.
-   > Images are pulled automatically from `ghcr.io/liquio` — no local build step required.
-   > **For local development:** if you have made code changes and need to rebuild images, point your shell at minikube's Docker daemon and run the build script before installing:
-   > ```bash
-   > eval $(minikube docker-env)
-   > ./scripts/build-images.sh --registry ghcr.io/liquio --tag <version>
-   > # or rebuild a single service:
-   > ./scripts/build-images.sh --registry ghcr.io/liquio --tag <version> --image cabinet-api
-   > ```
-   > `<version>` must equal the service version in `helm-chart/templates/shared/_service-helpers.tpl`.
-   >
-   > Then install with `image.pullPolicy=IfNotPresent` so Kubernetes uses the locally built images instead of pulling from the registry:
-   > ```bash
-   > helm install liquio ./helm-chart -f ./helm-chart/values.yaml --create-namespace --namespace liquio \
-   >   --set image.pullPolicy=IfNotPresent
-   > ```
-6. Set default namespace: `kubectl config set-context --current --namespace=liquio`
-7. Wait for the deployment to be ready: `kubectl get pods -w`.
-8. Setup domain name resolution:
-    8.1. Start minikube tunnel (in a separate terminal, keep it running): `minikube tunnel`
-    8.2. Get the LoadBalancer ClusterIP: `CLUSTER_IP=$(kubectl get svc ingress-nginx-controller -n ingress-nginx -o jsonpath='{.spec.clusterIP}')`
-    8.3. Add service domain names to hosts file (mapped to ClusterIP): `echo "$CLUSTER_IP admin.liquio.local admin-api.liquio.local cabinet.liquio.local cabinet-api.liquio.local id.liquio.local id-api.liquio.local plink.liquio.local" | sudo tee -a /etc/hosts`
-9. Generate user keys:
-    9.1. `./scripts/generate-user.sh --k8s-secret "liquio-ca-certs" --first-name "Admin" --last-name "Liquio" --serial-number "0000000001" --password "admin" --output admin.p12`
-    9.2. `./scripts/generate-user.sh --k8s-secret "liquio-ca-certs" --first-name "Demo" --last-name "Liquio" --serial-number "3123456789" --password "demo" --output demo.p12`
-10. Access https://admin.liquio.local from the browser. The browser warns about the self-signed certificate.
+To run your own code on minikube, build your own images:
+
+1. Follow the minikube section up to the install step. The cluster runs and the ingress addon is enabled.
+2. Point your shell at minikube's Docker daemon. You see no output.
+   ```bash
+   eval $(minikube docker-env)
+   ```
+3. Build the image of the service you changed. `<version>` must equal the service version in `helm-chart/templates/shared/_service-helpers.tpl`. You see `Successfully built`.
+   ```bash
+   ./scripts/build-images.sh --registry ghcr.io/liquio --tag <version> --image cabinet-api
+   ```
+4. Give the image the name that the chart uses. You see no output.
+   ```bash
+   docker tag ghcr.io/liquio/liquio-cabinet-api:<version> ghcr.io/liquio/cabinet-api:<version>
+   ```
+5. Install the chart from your checkout. At the end you see `STATUS: deployed`.
+   ```bash
+   helm upgrade --install liquio ./helm-chart --namespace liquio --create-namespace \
+     --set image.pullPolicy=IfNotPresent --set ingress.configurationSnippet="" --timeout 15m
+   ```
+6. Continue with the steps after the install step in the minikube section.
 
 ## Development Workflow
 
