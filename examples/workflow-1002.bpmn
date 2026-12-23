@@ -1,0 +1,132 @@
+{
+    "workflowTemplate": {
+        "id": 1002,
+        "workflowTemplateCategoryId": null,
+        "name": "Library card",
+        "description": "",
+        "xmlBpmnSchema": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn2:definitions xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" id=\"sample-diagram\" targetNamespace=\"http://bpmn.io/schema/bpmn\" xsi:schemaLocation=\"http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd\">\n  <bpmn2:process id=\"Process_1\" isExecutable=\"false\">\n    <bpmn2:startEvent id=\"StartEvent_1\">\n      <bpmn2:outgoing>Flow_12a9egz</bpmn2:outgoing>\n    </bpmn2:startEvent>\n    <bpmn2:task id=\"task-1002001\" name=\"New Task\">\n      <bpmn2:incoming>Flow_12a9egz</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_135saen</bpmn2:outgoing>\n    </bpmn2:task>\n    <bpmn2:intermediateThrowEvent id=\"event-1002001\" name=\"New Event\">\n      <bpmn2:incoming>Flow_135saen</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_0blun2p</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:endEvent id=\"end-event-1\" name=\"end-event-1\">\n      <bpmn2:incoming>Flow_0blun2p</bpmn2:incoming>\n    </bpmn2:endEvent>\n    <bpmn2:sequenceFlow id=\"Flow_12a9egz\" sourceRef=\"StartEvent_1\" targetRef=\"task-1002001\" />\n    <bpmn2:sequenceFlow id=\"Flow_135saen\" sourceRef=\"task-1002001\" targetRef=\"event-1002001\" />\n    <bpmn2:sequenceFlow id=\"Flow_0blun2p\" sourceRef=\"event-1002001\" targetRef=\"end-event-1\" />\n  </bpmn2:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_1\">\n      <bpmndi:BPMNShape id=\"_BPMNShape_StartEvent_2\" bpmnElement=\"StartEvent_1\">\n        <dc:Bounds x=\"412\" y=\"240\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Activity_0d0z3qf_di\" bpmnElement=\"task-1002001\">\n        <dc:Bounds x=\"500\" y=\"218\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_0558ebj_di\" bpmnElement=\"event-1002001\">\n        <dc:Bounds x=\"652\" y=\"240\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"643\" y=\"283\" width=\"55\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Event_0sb8qi1_di\" bpmnElement=\"end-event-1\">\n        <dc:Bounds x=\"772\" y=\"240\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"760\" y=\"283\" width=\"61\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_12a9egz_di\" bpmnElement=\"Flow_12a9egz\">\n        <di:waypoint x=\"448\" y=\"258\" />\n        <di:waypoint x=\"500\" y=\"258\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_135saen_di\" bpmnElement=\"Flow_135saen\">\n        <di:waypoint x=\"600\" y=\"258\" />\n        <di:waypoint x=\"652\" y=\"258\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_0blun2p_di\" bpmnElement=\"Flow_0blun2p\">\n        <di:waypoint x=\"688\" y=\"258\" />\n        <di:waypoint x=\"772\" y=\"258\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn2:definitions>\n",
+        "data": {
+            "statuses": [],
+            "entryTaskTemplateIds": [
+                {
+                    "id": "() => 1002001;",
+                    "hidden": false
+                }
+            ]
+        },
+        "isActive": true,
+        "accessUnits": [],
+        "createdAt": "2026-12-22T14:10:37.697Z",
+        "updatedAt": "2026-12-22T14:29:12.977Z"
+    },
+    "workflowTemplateCategory": null,
+    "taskTemplates": [
+        {
+            "id": 1002001,
+            "name": "New Task",
+            "documentTemplateId": 1002001,
+            "jsonSchema": {
+                "setPermissions": [
+                    {
+                        "performerUsersIsWorkflowOwner": true
+                    }
+                ]
+            },
+            "jsonSchemaRaw": "{\n  \"setPermissions\": [\n    {\n      \"performerUsersIsWorkflowOwner\": true\n    }\n  ]\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-22T14:10:37.697Z",
+            "updatedAt": "2026-12-22T14:29:12.977Z"
+        }
+    ],
+    "documentTemplates": [
+        {
+            "id": 1002001,
+            "name": "New Task",
+            "jsonSchema": {
+                "title": "Library card",
+                "type": "object",
+                "pdfRequired": false,
+                "signRequired": false,
+                "forceRedirect": true,
+                "calcTriggers": [],
+                "finalScreen": {
+                    "title": "() => `<p>Your request has been sent.</p>`",
+                    "subtitle": "  "
+                },
+                "properties": {
+                    "request": {
+                        "type": "object",
+                        "description": "Your details",
+                        "properties": {
+                            "fullName": {
+                                "type": "string",
+                                "description": "Full name"
+                            },
+                            "email": {
+                                "type": "string",
+                                "description": "Email"
+                            },
+                            "branch": {
+                                "type": "string",
+                                "control": "select",
+                                "description": "Library branch",
+                                "options": [
+                                    {
+                                        "id": "central",
+                                        "name": "Central library"
+                                    },
+                                    {
+                                        "id": "north",
+                                        "name": "North branch"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "fullName",
+                            "email",
+                            "branch"
+                        ]
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"title\": \"Library card\",\n  \"type\": \"object\",\n  \"pdfRequired\": false,\n  \"signRequired\": false,\n  \"forceRedirect\": true,\n  \"calcTriggers\": [],\n  \"finalScreen\": { \"title\": \"() => `<p>Your request has been sent.</p>`\", \"subtitle\": \"  \" },\n  \"properties\": {\n    \"request\": {\n      \"type\": \"object\",\n      \"description\": \"Your details\",\n      \"properties\": {\n        \"fullName\": { \"type\": \"string\", \"description\": \"Full name\" },\n        \"email\": { \"type\": \"string\", \"description\": \"Email\" },\n        \"branch\": {\n          \"type\": \"string\",\n          \"control\": \"select\",\n          \"description\": \"Library branch\",\n          \"options\": [\n            { \"id\": \"central\", \"name\": \"Central library\" },\n            { \"id\": \"north\", \"name\": \"North branch\" }\n          ]\n        }\n      },\n      \"required\": [\"fullName\", \"email\", \"branch\"]\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "accessJsonSchema": {
+                "inboxes": {
+                    "workflowCreator": false
+                },
+                "workflowFiles": {
+                    "workflowCreator": false
+                }
+            },
+            "additionalDataToSign": null,
+            "createdAt": "2026-12-22T14:10:37.697Z",
+            "updatedAt": "2026-12-22T14:29:12.977Z"
+        }
+    ],
+    "gatewayTemplates": [],
+    "eventTemplates": [
+        {
+            "id": 1002001,
+            "eventTypeId": 3,
+            "name": "New Event",
+            "description": "",
+            "jsonSchema": {
+                "saveToRegisters": {
+                    "registerId": 200,
+                    "keyId": 200,
+                    "map": {
+                        "fullName": "documents.1002001.data.request.fullName",
+                        "email": "documents.1002001.data.request.email",
+                        "branch": "documents.1002001.data.request.branch"
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"saveToRegisters\": {\n    \"registerId\": 200,\n    \"keyId\": 200,\n    \"map\": {\n      \"fullName\": \"documents.1002001.data.request.fullName\",\n      \"email\": \"documents.1002001.data.request.email\",\n      \"branch\": \"documents.1002001.data.request.branch\"\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-22T14:10:37.697Z",
+            "updatedAt": "2026-12-22T14:29:12.977Z"
+        }
+    ]
+}
