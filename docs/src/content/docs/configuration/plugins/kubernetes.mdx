@@ -104,7 +104,33 @@ Next to `plugins`, the file can have `registry`, the address of your npm registr
 
 ## Other services
 
-For `event` and `external-reader`, use the same steps with `liquio-event-secret-config` and `event`, or `liquio-external-reader-secret-config` and `external-reader`. Keep `pluginsDir`: it is required there. For these two services, the chart ignores plugin settings in the values file.
+The `event` and `external-reader` services have their own network policies. First allow the download for the service that gets the plugin. Without the rule, its pod stays in `Init`, and no error names the cause.
+
+For `event`:
+
+```yaml
+networkPolicy:
+  egress:
+    external:
+      event:
+        - cidr: 0.0.0.0/0
+          ports: [443]
+```
+
+For `external-reader`:
+
+```yaml
+networkPolicy:
+  egress:
+    external:
+      external-reader:
+        - cidr: 0.0.0.0/0
+          ports: [443]
+```
+
+The caution in [Allow the download](#allow-the-download) applies to these rules too.
+
+Then use the same steps with `liquio-event-secret-config` and `event`, or `liquio-external-reader-secret-config` and `external-reader`. Keep `pluginsDir`: it is required there. For these two services, the chart ignores plugin settings in the values file.
 
 For `task`, a list in the Secret replaces `config.task.plugins`.
 
