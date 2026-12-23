@@ -210,8 +210,6 @@ config:
 
 ## Turn on TLS to PostgreSQL
 
-This block is not tested yet.
-
 There is no single switch, but the database settings of each service can be extended. Add these entries under the `config` key in `external-values.yaml`, next to `database`, `rabbitmq` and `redis`.
 
 ```yaml
@@ -262,7 +260,7 @@ kubectl rollout restart deployment --namespace liquio
 
 ## TLS to RabbitMQ
 
-This setup is not tested. Before running the script, export the scheme.
+Before running the script, export the scheme.
 
 ```bash
 export RABBITMQ_SCHEME=amqps

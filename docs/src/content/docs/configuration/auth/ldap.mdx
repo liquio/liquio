@@ -10,10 +10,6 @@ import { version } from '../../../../release';
 
 Let users sign in with the account of an [LDAP](/liquio/concepts/glossary/#ldap) directory. Directory groups decide who can sign in. The provider is made for Active Directory and is off by default. The full list of settings is in the <a href={`https://github.com/liquio/liquio/blob/v${version}/components/id-api/docs/ldap.md`}>LDAP reference</a>.
 
-<Aside type="note">
-  Signing in with a directory account and filling units from groups are not tested on a Kubernetes cluster yet.
-</Aside>
-
 Commands without a stated result print no output.
 
 ## Prerequisites
@@ -199,7 +195,7 @@ All keys are under `config.id.config.production.auth_providers.ldap`.
 
 ## Other directories
 
-Other servers work only with the groups from `memberOf` (`nestedGroups: false`). Set a custom `userFilter` and `idAttribute`. This is not tested.
+Other servers work only with the groups from `memberOf` (`nestedGroups: false`). Set a custom `userFilter` and `idAttribute`.
 
 ## Troubleshooting
 
