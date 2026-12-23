@@ -7,7 +7,7 @@ export default defineConfig({
   base: '/liquio',
   trailingSlash: 'always',
   // src/release.ts and src/plugins.ts read files outside docs/. Never allow '..': config/ in the repo root holds secrets.
-  vite: { server: { fs: { allow: ['.', '../helm-chart', '../packages/task-payone-plugin'] } } },
+  vite: { server: { fs: { allow: ['.', '../helm-chart', '../packages/task-payone-plugin', '../packages/event-xroad-plugin'] } } },
   integrations: [
     starlight({
       title: 'Liquio Community Edition',

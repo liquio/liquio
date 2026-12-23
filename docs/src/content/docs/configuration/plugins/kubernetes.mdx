@@ -6,7 +6,7 @@ sidebar:
 ---
 
 import { Aside, Code } from '@astrojs/starlight/components';
-import { payoneVersion } from '../../../../plugins';
+import { payoneVersion, xroadVersion } from '../../../../plugins';
 
 export const pluginsJson = `{
   "pluginsDir": "/var/www/plugins",
@@ -28,7 +28,31 @@ export const pluginsJson = `{
   ]
 }`;
 
-This page installs the PAYONE [plugin](/liquio/concepts/glossary/#plugin) in the service `task`. You need `jq`.
+export const xroadPluginsJson = `{
+  "pluginsDir": "/var/www/plugins",
+  "plugins": [
+    {
+      "package": "@liquio/event-xroad-plugin",
+      "version": "${xroadVersion}",
+      "isEnabled": true,
+      "name": "xroad",
+      "options": {
+        "trembitaUrl": "https://xroad.example.com",
+        "trembitaHeader": {
+          "service": {
+            "soapAction": "SOAP_ACTION",
+            "serviceCode": "SERVICE_CODE"
+          }
+        },
+        "serviceList": {},
+        "timeout": 20000,
+        "debug": false
+      }
+    }
+  ]
+}`;
+
+This page installs the PAYONE [plugin](/liquio/concepts/glossary/#plugin) in the service `task`. You need `jq`. For the other official plugin, see [X-Road plugin for `event`](#x-road-plugin-for-event).
 
 ## Allow the download
 
@@ -133,6 +157,31 @@ The caution in [Allow the download](#allow-the-download) applies to these rules 
 Then use the same steps with `liquio-event-secret-config` and `event`, or `liquio-external-reader-secret-config` and `external-reader`. Keep `pluginsDir`: it is required there. For these two services, the chart ignores plugin settings in the values file.
 
 For `task`, a list in the Secret replaces `config.task.plugins`.
+
+## X-Road plugin for `event`
+
+<Aside type="caution" title="Current limitation">
+  `event` can't load version {xroadVersion} of this plugin with this release. The steps below install it, but it doesn't run. The log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`, and `plugin-load-summary` where `loaded` is lower than `configured`.
+</Aside>
+
+Don't set an external service of `event` to use this plugin (`providerType` `plugin`). Because the plugin isn't loaded, `event` then fails to start.
+
+To configure the plugin:
+
+1. Allow the download for `event` with the rule in [Other services](#other-services). The plugin also calls the address in `trembitaUrl`, so add a rule for that address and port too.
+2. Follow the [install steps](#install) with this `plugins.json` (replace `SOAP_ACTION`, `SERVICE_CODE` and the address with your values), `liquio-event-secret-config` and `event`. In step 4 you see `secret/liquio-event-secret-config replaced`.
+
+   <Code lang="json" title="plugins.json" code={xroadPluginsJson} />
+
+3. [Check](#check) with `liquio-event` in place of `liquio-task`. You see `plugin-installer-done`, then `plugin-load-error`.
+
+| Option | Meaning |
+| --- | --- |
+| `trembitaUrl` | Required. Address of the X-Road server. |
+| `trembitaHeader.service` | Required. Settings for a service that isn't in `serviceList`: `soapAction` and `serviceCode`. |
+| `serviceList` | Settings by service name, with the same two fields. |
+| `timeout` | Time limit of a request, in milliseconds. Default: 20000. |
+| `debug` | `true` writes full request messages to the log. They can hold personal data. Default: `false`. |
 
 ## Good to know
 
