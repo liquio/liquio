@@ -446,7 +446,7 @@ CI runs on GitHub Actions (`.github/workflows/`):
 | **Release** (`release.yml`) | Pushes to `release/**` | Full Code Quality and E2E, a chart tag check, then the component images and the Helm chart. See [Releases](#releases). |
 | **Build and Push Images** (`docker-build.yml`) | Release workflow, or by hand | Builds and pushes `ghcr.io/liquio/<service>:<version>` for each version not yet published. |
 | **Helm** (`helm.yml`) | Pushes to `main` touching `helm-chart/`, and the Release workflow | Lints the chart (helm lint, kubeconform, kube-linter). Publishes it only when called from the Release workflow. |
-| **Docs** (`docs.yml`) | PRs to `main` and pushes to `main` | Builds the documentation site and checks its internal links. |
+| **Docs** (`docs.yml`) | Pushes to `main` and `release/**` | Builds the documentation site and checks its internal links; publishes it from `main`. |
 | **Publish to NPM** (`publish-npm.yml`) | After Code Quality passes on `main` | Publishes each `packages/*` package whose version isn't on npm yet. |
 | **GitLab mirror** (`gitlab-mirror.yml`) | Pushes to `main` | Mirrors `main` to GitLab. |
 
