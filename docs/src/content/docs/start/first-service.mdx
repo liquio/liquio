@@ -1,11 +1,11 @@
 ---
-title: Your first service
+title: 'Tutorial: create a service'
 description: Build a small service in Liquio by hand, in the admin panel.
 sidebar:
   order: 2
 ---
 
-Build a [service](/liquio/concepts/glossary/#service) that lets a person ask for a library card in the [cabinet](/liquio/concepts/glossary/#cabinet). Liquio saves each request. You build it by hand in the [admin panel](/liquio/concepts/glossary/#admin-panel), from four parts:
+Build a [service](/liquio/concepts/glossary/#service) that lets a person ask for a library card in the [cabinet](/liquio/concepts/glossary/#cabinet). Liquio saves each request. The service is built by hand in the [admin panel](/liquio/concepts/glossary/#admin-panel), from four parts:
 
 - a [register](/liquio/concepts/glossary/#register) that stores the requests
 - a [form](/liquio/concepts/glossary/#form) that the person fills in
@@ -14,13 +14,13 @@ Build a [service](/liquio/concepts/glossary/#service) that lets a person ask for
 
 It takes about 30 minutes.
 
-## Before you start
+## Prerequisites
 
-Finish the [Quick start](/liquio/start/quick-start/). Liquio must be running, and you need the two [key files](/liquio/concepts/glossary/#key-file) that it creates. The key files and their passwords are for use on your own computer only.
+Finish the [Quick start](/liquio/start/quick-start/). Liquio must be running, and the two [key files](/liquio/concepts/glossary/#key-file) that it creates are required. The key files and their passwords are for use on a local computer only.
 
-Liquio gives your register, [register key](/liquio/concepts/glossary/#register-key) and process their own numbers. Write each number down when you see it. In the code on this page, replace these words with your numbers:
+Liquio gives the register, [register key](/liquio/concepts/glossary/#register-key) and process their own numbers. Write each number down when it appears. In the code on this page, replace these words with those numbers:
 
-| Word | Your number |
+| Word | Number |
 |---|---|
 | `REGISTER_ID` | The number of the register |
 | `KEY_ID` | The number of the register key |
@@ -28,27 +28,27 @@ Liquio gives your register, [register key](/liquio/concepts/glossary/#register-k
 
 ## Create the register
 
-The admin panel and the cabinet use the same session. If you are still signed in to the cabinet as `demo`, sign out first.
+The admin panel and the cabinet use the same session. If still signed in to the cabinet as `demo`, sign out first.
 
-1. If you are signed in to the cabinet, select **Exit** at the top right. You leave the cabinet.
+1. If signed in to the cabinet, select **Exit** at the top right. The cabinet closes.
 2. Open `http://localhost:8082` and sign in with `config/admin.p12` and the password `admin`. The admin panel opens.
-3. Open `http://localhost:8082/registry`. You see the list of registers.
+3. Open `http://localhost:8082/registry`. The list of registers appears.
 4. Select **Create**. The **New Register** window opens.
-5. Enter `Library` in **Name**. You see the name in the field.
-6. Enter `Library` in **Name of the registry in the cabinet**. You see the name in the field.
+5. Enter `Library` in **Name**.
+6. Enter `Library` in **Name of the registry in the cabinet**.
 7. Select **Save**. The register appears in the list.
 8. Write down the number under the name `Library`. This is `REGISTER_ID`.
-9. Select the register. You see its list of keys, which is empty.
+9. Select the register. Its list of keys appears, which is empty.
 
 ## Create the register key
 
-A register key holds [records](/liquio/concepts/glossary/#record) with the same fields. The window has three code fields. For each one, you open a code editor, replace all of its text and close it with **×**.
+A register key holds [records](/liquio/concepts/glossary/#record) with the same fields. The window has three code fields. For each one, open a code editor, replace all of its text and close it with **×**.
 
 1. Select **Create**. The **Key settings** window opens.
 
    ![The **Key settings** window of a new key: **Contains personal data** is already on. Below are **Edit visual** under **Schema** and one **Edit javascript** button under each of the two functions.](../../../assets/tutorial-key-settings.png)
 
-2. Enter `Library cards` in **Name**. You see the name in the field.
+2. Enter `Library cards` in **Name**.
 3. Check that **Contains personal data** is on. The switch is on for a new key.
 4. Under **Schema**, select **Edit visual**. A code editor opens.
 5. Replace all the text with this code, then select **×**. The editor closes.
@@ -84,24 +84,24 @@ A register key holds [records](/liquio/concepts/glossary/#record) with the same 
 
 ## Give access to the records
 
-Without this step, nobody sees the saved records. Access is given to a [unit](/liquio/concepts/glossary/#unit). The `admin` user belongs to the unit **System admin**.
+Without this step, the saved records are not visible to any user. Access is given to a [unit](/liquio/concepts/glossary/#unit). The `admin` user belongs to the unit **System admin**.
 
-1. In the row of your key, select the **Access** icon. The **Edit access rights to the key** window opens with one empty unit row.
-2. In **Unit**, select **System admin**. You see the unit in the field.
+1. In the row of the key, select the **Access** icon. The **Edit access rights to the key** window opens with one empty unit row.
+2. In **Unit**, select **System admin**.
 3. Turn on **View**. The switch is on.
 4. Select **Save**. The window closes.
 
 ## Create the process
 
-1. Open `http://localhost:8082/workflow`. You see the list of processes.
+1. Open `http://localhost:8082/workflow`. The list of processes appears.
 2. Select **Create**. A window opens.
-3. Enter `Library card` in **Process Name**. You see the name in the field.
+3. Enter `Library card` in **Process Name**.
 4. Select **Continue**. A diagram with a start event, a thin circle, opens.
-5. Write down the number at the end of the page address. This is the number of your process.
+5. Write down the number at the end of the page address. This is the process number.
 6. In the toolbar on the left of the diagram, select the rectangle, then select a place to the right of the start event. A [task](/liquio/concepts/glossary/#task) appears.
 7. In the same toolbar, select the circle with a double line, then select a place to the right of the task. An intermediate event appears.
 8. If the **Select a type:** window opens, select **request**. The window closes.
-9. Select the intermediate event. In the panel on the right, check that **Event Type** is **request**. If it isn't, select **request**.
+9. Select the intermediate event. In the panel on the right, check that **Event Type** is **request**. If it is not, select **request**.
 10. In the toolbar, select the circle with a thick line, then select a place to the right of the event. An end event appears.
 11. In the toolbar, select the connect tool, which has arrows as its icon. Select the start event, then the task. A line with an arrow joins them.
 12. Select the connect tool again. Select the task, then the intermediate event. A line joins them.
@@ -110,9 +110,9 @@ Without this step, nobody sees the saved records. Access is given to a [unit](/l
 
 ## Add the form
 
-1. Select the task. The panel on the right shows `task-` and a number. The number is `TASK_ID`: your process number followed by `001`.
-2. In the panel, select **Edit form**. An editor opens. If you see a visual editor, select the `{ }` tab.
-3. Replace all the text with this code. You see the new code in the editor.
+1. Select the task. The panel on the right shows `task-` and a number. The number is `TASK_ID`: the process number followed by `001`.
+2. In the panel, select **Edit form**. An editor opens. If a visual editor appears, select the `{ }` tab.
+3. Replace all the text with this code.
 
    ```json
    {
@@ -160,7 +160,7 @@ The event copies the answers from the form to the register.
 
 1. Select the intermediate event on the diagram. The panel on the right shows **Event Type** with the value **request**.
 2. In the panel, select **Event schema**. A code editor opens.
-3. Replace all the text with this code. Put your numbers in place of `REGISTER_ID`, `KEY_ID` and all three `TASK_ID`.
+3. Replace all the text with this code. Put the recorded numbers in place of `REGISTER_ID`, `KEY_ID` and all three `TASK_ID`.
 
    ```json
    {
@@ -187,55 +187,55 @@ A new process is stopped: the **Stop Process** switch is on.
 2. Turn **Stop Process** off. The switch is off.
 3. Select **Save** at the top right. The button becomes inactive.
 
-   ![The finished process: start event, task, intermediate event and end event joined by arrows. On the right, **Stop Process** is off and **Save** is inactive. Your **Workflow Id** can differ.](../../../assets/tutorial-process-diagram.png)
+   ![The finished process: start event, task, intermediate event and end event joined by arrows. On the right, **Stop Process** is off and **Save** is inactive. The **Workflow Id** value can differ.](../../../assets/tutorial-process-diagram.png)
 
 ## Use the service
 
-1. Select your name at the top right, then **Exit**. You leave the admin panel.
+1. Select the user name at the top right, then **Exit**. The admin panel closes.
 2. Open `http://localhost:8081` and sign in with `config/demo.p12` and the password `demo`. The cabinet opens.
-3. Select **Order service**. You see the list of services.
+3. Select **Order service**. The list of services appears.
 4. Select **Library card**. The form opens. The service has no category, so it is at the top level of the list.
 
    ![The **Library card** form in the cabinet: under **Your details** are **Full name**, **Email** and a list with no visible label, which is **Library branch**. **Finish** is at the bottom left.](../../../assets/tutorial-cabinet-form.png)
 
-5. Enter `Jane Doe` in **Full name**. You see the name in the field.
-6. Enter `jane.doe@example.com` in **Email**. You see the address in the field.
-7. In **Library branch**, select **Central library**. You see it in the field.
-8. Select **Finish**. You see **Your request has been sent.**
+5. Enter `Jane Doe` in **Full name**.
+6. Enter `jane.doe@example.com` in **Email**.
+7. In **Library branch**, select **Central library**.
+8. Select **Finish**. **Your request has been sent.** appears.
 
 ## See the record
 
-1. Select **Exit** at the top right. You leave the cabinet.
+1. Select **Exit** at the top right. The cabinet closes.
 2. Open `http://localhost:8081` and sign in with `config/admin.p12` and the password `admin`. The cabinet opens.
-3. Open `http://localhost:8081/registry`. You see the list of registers.
-4. Select **Library cards**. You see a record with `Jane Doe`, `jane.doe@example.com` and `central`.
+3. Open `http://localhost:8081/registry`. The list of registers appears.
+4. Select **Library cards**. A record appears with `Jane Doe`, `jane.doe@example.com` and `central`.
 
 ## Compare with the finished service
 
-The repository has a finished copy of this service in two files. They use their own numbers (register `200`, key `200`, process `1002`), so they don't change your service.
+The repository has a finished copy of this service in two files. They use their own numbers (register `200`, key `200`, process `1002`), so they do not change the service built above.
 
 1. Open [register-200-200.dat](https://github.com/liquio/liquio/blob/main/examples/register-200-200.dat) and select **Download raw file**. The file is saved.
 2. Download [workflow-1002.bpmn](https://github.com/liquio/liquio/blob/main/examples/workflow-1002.bpmn) in the same way. The file is saved.
-3. Open `http://localhost:8082/registry`. If you see a sign-in page, sign in as `admin`. You see the list of registers.
+3. Open `http://localhost:8082/registry`. If a sign-in page appears, sign in as `admin`. The list of registers appears.
 4. Select **Import** and choose `register-200-200.dat`. The **Import Registry Keys** window opens.
-5. Select **Import**. You see **Import successful**. Close the window.
+5. Select **Import**. **Import successful** appears. Close the window.
 
-   Reload the page. You see a second register named **Library**.
-6. Open `http://localhost:8082/workflow`. You see the list of processes.
+   Reload the page. A second register named **Library** appears.
+6. Open `http://localhost:8082/workflow`. The list of processes appears.
 7. Select **Import**. A window opens.
-8. Select **Continue** and choose `workflow-1002.bpmn`. You see **Service import completed successfully**.
+8. Select **Continue** and choose `workflow-1002.bpmn`. **Service import completed successfully** appears.
 
-Import the register first, because the process refers to its key. Open both copies and compare them with yours. The files hold no records and no access rights. The cabinet now lists two services named **Library card**.
+Import the register first, because the process refers to its key. Open both copies and compare them with the ones built above. The files hold no records and no access rights. The cabinet now lists two services named **Library card**.
 
-## If something goes wrong
+## Troubleshooting
 
 ### The service is not in the list
 
-The process is still stopped, or the change is not saved. Sign in to the admin panel, open your process and select an empty place on the diagram. Check that **Stop Process** is off, then select **Save**.
+The process is still stopped, or the change is not saved. Sign in to the admin panel, open the process and select an empty place on the diagram. Check that **Stop Process** is off, then select **Save**.
 
 ### The record is missing
 
-- Check the numbers in the event schema. `registerId`, `keyId` and each `TASK_ID` must match the numbers that you wrote down.
+- Check the numbers in the event schema. `registerId`, `keyId` and each `TASK_ID` must match the recorded numbers.
 - Check that the key gives **View** to **System admin**.
 - Read the process log at `http://localhost:8082/workflow/journal`. It shows the steps of each process and their errors.
 
@@ -243,7 +243,7 @@ The process is still stopped, or the change is not saved. Sign in to the admin p
 
 `Обов'язкове поле` means "Required field": the field is empty. Fill it in, then select **Save** again.
 
-## What you built
+## Result
 
 - The [register](/liquio/concepts/glossary/#register) `Library` with the [register key](/liquio/concepts/glossary/#register-key) `Library cards`, which holds one [record](/liquio/concepts/glossary/#record) for each request.
 - Access for a [unit](/liquio/concepts/glossary/#unit) to read those records.

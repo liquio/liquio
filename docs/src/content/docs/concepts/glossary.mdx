@@ -7,7 +7,7 @@ sidebar:
 
 ## Admin panel
 
-The web application where you build services and manage users and registers. You build the library card service here.
+The web application where the administrator builds services and manages users and registers. The library card service is built here.
 
 ## Application
 
@@ -19,11 +19,11 @@ The web application where people and businesses start services and complete thei
 
 ## Certificate authority
 
-The key and certificate that sign [key files](#key-file). Liquio accepts a key file only if a certificate authority that it trusts signed it. The setup script makes one for your computer, and on Kubernetes it is kept in a [Secret](#secret).
+The key and certificate that sign [key files](#key-file). Liquio accepts a key file only if a certificate authority that it trusts signed it. The setup script makes one for the local computer, and on Kubernetes it is kept in a [Secret](#secret).
 
 ## Demo user
 
-A sample user for trying Liquio on one computer. You sign in as this user with `config/demo.p12` and the password `demo`, for example to ask for a library card. Don't use it for real data.
+A sample user for trying Liquio on one computer. This user signs in with `config/demo.p12` and the password `demo`, for example to ask for a library card. Do not use it for real data.
 
 ## Document
 
@@ -43,7 +43,7 @@ A point in a [process](#process) where paths split or join. For example, a proce
 
 ## Helm chart
 
-A package that installs an application on a Kubernetes cluster. The Liquio chart installs the services, and you change its settings in a values file.
+A package that installs an application on a Kubernetes cluster. The Liquio chart installs the services, and its settings are changed in a values file.
 
 ## Ingress
 
@@ -51,7 +51,7 @@ The Kubernetes object that sends requests from outside the cluster to a service,
 
 ## Key file
 
-A file with a private key and a certificate that you use to sign in, such as `admin.p12`. A password protects it. It has nothing to do with a [register key](#register-key).
+A file with a private key and a certificate that are used to sign in, such as `admin.p12`. A password protects it. It has nothing to do with a [register key](#register-key).
 
 ## LDAP
 
@@ -75,7 +75,7 @@ What Kubernetes runs: one or more containers that work together. Each Liquio ser
 
 ## Process
 
-The sequence of [tasks](#task), [events](#event) and [gateways](#gateway) that carries out a service. The word has two meanings: the template that you draw once in the [admin panel](#admin-panel), and a running copy of it, called an [application](#application). `Library card` is one template, and each reader's request is one application of it.
+The sequence of [tasks](#task), [events](#event) and [gateways](#gateway) that carries out a service. The word has two meanings: the template that is drawn once in the [admin panel](#admin-panel), and a running copy of it, called an [application](#application). `Library card` is one template, and each reader's request is one application of it.
 
 ## Record
 
@@ -99,11 +99,11 @@ A description, written as JSON, of the fields that data can have and their types
 
 ## Secret
 
-A Kubernetes object that stores passwords, keys and tokens. Liquio services read their secret settings from Secrets. Back them up with your data.
+A Kubernetes object that stores passwords, keys and tokens. Liquio services read their secret settings from Secrets. Back them up together with the data.
 
 ## Service
 
-Something that people can ask for in the [cabinet](#cabinet), such as a library card. You build it from a [process](#process), [forms](#form) and [registers](#register). The word also means one of the programs that make up Liquio, such as `task`.
+Something that people can ask for in the [cabinet](#cabinet), such as a library card. It is built from a [process](#process), [forms](#form) and [registers](#register). The word also means one of the programs that make up Liquio, such as `task`.
 
 ## Task
 

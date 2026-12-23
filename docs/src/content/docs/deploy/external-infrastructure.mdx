@@ -1,6 +1,6 @@
 ---
 title: Use external infrastructure
-description: Run Liquio with infrastructure that you manage yourself.
+description: Run Liquio with separately managed infrastructure.
 sidebar:
   order: 2
 ---
@@ -8,20 +8,22 @@ sidebar:
 import { Aside, Code } from '@astrojs/starlight/components';
 import { version } from '../../../release';
 
-Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deploy on Kubernetes](/liquio/deploy/kubernetes/) page. Write `my-values.yaml` and create the TLS [Secret](/liquio/concepts/glossary/#secret) as described there.
+Use external PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deploy on Kubernetes](/liquio/deploy/kubernetes/) page. Write `my-values.yaml` and create the TLS [Secret](/liquio/concepts/glossary/#secret) as described there.
+
+Commands without a stated result print no output.
 
 <Aside type="caution">
   - Keep all three servers in a private network.
-  - Let only the cluster connect to Redis, with a firewall or a security group. Liquio can't use a password or TLS for Redis, and whoever can write to it can act as any signed-in user.
+  - Let only the cluster connect to Redis, with a firewall or a security group. Liquio cannot use a password or TLS for Redis, and whoever can write to it can act as any signed-in user.
   - Without the TLS settings below, passwords and personal data travel unencrypted.
 </Aside>
 
-The [network policies](/liquio/concepts/glossary/#network-policy) of the chart let [pods](/liquio/concepts/glossary/#pod) reach external servers over IPv4 on the ports in your values.
+The [network policies](/liquio/concepts/glossary/#network-policy) of the chart let [pods](/liquio/concepts/glossary/#pod) reach external servers over IPv4 on the ports in the values.
 
 ## Prepare the servers
 
-1. On PostgreSQL, connect as an administrator with `psql`. You see the `postgres=#` prompt.
-2. Create a user. You see `CREATE ROLE`.
+1. On PostgreSQL, connect as an administrator with `psql`. The `postgres=#` prompt appears.
+2. Create a user. Expected output: `CREATE ROLE`.
 
    ```sql
    CREATE USER liquio;
@@ -33,7 +35,7 @@ The [network policies](/liquio/concepts/glossary/#network-policy) of the chart l
    \password liquio
    ```
 
-4. Create the six databases. You see `CREATE DATABASE` six times.
+4. Create the six databases. Expected output: `CREATE DATABASE` six times.
 
    ```sql
    CREATE DATABASE id OWNER liquio;
@@ -44,7 +46,7 @@ The [network policies](/liquio/concepts/glossary/#network-policy) of the chart l
    CREATE DATABASE persist_link OWNER liquio;
    ```
 
-5. Add the extensions that the `id` and `bpmn` databases need. You see `CREATE EXTENSION` after each one.
+5. Add the extensions that the `id` and `bpmn` databases need. Expected output: `CREATE EXTENSION` after each one.
 
    ```sql
    \c id
@@ -55,27 +57,27 @@ The [network policies](/liquio/concepts/glossary/#network-policy) of the chart l
    CREATE EXTENSION pg_trgm;
    ```
 
-6. On the RabbitMQ server, enter a password for the new user. Type it and press Enter. Nothing shows while you type, and it stays out of the shell history.
+6. On the RabbitMQ server, enter a password for the new user. Type it and press Enter. Nothing shows during typing, and the password stays out of the shell history.
 
    ```bash
    read -rs RABBITMQ_PASSWORD
    ```
 
-7. Create the user. The password goes to the command through a pipe, not as an argument. You see `Done.`
+7. Create the user. The password goes to the command through a pipe, not as an argument. Expected output: `Done.`
 
    ```bash
    printf '%s\n' "$RABBITMQ_PASSWORD" | rabbitmqctl add_user liquio
    ```
 
-   If RabbitMQ runs in a Docker container, put `docker exec -i <container>` before `rabbitmqctl`. Don't add `-` at the end of the command, because `-` becomes the password.
+   If RabbitMQ runs in a Docker container, put `docker exec -i <container>` before `rabbitmqctl`. Do not add `-` at the end of the command, because `-` becomes the password.
 
-8. Remove the password from the shell. You see no output.
+8. Remove the password from the shell.
 
    ```bash
    unset RABBITMQ_PASSWORD
    ```
 
-9. Allow the user to use the default virtual host. You see that the permissions are set.
+9. Allow the user to use the default virtual host. The output states that the permissions are set.
 
    ```bash
    rabbitmqctl set_permissions -p / liquio ".*" ".*" ".*"
@@ -83,34 +85,34 @@ The [network policies](/liquio/concepts/glossary/#network-policy) of the chart l
 
 ## Create the Secrets
 
-The chart can't create the Secrets for your servers, so the script `scripts/create-secrets.sh` does. It creates 17 Secrets with random tokens and keys, and with your passwords. It changes nothing if any of them exists.
+The chart does not create Secrets for external servers. The script `scripts/create-secrets.sh` creates them: 17 Secrets with random tokens and keys, and with the server passwords. It changes nothing if any of them exists.
 
-- The [namespace](/liquio/concepts/glossary/#namespace) must already exist. If you don't have it, run `kubectl create namespace liquio`. You see `namespace/liquio created`.
+- The [namespace](/liquio/concepts/glossary/#namespace) must already exist. If it does not exist, run `kubectl create namespace liquio`. Expected output: `namespace/liquio created`.
 - To use another kubeconfig, export `KUBECONFIG`, or type its path when the script asks.
-- You need `bash`, `kubectl`, `jq` 1.6 or newer, `openssl` and `base64`.
-- Run the script on a computer that only you use.
+- Required tools: `bash`, `kubectl`, `jq` 1.6 or newer, `openssl` and `base64`.
+- Run the script on a computer that no other person uses.
 
-1. Download the release. You see a new `liquio` directory, and your terminal is in it. If you already have this release, skip this step and go to its `liquio` directory.
+1. Download the release. A new `liquio` directory is created, and the shell moves into it. If this release is already downloaded, skip this step and go to its `liquio` directory.
 
    <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git && cd liquio`} />
 
-   You can read the <a href={`https://github.com/liquio/liquio/blob/v${version}/scripts/create-secrets.sh`}>script</a> first.
+   Read the <a href={`https://github.com/liquio/liquio/blob/v${version}/scripts/create-secrets.sh`}>script</a> first if needed.
 
-2. Run the script. You see the checks of your tools and your cluster, and then questions.
+2. Run the script. It prints the checks of the tools and the cluster, and then asks questions.
 
    ```bash
    ./scripts/create-secrets.sh
    ```
 
-3. Answer the questions. Press Enter to accept the value in brackets. Passwords don't show while you type. You see a summary.
-4. Check the cluster and the namespace in the summary, then type `y`. You see `Created Secret` 17 times.
-5. Go back to the directory with `my-values.yaml`. The install and backup commands run there. You see no output.
+3. Answer the questions. Press Enter to accept the value in brackets. Passwords do not show during typing. A summary appears.
+4. Check the cluster and the namespace in the summary, then type `y`. Expected output: `Created Secret` 17 times.
+5. Go back to the directory with `my-values.yaml`. The install and backup commands run there.
 
    ```bash
    cd ..
    ```
 
-   If you skipped step 1, change to that directory instead.
+   If step 1 was skipped, change to that directory instead.
 
 ### Run it without questions
 
@@ -130,7 +132,7 @@ Export these variables to skip the questions. Run the commands below in the `liq
 | `RABBITMQ_PASSWORD` | none, required | RabbitMQ password |
 | `NONINTERACTIVE` | `false` | `true` asks nothing, not even for confirmation |
 
-1. Enter the PostgreSQL password. Type it and press Enter. Nothing shows while you type, and it stays out of the shell history.
+1. Enter the PostgreSQL password. Type it and press Enter. Nothing shows during typing, and the password stays out of the shell history.
 
    ```bash
    read -rs POSTGRES_PASSWORD && export POSTGRES_PASSWORD
@@ -142,19 +144,19 @@ Export these variables to skip the questions. Run the commands below in the `liq
    read -rs RABBITMQ_PASSWORD && export RABBITMQ_PASSWORD
    ```
 
-3. Run the script with your RabbitMQ host. You see `Created Secret` 17 times.
+3. Run the script with the RabbitMQ host. Expected output: `Created Secret` 17 times.
 
    ```bash
    NONINTERACTIVE=true RABBITMQ_HOST=rabbitmq.example.com ./scripts/create-secrets.sh
    ```
 
-4. Remove the passwords from the shell. You see no output.
+4. Remove the passwords from the shell.
 
    ```bash
    unset POSTGRES_PASSWORD RABBITMQ_PASSWORD
    ```
 
-5. Go back to the directory with `my-values.yaml`. You see no output.
+5. Go back to the directory with `my-values.yaml`.
 
    ```bash
    cd ..
@@ -162,13 +164,13 @@ Export these variables to skip the questions. Run the commands below in the `liq
 
 ### If the script stops
 
-If you see `These Secrets already exist`, the script changed nothing. After a run that stopped halfway **before the first install**, delete exactly the named Secrets by hand and run the script again. The script prints the command for this. Once Liquio has been installed with them, never delete them: a new [register](/liquio/concepts/glossary/#register) encryption key makes encrypted records unreadable. To change a database password later, edit the Secrets. Don't run the script for that.
+If the script prints `These Secrets already exist`, the script changed nothing. After a run that stopped halfway **before the first install**, delete exactly the named Secrets by hand and run the script again. The script prints the command for this. Once Liquio has been installed with them, never delete them: a new [register](/liquio/concepts/glossary/#register) encryption key makes encrypted records unreadable. To change a database password later, edit the Secrets. Do not run the script for that.
 
 [Back up the Secrets](/liquio/deploy/kubernetes/#secrets) now.
 
 ## Set the values
 
-Create `external-values.yaml` with your server addresses. Don't put passwords in it.
+Create `external-values.yaml` with the server addresses. Do not put passwords in it.
 
 ```yaml
 postgresql:
@@ -195,7 +197,7 @@ config:
     port: 6379
 ```
 
-The `notification` service doesn't use `config.database.port`. If your PostgreSQL port isn't 5432, also add this entry under `config`, with your port. If you turn on TLS, use the `notification` entry from the next section instead.
+The `notification` service does not use `config.database.port`. If the PostgreSQL port is not 5432, also add this entry under `config`, with that port. If TLS is turned on, use the `notification` entry from the next section instead.
 
 ```yaml
 config:
@@ -210,7 +212,7 @@ config:
 
 This block is not tested yet.
 
-There is no single switch, but you can extend the database settings of each service. Add these entries under the `config` key in `external-values.yaml`, next to `database`, `rabbitmq` and `redis`.
+There is no single switch, but the database settings of each service can be extended. Add these entries under the `config` key in `external-values.yaml`, next to `database`, `rabbitmq` and `redis`.
 
 ```yaml
 config:
@@ -241,7 +243,7 @@ config:
 
 - `ca` is the public certificate of the authority that signed the server certificate. Leave it out if that authority is publicly trusted.
 - `config.database.host` must be a DNS name that the server certificate lists, not an IP address. With an IP address, the `persist-link` and `task` services reject the certificate.
-- `notification` doesn't use `config.database.port`. For a port other than 5432, replace the `notification` entry in the block above with this one, and set your port:
+- `notification` does not use `config.database.port`. For a port other than 5432, replace the `notification` entry in the block above with this one, and set the port:
 
   ```yaml
     notification:
@@ -252,7 +254,7 @@ config:
             dialectOptions: *tls
   ```
 
-An upgrade doesn't restart the services when only these settings change. If Liquio already runs, restart them after the upgrade. You see `restarted` for each deployment.
+An upgrade does not restart the services when only these settings change. If Liquio already runs, restart them after the upgrade. Expected output: `restarted` for each deployment.
 
 ```bash
 kubectl rollout restart deployment --namespace liquio
@@ -260,17 +262,17 @@ kubectl rollout restart deployment --namespace liquio
 
 ## TLS to RabbitMQ
 
-This setup is not tested. Before you run the script, export the scheme. You see no output.
+This setup is not tested. Before running the script, export the scheme.
 
 ```bash
 export RABBITMQ_SCHEME=amqps
 ```
 
-The port then defaults to 5671. Set your TLS port in `config.rabbitmq.port` too. The server certificate must be publicly trusted, because the chart has no setting for your own authority here.
+The port then defaults to 5671. Set the TLS port in `config.rabbitmq.port` too. The server certificate must be publicly trusted, because the chart has no setting for a private authority here.
 
 ## Install
 
-Install the chart with both values files. At the end you see `STATUS: deployed`.
+Install the chart with both values files. The output ends with `STATUS: deployed`.
 
 <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio -f my-values.yaml -f external-values.yaml --timeout 15m`} />
 
@@ -302,9 +304,9 @@ Names are for the release `liquio`. A value that appears in two places must be t
 
 ## Known limits
 
-- The job `update-client-redirects` always connects to the bundled database. With your own server it only logs an error. The success message after the error is wrong. Its Secret `liquio-infra-secrets` must still exist.
-- An upgrade doesn't add new Secret keys in this mode. Compare your Secrets with the release notes.
-- After you change the domain, update the sign-in addresses yourself. Run this in the `id` database, with your domain. You see `UPDATE 1`.
+- The job `update-client-redirects` always connects to the bundled database. With an external server it only logs an error. The success message after the error is wrong. Its Secret `liquio-infra-secrets` must still exist.
+- An upgrade does not add new Secret keys in this mode. Compare the Secrets with the release notes.
+- After a domain change, update the sign-in addresses manually. Run this in the `id` database, with the new domain. Expected output: `UPDATE 1`.
 
   ```sql
   UPDATE clients

@@ -92,7 +92,7 @@ npm run test:ui
 
 ## Kubernetes Setup
 
-To install Liquio, follow the [Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/). It has a section for a [trial on minikube](https://liquio.github.io/liquio/deploy/kubernetes/#try-it-on-minikube).
+To install Liquio, follow the [Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/). It has a section for a [trial on minikube](https://liquio.github.io/liquio/deploy/kubernetes/#local-trial-with-minikube).
 
 To run your own code on minikube, build your own images:
 
