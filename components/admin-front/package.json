@@ -191,7 +191,6 @@
     "@lifayt/material-ui-chip-input": {
       "@mui/material": "$@mui/material"
     },
-    "@ckeditor/ckeditor5-clipboard": "46.1.1",
     "@types/react": "^19.2.0",
     "braces": "3.0.3",
     "enzyme": {
