@@ -53,6 +53,10 @@ The Kubernetes object that sends requests from outside the cluster to a service,
 
 A file with a private key and a certificate that you use to sign in, such as `admin.p12`. A password protects it. It has nothing to do with a [register key](#register-key).
 
+## LDAP
+
+A protocol for reading a directory of users and groups, such as Active Directory. Liquio can let users sign in with their directory account.
+
 ## Namespace
 
 A named part of a Kubernetes cluster that keeps the objects of one application together. The guides use the namespace `liquio`.
@@ -60,6 +64,10 @@ A named part of a Kubernetes cluster that keeps the objects of one application t
 ## Network policy
 
 A Kubernetes rule that says which [pods](#pod) can connect to each other. The [Helm chart](#helm-chart) creates the policies. They work only if the network plugin of the cluster enforces them.
+
+## Plugin
+
+An npm package that adds a function to a Liquio service, such as a payment provider. The service installs and loads it when it starts.
 
 ## Pod
 

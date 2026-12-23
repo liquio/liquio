@@ -1,0 +1,31 @@
+---
+title: Official plugins
+description: Plugins that Liquio publishes and that work with this release.
+sidebar:
+  order: 1
+---
+
+import { version } from '../../../../release';
+import { payoneVersion } from '../../../../plugins';
+
+A [plugin](/liquio/concepts/glossary/#plugin) is an npm package that a service installs and loads when it starts. There are three kinds:
+
+| Kind | Service |
+| --- | --- |
+| Payment provider | `task` |
+| External service | `event` |
+| Data source | `external-reader` |
+
+## Plugins for this release
+
+| Package | Version | Service | What it does |
+| --- | --- | --- | --- |
+| `@liquio/task-payone-plugin` | {payoneVersion} | `task` | Payments with the PAYONE hosted checkout. |
+
+The PAYONE plugin supports redirect checkout, payment status and cancel. It doesn't support card tokens, receipts or SMS confirmation.
+
+To install it, see [Install a plugin on Kubernetes](/liquio/configuration/plugins/kubernetes/).
+
+Taking payments isn't tested in this guide. For the payment settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/task-payone-plugin/README.md`}>README of the plugin</a>.
+
+To write your own plugin, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/plugin-sdk/README.md`}>Plugin SDK</a>.

@@ -6,8 +6,8 @@ export default defineConfig({
   site: 'https://liquio.github.io',
   base: '/liquio',
   trailingSlash: 'always',
-  // src/release.ts reads ../helm-chart/Chart.yaml. Never allow '..': config/ in the repo root holds secrets.
-  vite: { server: { fs: { allow: ['.', '../helm-chart'] } } },
+  // src/release.ts and src/plugins.ts read files outside docs/. Never allow '..': config/ in the repo root holds secrets.
+  vite: { server: { fs: { allow: ['.', '../helm-chart', '../packages/task-payone-plugin'] } } },
   integrations: [
     starlight({
       title: 'Liquio Community Edition',
@@ -22,6 +22,14 @@ export default defineConfig({
       sidebar: [
         { label: 'Get started', items: [{ autogenerate: { directory: 'start' } }] },
         { label: 'Deploy', items: [{ autogenerate: { directory: 'deploy' } }] },
+        {
+          label: 'Configuration',
+          items: [
+            'configuration/settings',
+            { label: 'Sign-in', items: [{ autogenerate: { directory: 'configuration/auth' } }] },
+            { label: 'Plugins', items: [{ autogenerate: { directory: 'configuration/plugins' } }] },
+          ],
+        },
         { label: 'Concepts', items: [{ autogenerate: { directory: 'concepts' } }] },
       ],
       plugins: [starlightLinksValidator()],
