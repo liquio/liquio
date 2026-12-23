@@ -6,30 +6,48 @@ description: Change the settings of a Liquio installation on Kubernetes.
 import { Aside, Code } from '@astrojs/starlight/components';
 import { version } from '../../../release';
 
-Change the settings of a Liquio installation that you made with the [Deployment guide](/liquio/deploy/kubernetes/). The other pages of this section use these steps.
+Change the settings of a Liquio installation made with [Deploy on Kubernetes](/liquio/deploy/kubernetes/). The other pages of this section use these steps.
+
+Commands without a stated result print no output.
 
 ## Where settings go
 
-- Settings that aren't secret go into `my-values.yaml`, under `config.<service>.<file>`. For example, `config.id.config` is the file `config.json` of the service `id-api`.
+- Settings that are not secret go into `my-values.yaml`, under `config.<service>.<file>`. For example, `config.id.config` is the file `config.json` of the service `id-api`.
 - Passwords and keys go into the [Secret](/liquio/concepts/glossary/#secret) `liquio-<service>-secret-config` of the service. For `id-api` it is `liquio-id-secret-config`.
+
+The `<service>` in `config.<service>.<file>` is not always the name of the service. `networkPolicy.egress.external` also has its own keys. A wrong key is ignored without an error.
+
+| Service | Key under `config` | Key under `networkPolicy.egress.external` |
+| --- | --- | --- |
+| `id-api` | `id` | `id-api` |
+| `admin-api` | `adminApi` | `admin-api` |
+| `admin-front` | `adminFront` | `admin-front` |
+| `cabinet-api` | `cabinetApi` | `cabinet-api` |
+| `cabinet-front` | `cabinetFront` | `cabinet-front` |
+| `external-reader` | `externalReader` | `external-reader` |
+| `pdf-generator` | `pdfGenerator` | `pdf-generator` |
+| `sign-tool` | `signTool` | `sign-tool` |
+| `persist-link` | `persist-link` | `persist-link` |
+| `task`, `event`, `manager`, `register`, `filestorage`, `notification` | same as the service | same as the service |
+| `gateway` | `gateway` | not supported: its policy ignores this setting |
 
 Each service merges its Secret over the values. Objects are merged. **Lists are replaced as a whole.**
 
-If a key such as `config` or `networkPolicy` is already in `my-values.yaml`, add the new settings under it. Don't write the same key twice.
+If a key such as `config` or `networkPolicy` is already in `my-values.yaml`, add the new settings under it. Do not write the same key twice.
 
 ## Apply changed values
 
-1. Run the upgrade command of the Deployment guide. You see `STATUS: deployed`. With your own servers, add `-f external-values.yaml`, as on [Use your own servers](/liquio/deploy/external-infrastructure/).
+1. Run the upgrade command of Deploy on Kubernetes. Expected output: `STATUS: deployed`. With external servers, add `-f external-values.yaml`, as on [Use external infrastructure](/liquio/deploy/external-infrastructure/).
 
    <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio -f my-values.yaml --timeout 15m`} />
 
-2. Restart the service. The chart doesn't restart [pods](/liquio/concepts/glossary/#pod) when only settings change. This example restarts `id-api`. You see `deployment.apps/liquio-id-api restarted`.
+2. Restart the service. The chart does not restart [pods](/liquio/concepts/glossary/#pod) when only settings change. This example restarts `id-api`. Expected output: `deployment.apps/liquio-id-api restarted`.
 
    ```bash
    kubectl rollout restart deployment/liquio-id-api -n liquio
    ```
 
-3. Wait for the restart. At the end you see `successfully rolled out`.
+3. Wait for the restart. The output ends with `successfully rolled out`.
 
    ```bash
    kubectl rollout status deployment/liquio-id-api -n liquio
@@ -39,14 +57,14 @@ If a key such as `config` or `networkPolicy` is already in `my-values.yaml`, add
 
 Never put a password or a key into the arguments of a command. Other users of the computer can see them.
 
-1. Back up the Secrets with the command in [Secrets](/liquio/deploy/kubernetes/#secrets). You see no output.
+1. Back up the Secrets with the command in [Secrets](/liquio/deploy/kubernetes/#secrets).
 2. Change one key of the Secret. The command reads the Secret, changes it with `jq` and writes it back:
 
    ```text
    kubectl get secret <name> -n liquio -o json | jq <change> | kubectl replace -f -
    ```
 
-   You see `secret/<name> replaced`. The next pages give the exact commands. You need [`jq`](https://jqlang.org/).
+   Expected output: `secret/<name> replaced`. The next pages give the exact commands. [`jq`](https://jqlang.org/) is required.
 3. Restart the service, as in [Apply changed values](#apply-changed-values).
 
 ## Outgoing connections

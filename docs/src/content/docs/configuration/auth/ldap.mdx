@@ -8,33 +8,35 @@ sidebar:
 import { Aside } from '@astrojs/starlight/components';
 import { version } from '../../../../release';
 
-Let users sign in with the account of your [LDAP](/liquio/concepts/glossary/#ldap) directory. Directory groups decide who can sign in. The provider is made for Active Directory and is off by default. The full list of settings is in the <a href={`https://github.com/liquio/liquio/blob/v${version}/components/id-api/docs/ldap.md`}>LDAP reference</a>.
+Let users sign in with the account of an [LDAP](/liquio/concepts/glossary/#ldap) directory. Directory groups decide who can sign in. The provider is made for Active Directory and is off by default. The full list of settings is in the <a href={`https://github.com/liquio/liquio/blob/v${version}/components/id-api/docs/ldap.md`}>LDAP reference</a>.
 
 <Aside type="note">
   Signing in with a directory account and filling units from groups are not tested on a Kubernetes cluster yet.
 </Aside>
 
-## What you need
+Commands without a stated result print no output.
+
+## Prerequisites
 
 - The address of the directory, with TLS.
 - A service account that can only read users and groups.
 - The DN of a group whose members can sign in.
-- The certificate of the authority that signed the certificate of the directory, if it isn't a public one.
+- The certificate of the authority that signed the certificate of the directory, if it is not a public one.
 
 The examples use the directory `ldap.example.com` with the address `203.0.113.20`.
 
 ## Store the password of the service account
 
-Do this first. When LDAP is on and the password is missing, `id-api` doesn't start, and then nobody can sign in.
+Do this first. When LDAP is on and the password is missing, `id-api` does not start, and sign-in is unavailable for all users.
 
-1. Back up the [Secrets](/liquio/deploy/kubernetes/#secrets). You see no output.
-2. Read the password into a variable. Type the password and press Enter. You see nothing while you type.
+1. Back up the [Secrets](/liquio/deploy/kubernetes/#secrets).
+2. Read the password into a variable. Type the password and press Enter. Nothing shows during typing.
 
    ```bash
    read -rs LDAP_BIND_PASSWORD && export LDAP_BIND_PASSWORD
    ```
 
-3. Put it into the [Secret](/liquio/concepts/glossary/#secret) of `id-api`. You see `secret/liquio-id-secret-config replaced`.
+3. Put it into the [Secret](/liquio/concepts/glossary/#secret) of `id-api`. Expected output: `secret/liquio-id-secret-config replaced`.
 
    ```bash
    kubectl get secret liquio-id-secret-config -n liquio -o json \
@@ -42,7 +44,7 @@ Do this first. When LDAP is on and the password is missing, `id-api` doesn't sta
      | kubectl replace -f -
    ```
 
-4. Remove the variable. You see no output.
+4. Remove the variable.
 
    ```bash
    unset LDAP_BIND_PASSWORD
@@ -50,7 +52,7 @@ Do this first. When LDAP is on and the password is missing, `id-api` doesn't sta
 
 ## Add the settings
 
-1. Add this to `my-values.yaml`, with your own names and address. The certificate of the authority is public, so it can be in the values. You see no output.
+1. Add this to `my-values.yaml`, with the real names and address. The certificate of the authority is public, so it can be in the values.
 
    ```yaml
    config:
@@ -65,7 +67,7 @@ Do this first. When LDAP is on and the password is missing, `id-api` doesn't sta
                  tlsOptions:
                    ca: |
                      -----BEGIN CERTIFICATE-----
-                     (the certificate of your authority)
+                     (the certificate of the authority)
                      -----END CERTIFICATE-----
                  bindDN: "CN=svc-liquio,OU=Services,DC=example,DC=com"
                baseDN: "DC=example,DC=com"
@@ -90,12 +92,12 @@ Do this first. When LDAP is on and the password is missing, `id-api` doesn't sta
 
    Keep `sync` off until sign-in works. See [When access ends](#when-access-ends).
 
-   Use `ldaps://`. An `ldap://` connection without `startTLS: true` isn't encrypted, so passwords cross the network in clear text.
+   Use `ldaps://`. An `ldap://` connection without `startTLS: true` is not encrypted, so passwords cross the network in clear text.
 
    With a public certificate, leave out `tlsOptions`. The last block lets `id-api` connect to this one address and port through the [network policies](/liquio/concepts/glossary/#network-policy).
 
-2. [Apply the values](/liquio/configuration/settings/#apply-changed-values) and restart `id-api`. At the end you see `successfully rolled out`.
-3. Check the log. You see a line with `ldap-connect-success`.
+2. [Apply the values](/liquio/configuration/settings/#apply-changed-values) and restart `id-api`. The output ends with `successfully rolled out`.
+3. Check the log. It contains a line with `ldap-connect-success`.
 
    ```bash
    kubectl logs -n liquio deployment/liquio-id-api | grep ldap-connect
@@ -104,12 +106,12 @@ Do this first. When LDAP is on and the password is missing, `id-api` doesn't sta
 ## Sign in
 
 1. Open `https://admin.example.com` or `https://cabinet.example.com`. The sign-in page opens.
-2. Select **Sign in with directory account**. You see the fields **Username** and **Password**.
+2. Select **Sign in with directory account**. The fields **Username** and **Password** appear.
 3. Enter the account and select **Log in**. The site opens. The [admin panel](/liquio/concepts/glossary/#admin-panel) needs the [rights](#give-rights) below.
 
 ## Give rights
 
-A new user has no administrator role. This applies to directory users and to users with [email and password](/liquio/configuration/auth/password/). An administrator needs the role and a built-in [unit](/liquio/concepts/glossary/#unit):
+A new user has no administrator role. This applies to directory users and to users with [Email and password](/liquio/configuration/auth/password/). An administrator needs the role and a built-in [unit](/liquio/concepts/glossary/#unit):
 
 | Unit | What it opens |
 | --- | --- |
@@ -118,25 +120,25 @@ A new user has no administrator role. This applies to directory users and to use
 
 The user signs in once. Then an existing administrator does this:
 
-1. Select **Users**, then **List**. You see the users.
+1. Select **Users**, then **List**. The users appear.
 2. Open the menu of the user, select **Make Admin** and confirm. The user gets the administrator role.
 3. In the row of the user, select the icon **Units**. The window **Select Units** opens.
-4. In **Belongs to units**, add `Security admin`, `System admin` or both. The units appear in the field.
+4. In **Belongs to units**, add `Security admin`, `System admin` or both.
 5. Select **Save**. The window closes.
 
-To check, the new administrator signs in to the admin panel. A member of `Security admin` sees **Users**.
+To check, the new administrator signs in to the admin panel. For a member of `Security admin`, **Users** appears.
 
 ## Fill units from directory groups
 
-The admin panel has no field for this. You change a unit in a file.
+The admin panel has no field for this. The unit is changed in a file.
 
 <Aside type="caution">
   The exported file has no members. An import **removes all members and heads** of the unit. Use a new unit. Never do this with the built-in administrator units under **System Units**.
 </Aside>
 
-1. Select **Users**, then **User Units**. You see the units.
+1. Select **Users**, then **User Units**. The units appear.
 2. Select **Create** and create a new unit. It appears in the list.
-3. Select the checkbox in the row of the unit, then select **Export**. Your browser saves a file.
+3. Select the checkbox in the row of the unit, then select **Export**. The browser saves a file.
 4. In the file, add `ldap` to `data` of the unit. Keep the other content of `data`.
 
    ```json
@@ -148,8 +150,8 @@ The admin panel has no field for this. You change a unit in a file.
    }
    ```
 
-5. Clear the selection, select **Import** and choose the file. Liquio asks you to confirm because the unit exists.
-6. Confirm the overwrite. You see a message that the import succeeded.
+5. Clear the selection, select **Import** and choose the file. Liquio asks for confirmation because the unit exists.
+6. Confirm the overwrite. A message states that the import succeeded.
 
 The members and heads of this unit now come only from the directory:
 
@@ -174,9 +176,9 @@ All keys are under `config.id.config.production.auth_providers.ldap`.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `isEnabled` | `false` | Turns LDAP sign-in on. |
-| `connection.url` | required | `ldaps://` or `ldap://` address. Without `startTLS`, `ldap://` isn't encrypted. |
-| `connection.startTLS` | `false` | Starts TLS on an `ldap://` connection. Use it if you can't use `ldaps://`. |
-| `connection.tlsOptions.ca` | public authorities | Certificate of your authority, in PEM format. |
+| `connection.url` | required | `ldaps://` or `ldap://` address. Without `startTLS`, `ldap://` is not encrypted. |
+| `connection.startTLS` | `false` | Starts TLS on an `ldap://` connection. Use it if `ldaps://` cannot be used. |
+| `connection.tlsOptions.ca` | public authorities | Certificate of the authority, in PEM format. |
 | `connection.bindDN` | required | Service account. |
 | `connection.bindPassword` | required | Its password. Keep it in the Secret. |
 | `baseDN` | required | Where groups are searched. |
@@ -192,14 +194,14 @@ All keys are under `config.id.config.production.auth_providers.ldap`.
 | `display.title` | Sign in with directory account | Text of the button. |
 
 <Aside type="caution">
-  With `linkByEmail: true`, the existing user with the same email becomes a directory user. Leave it off unless you want this.
+  With `linkByEmail: true`, the existing user with the same email becomes a directory user. Leave it off unless this is intended.
 </Aside>
 
 ## Other directories
 
-Other servers work only with the groups from `memberOf` (`nestedGroups: false`). Set your own `userFilter` and `idAttribute`. This isn't tested.
+Other servers work only with the groups from `memberOf` (`nestedGroups: false`). Set a custom `userFilter` and `idAttribute`. This is not tested.
 
-## If something goes wrong
+## Troubleshooting
 
 The sign-in page shows the same message for every rejected sign-in (HTTP 401). The reason is in the log of `id-api`, after `user-auth-by-ldap|`:
 
@@ -211,6 +213,6 @@ The sign-in page shows the same message for every rejected sign-in (HTTP 401). T
 | `not-in-access-group` | The user is in none of `accessGroups`. |
 | `email-conflict` | Another user already has this email. |
 
-- **HTTP 503:** `id-api` can't reach the directory. Check the address, the network policy and the certificate.
+- **HTTP 503:** `id-api` cannot reach the directory. Check the address, the network policy and the certificate.
 - **HTTP 429:** too many attempts. By default, the name is blocked after 5 attempts, until an hour passes without a new attempt. The limits are the [password manager settings](/liquio/configuration/auth/password/#password-rules).
 - **`Invalid config` when `id-api` starts:** a required setting is missing. The message names it.

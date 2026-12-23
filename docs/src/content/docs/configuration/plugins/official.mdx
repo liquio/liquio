@@ -26,20 +26,18 @@ A [plugin](/liquio/concepts/glossary/#plugin) is an npm package that a service i
 
 ## PAYONE plugin
 
-The PAYONE plugin supports redirect checkout, payment status and cancel. It doesn't support card tokens, receipts or SMS confirmation.
+The PAYONE plugin supports redirect checkout, payment status and cancel. It does not support card tokens, receipts or SMS confirmation.
 
 To install it, see [Install a plugin on Kubernetes](/liquio/configuration/plugins/kubernetes/).
 
-Taking payments isn't tested in this guide. For the payment settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/task-payone-plugin/README.md`}>README of the plugin</a>.
+Taking payments is not tested in this guide. For the payment settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/task-payone-plugin/README.md`}>README of the plugin</a>.
 
 ## X-Road plugin
 
 <Aside type="caution" title="Current limitation">
-  `event` can't load version {xroadVersion} of this plugin. The plugin is built for version 0.1 of the plugin SDK, and `event` in this release uses version 1.0. The package installs, then the log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`. No setting changes this.
+  `event` cannot load version {xroadVersion} of this plugin. The plugin is built for version 0.1 of the plugin SDK, and `event` in this release uses version 1.0. The package installs, then the log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`. No setting changes this. Do not set an external service of `event` to use this plugin (`providerType` `plugin`): because the plugin is not loaded, `event` then fails to start.
 </Aside>
 
-[X-Road plugin for `event`](/liquio/configuration/plugins/kubernetes/#x-road-plugin-for-event) shows its configuration.
+## Custom plugins
 
-## Your own plugin
-
-To write your own plugin, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/plugin-sdk/README.md`}>Plugin SDK</a>.
+To write a custom plugin, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/plugin-sdk/README.md`}>Plugin SDK</a>.

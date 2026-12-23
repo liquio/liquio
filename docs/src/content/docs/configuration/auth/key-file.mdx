@@ -21,7 +21,7 @@ If no user has this number, Liquio creates a new user without administrator righ
 
 ## Create a key for one more user
 
-In the directory `liquio` that you cloned for the [first administrator](/liquio/deploy/kubernetes/#create-the-first-administrator), run the script. Use a new serial number for each person, and replace `Jane` and `Doe`. The script asks for a password. At the end you see `Certificate generated successfully!` and the file `jane.p12`.
+In the directory `liquio` cloned for the [first administrator](/liquio/deploy/kubernetes/#create-the-first-administrator), run the script. Use a new serial number for each person, and replace `Jane` and `Doe`. The script asks for a password. At the end it prints `Certificate generated successfully!` and creates the file `jane.p12`.
 
 ```bash
 (umask 077 && ./scripts/generate-user.sh --k8s-secret liquio-ca-certs --k8s-namespace liquio \
@@ -30,20 +30,22 @@ In the directory `liquio` that you cloned for the [first administrator](/liquio/
 
 Read the [cautions about the script](/liquio/deploy/kubernetes/#create-the-first-administrator) first.
 
-## Trust your own certificate authority
+## Add a trusted certificate authority
 
 These steps are not tested on a Kubernetes cluster yet.
 
 <Aside type="caution">
-  - An authority on this list can issue a key for any user, the administrator included, because the serial number alone identifies the user. Add only an authority that you fully trust.
-  - Liquio doesn't check revocation lists (CRL, OCSP).
+  - An authority on this list can issue a key for any user, the administrator included, because the serial number alone identifies the user. Add only a fully trusted authority.
+  - Liquio does not check revocation lists (CRL, OCSP).
   - Leave `requireChallenge` at `true`. With `false`, a captured sign-in can be sent again.
 </Aside>
 
-You need the **certificate** of the authority in PEM format, in the file `my-ca.crt`. Never add its private key.
+The **certificate** of the authority in PEM format is required, in the file `my-ca.crt`. Never add its private key.
 
-1. Back up the [Secrets](/liquio/deploy/kubernetes/#secrets). You see no output.
-2. Add the certificate to the list `caCerts` in the key `x509.json` of the [Secret](/liquio/concepts/glossary/#secret) `liquio-sign-tool-secret-config`. The command keeps the existing entry. Without that entry, existing keys stop working. You see `secret/liquio-sign-tool-secret-config replaced`.
+Commands without a stated result print no output.
+
+1. Back up the [Secrets](/liquio/deploy/kubernetes/#secrets).
+2. Add the certificate to the list `caCerts` in the key `x509.json` of the [Secret](/liquio/concepts/glossary/#secret) `liquio-sign-tool-secret-config`. The command keeps the existing entry. Without that entry, existing keys stop working. Expected output: `secret/liquio-sign-tool-secret-config replaced`.
 
    ```bash
    kubectl get secret liquio-sign-tool-secret-config -n liquio -o json \
@@ -51,7 +53,7 @@ You need the **certificate** of the authority in PEM format, in the file `my-ca.
      | kubectl replace -f -
    ```
 
-3. Restart `sign-tool`. At the end you see `successfully rolled out`.
+3. Restart `sign-tool`. The output ends with `successfully rolled out`.
 
    ```bash
    kubectl rollout restart deployment/liquio-sign-tool -n liquio
@@ -60,9 +62,9 @@ You need the **certificate** of the authority in PEM format, in the file `my-ca.
 
 ## Turn off key file sign-in
 
-First give [administrator rights](/liquio/configuration/auth/ldap/#give-rights) to a user who signs in another way, such as with [email and password](/liquio/configuration/auth/password/). Sign in as this user and check that you see **Users**. Otherwise nobody can manage Liquio.
+First give [administrator rights](/liquio/configuration/auth/ldap/#give-rights) to a user who signs in another way, such as with [Email and password](/liquio/configuration/auth/password/). Sign in as this user and check that **Users** appears. Otherwise, administrative access is lost.
 
-1. Add this to `my-values.yaml`. You see no output.
+1. Add this to `my-values.yaml`.
 
    ```yaml
    config:

@@ -2,6 +2,9 @@
 title: Liquio Community Edition
 description: Documentation for Liquio Community Edition, a low-code platform for digital public services.
 template: splash
+head:
+  - tag: title
+    content: Liquio Community Edition
 hero:
   tagline: Liquio is an open-source, low-code platform for building and running digital public services.
   actions:
@@ -13,9 +16,9 @@ hero:
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 <CardGrid>
-  <LinkCard title="Your first service" description="Build a small service from start to finish." href="/liquio/start/first-service/" />
+  <LinkCard title="Tutorial: create a service" description="Build a small service from start to finish." href="/liquio/start/first-service/" />
   <LinkCard title="Deploy on Kubernetes" description="Install Liquio on a cluster with the Helm chart." href="/liquio/deploy/kubernetes/" />
-  <LinkCard title="Use external infrastructure" description="Connect Liquio to your own PostgreSQL and RabbitMQ." href="/liquio/deploy/external-infrastructure/" />
+  <LinkCard title="Use external infrastructure" description="Connect Liquio to external PostgreSQL and RabbitMQ servers." href="/liquio/deploy/external-infrastructure/" />
   <LinkCard title="How Liquio works" description="Learn what the parts of the platform do." href="/liquio/concepts/overview/" />
   <LinkCard title="Glossary" description="Look up the terms used in these guides." href="/liquio/concepts/glossary/" />
 </CardGrid>
