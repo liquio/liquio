@@ -85,6 +85,24 @@ describe('BpmnAi shortcuts', () => {
     expect(document.activeElement).toBe(input);
   });
 
+  it('ignores ctrl+l while a checkbox is focused', () => {
+    mountAssistant();
+
+    pressShortcut('l', { ctrl: true }, appendElement('input', 'checkbox'));
+
+    expect(onToggleSplit).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus alone when / is pressed on a checkbox', () => {
+    mountAssistant();
+    const checkbox = appendElement('input', 'checkbox');
+    checkbox.focus();
+
+    pressShortcut('/', {}, checkbox);
+
+    expect(document.activeElement).toBe(checkbox);
+  });
+
   it('stops listening after unmount', () => {
     mountAssistant().unmount();
 

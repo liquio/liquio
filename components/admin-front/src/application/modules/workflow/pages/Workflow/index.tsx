@@ -6,7 +6,7 @@ import diff from 'helpers/diff';
 import { addQueueListener, createQueue, isQueueRunning, pendingJobsCount, type Queue } from 'helpers/queueFactory';
 import moment from 'moment';
 import objectPath from 'object-path';
-import hotkeys from 'hotkeys-js';
+import hotkeys from 'helpers/hotkeys';
 import classNames from 'classnames';
 import cleanDeep from 'clean-deep';
 import { jwtDecode } from 'jwt-decode';

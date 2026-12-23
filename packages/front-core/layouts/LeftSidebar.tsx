@@ -2,7 +2,6 @@ import { CssBaseline, Drawer, Typography } from '@mui/material';
 import { Theme } from '@mui/material/styles';
 import withStyles from '@mui/styles/withStyles';
 import classNames from 'classnames';
-import hotkeys from 'hotkeys-js';
 import React from 'react';
 import { connect } from 'react-redux';
 import SplitPane from 'react-split-pane';
@@ -15,6 +14,7 @@ import ProgressLine from 'components/Preloader/ProgressLine';
 import Scrollbar from 'components/Scrollbar';
 import Snackbars from 'components/Snackbars';
 import checkAccess from 'helpers/checkAccess';
+import hotkeys from 'helpers/hotkeys';
 
 const SplitPaneAny = SplitPane as unknown as React.ComponentType<Record<string, unknown>>;
 

@@ -6,7 +6,7 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { pressShortcut } from 'core/testHelpers/pressShortcut';
+import { appendElement, pressShortcut } from 'core/testHelpers/pressShortcut';
 import LeftSidebar from 'core/layouts/LeftSidebar';
 
 vi.mock('actions/app', () => ({ setOpenSidebar: () => ({ type: 'sidebar' }) }));
@@ -67,6 +67,16 @@ describe('front-core LeftSidebar shortcut', () => {
     pressShortcut('x', { ctrl: true });
 
     expect(toggles()).toBe(1);
+  });
+
+  it('ignores ctrl+x while a checkbox is focused', async () => {
+    await mountLayout();
+    const checkbox = appendElement('input', 'checkbox');
+
+    pressShortcut('x', { ctrl: true }, checkbox);
+
+    expect(toggles()).toBe(0);
+    checkbox.remove();
   });
 
   it('stops listening after unmount', async () => {
