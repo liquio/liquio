@@ -8,7 +8,7 @@ sidebar:
 import { Aside, Code } from '@astrojs/starlight/components';
 import { version } from '../../../release';
 
-Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deployment guide](/liquio/deploy/kubernetes/). Write `my-values.yaml` and create the TLS [Secret](/liquio/concepts/glossary/#secret) as described there.
+Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deploy on Kubernetes](/liquio/deploy/kubernetes/) page. Write `my-values.yaml` and create the TLS [Secret](/liquio/concepts/glossary/#secret) as described there.
 
 <Aside type="caution">
   - Keep all three servers in a private network.
@@ -90,7 +90,7 @@ The chart can't create the Secrets for your servers, so the script `scripts/crea
 - You need `bash`, `kubectl`, `jq` 1.6 or newer, `openssl` and `base64`.
 - Run the script on a computer that only you use.
 
-1. Download the release. You see a new `liquio` folder, and your terminal is in it. If you already have this release, skip this step and go to its `liquio` folder.
+1. Download the release. You see a new `liquio` directory, and your terminal is in it. If you already have this release, skip this step and go to its `liquio` directory.
 
    <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git && cd liquio`} />
 
@@ -104,17 +104,17 @@ The chart can't create the Secrets for your servers, so the script `scripts/crea
 
 3. Answer the questions. Press Enter to accept the value in brackets. Passwords don't show while you type. You see a summary.
 4. Check the cluster and the namespace in the summary, then type `y`. You see `Created Secret` 17 times.
-5. Go back to the folder with `my-values.yaml`. The install and backup commands run there. You see no output.
+5. Go back to the directory with `my-values.yaml`. The install and backup commands run there. You see no output.
 
    ```bash
    cd ..
    ```
 
-   If you skipped step 1, change to that folder instead.
+   If you skipped step 1, change to that directory instead.
 
 ### Run it without questions
 
-Export these variables to skip the questions. Run the commands below in the `liquio` folder, in place of steps 2 to 5.
+Export these variables to skip the questions. Run the commands below in the `liquio` directory, in place of steps 2 to 5.
 
 | Variable | Default | What it sets |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ Export these variables to skip the questions. Run the commands below in the `liq
    unset POSTGRES_PASSWORD RABBITMQ_PASSWORD
    ```
 
-5. Go back to the folder with `my-values.yaml`. You see no output.
+5. Go back to the directory with `my-values.yaml`. You see no output.
 
    ```bash
    cd ..

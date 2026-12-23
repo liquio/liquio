@@ -35,10 +35,8 @@ Taking payments isn't tested in this guide. For the payment settings, see the <a
 ## X-Road plugin
 
 <Aside type="caution" title="Current limitation">
-  `event` can't load version {xroadVersion} of this plugin. The plugin is built for version 0.1 of the plugin SDK, and `event` in this release uses version 1.0. The package installs, then the log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`. No setting changes this.
+  `event` can't load version {xroadVersion} of this plugin. The plugin is built for version 0.1 of the plugin SDK, and `event` in this release uses version 1.0. The package installs, then the log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`. No setting changes this. Do not set an external service of `event` to use this plugin (`providerType` `plugin`): because the plugin is not loaded, `event` then fails to start.
 </Aside>
-
-[X-Road plugin for `event`](/liquio/configuration/plugins/kubernetes/#x-road-plugin-for-event) shows its configuration.
 
 ## Your own plugin
 

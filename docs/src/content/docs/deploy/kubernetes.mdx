@@ -17,19 +17,21 @@ Install Liquio {version} on a Kubernetes cluster with the published [Helm chart]
 - Helm 3.8 or newer.
 - Internet access from the cluster. It downloads the images, and the job that creates the [Secrets](/liquio/concepts/glossary/#secret) installs packages.
 - An [ingress-nginx](https://kubernetes.github.io/ingress-nginx/) controller.
-- One domain with seven host names, or a wildcard DNS record, that points to the controller.
+- A domain with DNS records for the seven host names below, or one wildcard record. The records must point to the controller.
 - A TLS certificate that covers the seven host names.
 - `git` and `openssl` on the computer where you create the first administrator.
 
-The chart can run PostgreSQL, RabbitMQ and Redis for you. These bundled servers are for trials: they keep no data by default. For real data, [use your own servers](/liquio/deploy/external-infrastructure/).
+The chart can run PostgreSQL, RabbitMQ and Redis for you. These bundled servers are for trials: they keep no data by default. For real data, see [Use external infrastructure](/liquio/deploy/external-infrastructure/).
 
 <Aside type="caution">
   The chart works only with ingress-nginx. That controller was retired in March 2026 and gets no more security fixes. It is the only tested option today.
 </Aside>
 
+Choose one directory on your computer for the installation, and run the commands on this page in it unless a step names another directory. Keep `my-values.yaml` there.
+
 ## Write the values file
 
-Create `my-values.yaml`. The example uses the domain `example.com`. Replace it with your domain in every place.
+Create `my-values.yaml` in that directory. The example uses the domain `example.com`. Replace it with your domain in every place.
 
 ```yaml
 global:
@@ -123,12 +125,12 @@ You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). Th
 <Aside type="caution">
   - Type a strong password. **Never just press Enter:** the script then uses the serial number as the password, and that number is public.
   - Run the script on a computer that only you use, not on a shared server. While it runs, it copies the private key of the certificate authority to `/tmp`. It shows the password on the screen and passes it to `openssl` as a command argument.
-  - Keep `umask 077` and the brackets around the command. They keep the created files private.
+  - Keep `umask 077` and the parentheses around the command. They keep the created files private.
   - Keep `admin.p12` and its password apart. The certificate is valid for 10 years, and Liquio can't revoke a single lost key file.
   - Whoever can read the Secret `liquio-ca-certs` can create a key for any user, the administrator included. Restrict access to it.
 </Aside>
 
-1. Clone the release. Git creates the `liquio` directory.
+1. Clone the release. Git creates the `liquio` directory inside the current one. If you already have the `liquio` directory of this release, skip this step.
 
    <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git`} />
 
@@ -149,11 +151,17 @@ You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). Th
 
    The script asks for a password. At the end you see `Certificate generated successfully!` and the file `admin.p12`.
 
-4. Open `https://admin.example.com`. The sign-in page opens.
-5. Select **Personal key**. You see **Log in using a personal key**.
-6. Add the file `admin.p12`. You see its name.
-7. Enter your password in **Password**.
-8. Select **Continue**. The [admin panel](/liquio/concepts/glossary/#admin-panel) opens.
+4. Go back to the directory with `my-values.yaml`. You see no output.
+
+   ```bash
+   cd ..
+   ```
+
+5. Open `https://admin.example.com`. The sign-in page opens.
+6. Select **Personal key**. You see **Log in using a personal key**.
+7. Add the file `liquio/admin.p12`. You see its name.
+8. Enter your password in **Password**.
+9. Select **Continue**. The [admin panel](/liquio/concepts/glossary/#admin-panel) opens.
 
 The [cabinet](/liquio/concepts/glossary/#cabinet) is at `https://cabinet.example.com`.
 
@@ -170,10 +178,10 @@ At the first install, the chart creates the passwords, tokens and keys that the 
 
 An upgrade doesn't change these values. It only adds what a new version needs.
 
-**Back them up.** If you lose the [register](/liquio/concepts/glossary/#register) encryption key in `liquio-register-secret-config`, encrypted records become unreadable. This command saves all Secrets of the namespace to a file. You see no output. Store the file in a safe place, because it holds every password and key.
+**Back them up.** If you lose the [register](/liquio/concepts/glossary/#register) encryption key in `liquio-register-secret-config`, encrypted records become unreadable. This command saves all Secrets of the namespace to a new file named `liquio-secrets-<date>-<time>.yaml` in your home directory, outside the cloned `liquio` directory. Each run creates a new file and never overwrites an earlier backup. You see no output. Check that the file is not empty. Store the file in a safe place, because it holds every password and key.
 
 ```bash
-(umask 077 && kubectl get secrets -n liquio -o yaml > liquio-secrets.yaml)
+(umask 077 && kubectl get secrets -n liquio -o yaml > ~/liquio-secrets-$(date +%Y%m%d-%H%M%S).yaml)
 ```
 
 For all settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/helm-chart/README.md`}>settings reference</a>. To change settings after the install, see [Change settings](/liquio/configuration/settings/).
@@ -183,7 +191,7 @@ For all settings, see the <a href={`https://github.com/liquio/liquio/blob/v${ver
 1. Read the [release notes](https://github.com/liquio/liquio/releases) of every version between yours and the new one.
 2. Back up the databases with your database tools. The bundled PostgreSQL keeps no data by default, so an upgrade that restarts it loses the data.
 3. Back up the Secrets with the command in [Secrets](#secrets).
-4. Run the install command with the new version number and the same values files. You see `STATUS: deployed`.
+4. In the directory with `my-values.yaml`, run the install command with the new version number and the same values files. You see `STATUS: deployed`.
 
    <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio -f my-values.yaml --timeout 15m`} />
 
@@ -194,6 +202,10 @@ For all settings, see the <a href={`https://github.com/liquio/liquio/blob/v${ver
    ```
 
 ## Uninstall
+
+<Aside type="caution">
+  Uninstalling deletes all data in the bundled PostgreSQL, RabbitMQ and Redis, even if you turned on persistence. Back up the databases first. External databases are not affected.
+</Aside>
 
 This command removes Liquio. You see `release "liquio" uninstalled`.
 
@@ -235,14 +247,14 @@ You need [minikube](https://minikube.sigs.k8s.io/docs/start/), `kubectl`, Helm, 
 
    <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git && cd liquio`} />
 
-6. Create the administrator key. You see `Certificate generated successfully!`. The password `admin` is for this local cluster only.
+6. Create the administrator key in the `liquio` directory. You see `Certificate generated successfully!`. The password `admin` is for this local cluster only.
 
    ```bash
    (umask 077 && ./scripts/generate-user.sh --k8s-secret liquio-ca-certs --k8s-namespace liquio \
      --serial-number 0000000001 --first-name Admin --last-name Liquio --password admin --output admin.p12)
    ```
 
-7. Create a second user for the cabinet. You see the same message. The password `demo` is for this local cluster only.
+7. Create a second user for the cabinet in the same directory. You see the same message. The password `demo` is for this local cluster only.
 
    ```bash
    (umask 077 && ./scripts/generate-user.sh --k8s-secret liquio-ca-certs --k8s-namespace liquio \
@@ -251,9 +263,11 @@ You need [minikube](https://minikube.sigs.k8s.io/docs/start/), `kubectl`, Helm, 
 
 8. Open `https://id.liquio.local`, `https://id-api.liquio.local`, `https://admin-api.liquio.local` and `https://cabinet-api.liquio.local`. Each shows a certificate warning. Accept it, because the certificate is self-signed. Without this, the sites can't reach their APIs.
 9. Open `https://admin.liquio.local` and accept the warning. The sign-in page opens.
-10. Select **Personal key**, add `admin.p12`, enter `admin` in **Password** and select **Continue**. The admin panel opens.
+10. Select **Personal key**, add `admin.p12` from the `liquio` directory, enter `admin` in **Password** and select **Continue**. The admin panel opens.
 11. Select your name at the top right, then **Exit**. You leave the admin panel.
 12. Open `https://cabinet.liquio.local` and accept the warning. Sign in with `demo.p12` and the password `demo`. The cabinet opens.
+
+With the chart defaults, shared document links do not open in this trial until the service of the host `plink.liquio.local` is set to `persist-link`. The chart does not create the default service, `plink`. The values file in [Write the values file](#write-the-values-file) shows the correct service name.
 
 To remove the cluster, run `minikube delete`, and delete the line from the hosts file.
 

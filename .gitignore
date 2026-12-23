@@ -1,6 +1,7 @@
 /config
 .env
 *.p12
+liquio-secrets*.yaml
 test/data
 
 # macOS
