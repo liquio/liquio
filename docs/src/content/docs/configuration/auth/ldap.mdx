@@ -10,6 +10,10 @@ import { version } from '../../../../release';
 
 Let users sign in with the account of your [LDAP](/liquio/concepts/glossary/#ldap) directory. Directory groups decide who can sign in. The provider is made for Active Directory and is off by default. The full list of settings is in the <a href={`https://github.com/liquio/liquio/blob/v${version}/components/id-api/docs/ldap.md`}>LDAP reference</a>.
 
+<Aside type="note">
+  Signing in with a directory account and filling units from groups are not tested on a Kubernetes cluster yet.
+</Aside>
+
 ## What you need
 
 - The address of the directory, with TLS.
@@ -208,5 +212,5 @@ The sign-in page shows the same message for every rejected sign-in (HTTP 401). T
 | `email-conflict` | Another user already has this email. |
 
 - **HTTP 503:** `id-api` can't reach the directory. Check the address, the network policy and the certificate.
-- **HTTP 429:** too many attempts. By default, the name is blocked for an hour after 5 attempts. The limits are the [password manager settings](/liquio/configuration/auth/password/#password-rules).
+- **HTTP 429:** too many attempts. By default, the name is blocked after 5 attempts, until an hour passes without a new attempt. The limits are the [password manager settings](/liquio/configuration/auth/password/#password-rules).
 - **`Invalid config` when `id-api` starts:** a required setting is missing. The message names it.
