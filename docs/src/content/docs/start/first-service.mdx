@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Build a service that lets a person ask for a library card in the [cabinet](/liquio/concepts/glossary/#cabinet). Liquio saves each request. You build it by hand in the [admin panel](/liquio/concepts/glossary/#admin-panel), from four parts:
+Build a [service](/liquio/concepts/glossary/#service) that lets a person ask for a library card in the [cabinet](/liquio/concepts/glossary/#cabinet). Liquio saves each request. You build it by hand in the [admin panel](/liquio/concepts/glossary/#admin-panel), from four parts:
 
 - a [register](/liquio/concepts/glossary/#register) that stores the requests
 - a [form](/liquio/concepts/glossary/#form) that the person fills in
@@ -45,6 +45,9 @@ The admin panel and the cabinet use the same session. If you are still signed in
 A register key holds [records](/liquio/concepts/glossary/#record) with the same fields. The window has three code fields. For each one, you open a code editor, replace all of its text and close it with **×**.
 
 1. Select **Create**. The **Key settings** window opens.
+
+   ![The **Key settings** window of a new key: **Contains personal data** is already on. Below are **Edit visual** under **Schema** and one **Edit javascript** button under each of the two functions.](../../../assets/tutorial-key-settings.png)
+
 2. Enter `Library cards` in **Name**. You see the name in the field.
 3. Check that **Contains personal data** is on. The switch is on for a new key.
 4. Under **Schema**, select **Edit visual**. A code editor opens.
@@ -144,6 +147,9 @@ Without this step, nobody sees the saved records. Access is given to a [unit](/l
    ```
 
 4. Select **Save** in the editor. The button becomes inactive.
+
+   ![The form editor with the **{ }** tab selected: the code is in place, and the save icon at the top right, next to **×**, is inactive.](../../../assets/tutorial-form-editor.png)
+
 5. Select **×**. The editor closes.
 
 The list field saves the `id` of the chosen option, so the record holds `central` or `north`.
@@ -181,12 +187,17 @@ A new process is stopped. The **Stop Process** switch works in reverse: when it 
 2. Turn **Stop Process** off. The switch is off.
 3. Select **Save** at the top right. The button becomes inactive.
 
+   ![The finished process: start event, task, intermediate event and end event joined by arrows. On the right, **Stop Process** is off and **Save** is inactive. Your **Workflow Id** can differ.](../../../assets/tutorial-process-diagram.png)
+
 ## Use the service
 
 1. Select your name at the top right, then **Exit**. You leave the admin panel.
 2. Open `http://localhost:8081` and sign in with `config/demo.p12` and the password `demo`. The cabinet opens.
 3. Select **Order service**. You see the list of services.
 4. Select **Library card**. The form opens. The service has no category, so it is at the top level of the list.
+
+   ![The **Library card** form in the cabinet: under **Your details** are **Full name**, **Email** and a list with no visible label, which is **Library branch**. **Finish** is at the bottom left.](../../../assets/tutorial-cabinet-form.png)
+
 5. Enter `Jane Doe` in **Full name**. You see the name in the field.
 6. Enter `jane.doe@example.com` in **Email**. You see the address in the field.
 7. In **Library branch**, select **Central library**. You see it in the field.
@@ -198,6 +209,23 @@ A new process is stopped. The **Stop Process** switch works in reverse: when it 
 2. Open `http://localhost:8081` and sign in with `config/admin.p12` and the password `admin`. The cabinet opens.
 3. Open `http://localhost:8081/registry`. You see the list of registers.
 4. Select **Library cards**. You see a record with `Jane Doe`, `jane.doe@example.com` and `central`.
+
+## Compare with the finished service
+
+The repository has a finished copy of this service in two files. They use their own numbers (register `200`, key `200`, process `1002`), so they don't change your service.
+
+1. Open [register-200-200.dat](https://github.com/liquio/liquio/blob/main/examples/register-200-200.dat) and select **Download raw file**. The file is saved.
+2. Download [workflow-1002.bpmn](https://github.com/liquio/liquio/blob/main/examples/workflow-1002.bpmn) in the same way. The file is saved.
+3. Open `http://localhost:8082/registry`. If you see a sign-in page, sign in as `admin`. You see the list of registers.
+4. Select **Import** and choose `register-200-200.dat`. The **Import Registry Keys** window opens.
+5. Select **Import**. You see **Import successful**. Close the window.
+
+   Reload the page. You see a second register named **Library**.
+6. Open `http://localhost:8082/workflow`. You see the list of processes.
+7. Select **Import**. A window opens.
+8. Select **Continue** and choose `workflow-1002.bpmn`. You see **Service import completed successfully**.
+
+Import the register first, because the process refers to its key. Open both copies and compare them with yours. The files hold no records and no access rights. The cabinet now lists two services named **Library card**.
 
 ## If something goes wrong
 

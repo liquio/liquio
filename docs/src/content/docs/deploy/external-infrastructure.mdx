@@ -9,7 +9,7 @@ import { Aside, Code } from '@astrojs/starlight/components';
 import script from '../../../snippets/create-secrets.sh?raw';
 import { version } from '../../../release';
 
-Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deployment guide](/liquio/deploy/kubernetes/). Write `my-values.yaml` and create the TLS Secret as described there.
+Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deployment guide](/liquio/deploy/kubernetes/). Write `my-values.yaml` and create the TLS [Secret](/liquio/concepts/glossary/#secret) as described there.
 
 <Aside type="caution">
   - Keep all three servers in a private network.
@@ -17,7 +17,7 @@ Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. 
   - Without the TLS settings below, passwords and personal data travel unencrypted.
 </Aside>
 
-The network policies of the chart let pods reach external servers over IPv4 on the ports in your values.
+The [network policies](/liquio/concepts/glossary/#network-policy) of the chart let [pods](/liquio/concepts/glossary/#pod) reach external servers over IPv4 on the ports in your values.
 
 ## Prepare the servers
 
@@ -89,7 +89,7 @@ The chart can't create the Secrets for your servers, so this script does. It cre
 <Code lang="bash" code={script} title="create-secrets.sh" />
 
 1. Save the script as `create-secrets.sh`.
-2. Create the namespace, unless it exists. You see `namespace/liquio created`.
+2. Create the [namespace](/liquio/concepts/glossary/#namespace), unless it exists. You see `namespace/liquio created`.
 
    ```bash
    kubectl create namespace liquio
@@ -158,6 +158,17 @@ config:
   redis:
     host: redis.example.com
     port: 6379
+```
+
+The `notification` service doesn't use `config.database.port`. If your PostgreSQL port isn't 5432, also add this entry under `config`, with your port. If you turn on TLS, use the `notification` entry from the next section instead.
+
+```yaml
+config:
+  notification:
+    config:
+      production:
+        db:
+          port: 6432
 ```
 
 ## Turn on TLS to PostgreSQL
@@ -250,7 +261,7 @@ Names are for the release `liquio`. A value that appears in two places must be t
 
 ## Known limits
 
-- The job `update-client-redirects` always connects to the bundled database. With your own server it only logs an error. Its Secret `liquio-infra-secrets` must still exist.
+- The job `update-client-redirects` always connects to the bundled database. With your own server it only logs an error. The success message after the error is wrong. Its Secret `liquio-infra-secrets` must still exist.
 - An upgrade doesn't add new Secret keys in this mode. Compare your Secrets with the release notes.
 - After you change the domain, update the sign-in addresses yourself. Run this in the `id` database, with your domain. You see `UPDATE 1`.
 

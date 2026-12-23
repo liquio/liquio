@@ -53,6 +53,18 @@ The Kubernetes object that sends requests from outside the cluster to a service,
 
 A file with a private key and a certificate that you use to sign in, such as `admin.p12`. A password protects it. It has nothing to do with a [register key](#register-key).
 
+## Namespace
+
+A named part of a Kubernetes cluster that keeps the objects of one application together. The guides use the namespace `liquio`.
+
+## Network policy
+
+A Kubernetes rule that says which [pods](#pod) can connect to each other. The [Helm chart](#helm-chart) creates the policies. They work only if the network plugin of the cluster enforces them.
+
+## Pod
+
+What Kubernetes runs: one or more containers that work together. Each Liquio service runs in its own pods.
+
 ## Process
 
 The sequence of [tasks](#task), [events](#event) and [gateways](#gateway) that carries out a service. The word has two meanings: the template that you draw once in the [admin panel](#admin-panel), and a running copy of it, called an [application](#application). `Library card` is one template, and each reader's request is one application of it.
@@ -80,6 +92,10 @@ A description, written as JSON, of the fields that data can have and their types
 ## Secret
 
 A Kubernetes object that stores passwords, keys and tokens. Liquio services read their secret settings from Secrets. Back them up with your data.
+
+## Service
+
+Something that people can ask for in the [cabinet](#cabinet), such as a library card. You build it from a [process](#process), [forms](#form) and [registers](#register). The word also means one of the programs that make up Liquio, such as `task`.
 
 ## Task
 

@@ -8,14 +8,14 @@ sidebar:
 import { Aside, Code } from '@astrojs/starlight/components';
 import { version } from '../../../release';
 
-Install Liquio {version} on a Kubernetes cluster with the published Helm chart. Then create the first administrator. To only try it on your own computer, see [Try it on minikube](#try-it-on-minikube).
+Install Liquio {version} on a Kubernetes cluster with the published [Helm chart](/liquio/concepts/glossary/#helm-chart). Then create the first administrator. To only try it on your own computer, see [Try it on minikube](#try-it-on-minikube).
 
 ## What you need
 
 - A Kubernetes cluster, version 1.26 or newer.
 - `kubectl`, connected to that cluster.
 - Helm 3.8 or newer.
-- Internet access from the cluster. It downloads the images, and the job that creates the Secrets installs packages.
+- Internet access from the cluster. It downloads the images, and the job that creates the [Secrets](/liquio/concepts/glossary/#secret) installs packages.
 - An [ingress-nginx](https://kubernetes.github.io/ingress-nginx/) controller.
 - One domain with seven host names, or a wildcard DNS record, that points to the controller.
 - A TLS certificate that covers the seven host names.
@@ -92,7 +92,7 @@ ingress:
 
 ## Install
 
-1. Create the namespace. You see `namespace/liquio created`.
+1. Create the [namespace](/liquio/concepts/glossary/#namespace). You see `namespace/liquio created`.
 
    ```bash
    kubectl create namespace liquio
@@ -108,7 +108,7 @@ ingress:
 
    <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio --create-namespace -f my-values.yaml --timeout 15m`} />
 
-4. Check the pods.
+4. Check the [pods](/liquio/concepts/glossary/#pod).
 
    ```bash
    kubectl get pods -n liquio
@@ -118,7 +118,7 @@ ingress:
 
 ## Create the first administrator
 
-You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). The script creates one and signs it with the certificate authority in the Secret `liquio-ca-certs`.
+You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). The script creates one and signs it with the [certificate authority](/liquio/concepts/glossary/#certificate-authority) in the Secret `liquio-ca-certs`.
 
 <Aside type="caution">
   - Type a strong password. **Never just press Enter:** the script then uses the serial number as the password, and that number is public.
@@ -131,6 +131,8 @@ You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). Th
 1. Clone the release. Git creates the `liquio` directory.
 
    <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git`} />
+
+   Git can warn that the tag `is not a commit` and that you are in a `detached HEAD` state. Both are expected.
 
 2. Go to the directory. You see no output.
 
@@ -285,7 +287,7 @@ Fix the cause, run `helm uninstall liquio -n liquio`, and install again. If Secr
 
 ### Network policies block connections
 
-The chart limits which pods can talk to each other. The policies are on by default and work only with a network plugin that enforces them. A blocked connection usually times out instead of being refused: the logs show timeouts, or the ingress answers `504`.
+The chart limits which pods can talk to each other. These [network policies](/liquio/concepts/glossary/#network-policy) are on by default and work only with a network plugin that enforces them. A blocked connection usually times out instead of being refused: the logs show timeouts, or the ingress answers `504`.
 
 To see whether a policy is the cause, list the policies and read the one of the failing component. It shows the allowed sources, destinations and ports. Compare them with the connection that fails.
 

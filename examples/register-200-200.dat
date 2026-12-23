@@ -1,0 +1,62 @@
+{
+  "key": {
+    "data": {},
+    "id": 200,
+    "registerId": 200,
+    "name": "Library cards",
+    "description": "",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "Full name",
+          "public": true
+        },
+        "email": {
+          "type": "string",
+          "description": "Email",
+          "public": true
+        },
+        "branch": {
+          "type": "string",
+          "description": "Library branch",
+          "public": true
+        }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "branch"
+      ]
+    },
+    "parentId": null,
+    "meta": {
+      "isPersonal": true
+    },
+    "toString": "(record) => record.data.fullName + ' (' + record.data.email + ')';",
+    "toSearchString": "(record) => { return [record.data.fullName, record.data.email]; }",
+    "createdBy": "register",
+    "updatedBy": "register",
+    "accessMode": "full",
+    "isEncrypted": false,
+    "toExport": "(record) => { return null; }",
+    "createdAt": "2026-12-22T14:10:37.697Z",
+    "updatedAt": "2026-12-22T14:29:12.977Z"
+  },
+  "register": {
+    "data": {},
+    "id": 200,
+    "name": "Library",
+    "description": "Library",
+    "parentId": null,
+    "meta": {},
+    "createdBy": "register",
+    "updatedBy": "register",
+    "createdAt": "2026-12-22T14:01:41.375Z",
+    "updatedAt": "2026-12-22T14:29:12.857Z"
+  },
+  "options": {
+    "onlySchema": true
+  }
+}
