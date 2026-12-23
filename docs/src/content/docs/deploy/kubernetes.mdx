@@ -157,6 +157,8 @@ You sign in to Liquio with a [key file](/liquio/concepts/glossary/#key-file). Th
 
 The [cabinet](/liquio/concepts/glossary/#cabinet) is at `https://cabinet.example.com`.
 
+To add keys for more users or to set up other ways to sign in, start with [Key file sign-in](/liquio/configuration/auth/key-file/).
+
 ## Secrets
 
 At the first install, the chart creates the passwords, tokens and keys that the services share. It stores them in Secrets whose names start with `liquio-`:
@@ -174,7 +176,7 @@ An upgrade doesn't change these values. It only adds what a new version needs.
 (umask 077 && kubectl get secrets -n liquio -o yaml > liquio-secrets.yaml)
 ```
 
-For all settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/helm-chart/README.md`}>settings reference</a>.
+For all settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/helm-chart/README.md`}>settings reference</a>. To change settings after the install, see [Change settings](/liquio/configuration/settings/).
 
 ## Upgrade
 

@@ -1,0 +1,194 @@
+---
+title: Install a plugin on Kubernetes
+description: Install, update and remove a plugin of a Liquio service.
+sidebar:
+  order: 2
+---
+
+import { Aside, Code } from '@astrojs/starlight/components';
+import { payoneVersion, xroadVersion } from '../../../../plugins';
+
+export const pluginsJson = `{
+  "pluginsDir": "/var/www/plugins",
+  "plugins": [
+    {
+      "package": "@liquio/task-payone-plugin",
+      "version": "${payoneVersion}",
+      "isEnabled": true,
+      "name": "payone",
+      "options": {
+        "apiKey": "…",
+        "apiSecret": "…",
+        "merchantId": "…",
+        "baseUrl": "https://api.preprod.commerce.payone.com",
+        "defaultRedirectUrl": "https://cabinet.example.com",
+        "defaultCurrency": "EUR"
+      }
+    }
+  ]
+}`;
+
+export const xroadPluginsJson = `{
+  "pluginsDir": "/var/www/plugins",
+  "plugins": [
+    {
+      "package": "@liquio/event-xroad-plugin",
+      "version": "${xroadVersion}",
+      "isEnabled": true,
+      "name": "xroad",
+      "options": {
+        "trembitaUrl": "https://xroad.example.com",
+        "trembitaHeader": {
+          "service": {
+            "soapAction": "SOAP_ACTION",
+            "serviceCode": "SERVICE_CODE"
+          }
+        },
+        "serviceList": {},
+        "timeout": 20000,
+        "debug": false
+      }
+    }
+  ]
+}`;
+
+This page installs the PAYONE [plugin](/liquio/concepts/glossary/#plugin) in the service `task`. You need `jq`. For the other official plugin, see [X-Road plugin for `event`](#x-road-plugin-for-event).
+
+## Allow the download
+
+At every start of the [pod](/liquio/concepts/glossary/#pod), the container `plugin-installer` runs `npm install` from `https://registry.npmjs.org`. It is under the [network policy](/liquio/concepts/glossary/#network-policy) of its service. Add this to `my-values.yaml`. You see no output.
+
+```yaml
+networkPolicy:
+  egress:
+    external:
+      task:
+        - cidr: 0.0.0.0/0
+          ports: [443]
+```
+
+<Aside type="caution">
+  This lets `task` open HTTPS connections to any address. For tighter control, use your own npm registry: set `registry` in `plugins.json`, and allow only the address of the registry and of the payment provider.
+</Aside>
+
+## Install
+
+1. Make a private directory and go to it. You see no output.
+
+   ```bash
+   (umask 077 && mkdir plugin-setup) && cd plugin-setup
+   ```
+
+2. Write the file `plugins.json` in this directory. Put your PAYONE values into `options`.
+
+   <Code lang="json" title="plugins.json" code={pluginsJson} />
+
+3. Back up the [Secrets](/liquio/deploy/kubernetes/#secrets). You see no output.
+4. Put the list into the [Secret](/liquio/concepts/glossary/#secret) of the service, because `options` holds keys. You see `secret/liquio-task-secret-config replaced`.
+
+   ```bash
+   kubectl get secret liquio-task-secret-config -n liquio -o json \
+     | jq --slurpfile p plugins.json '.data["plugins.json"] = ($p[0] | tojson | @base64)' \
+     | kubectl replace -f -
+   ```
+
+5. Delete the file. You see no output.
+
+   ```bash
+   rm plugins.json
+   ```
+
+6. [Apply the new values](/liquio/configuration/settings/#apply-changed-values), with your `my-values.yaml`, and restart `task`. At the end you see `successfully rolled out`.
+
+## Check
+
+1. Read the log of the installer. You see `plugin-installer-done`.
+
+   ```bash
+   kubectl logs -n liquio deployment/liquio-task -c plugin-installer
+   ```
+
+2. Read the log of the service. You see `plugin-load-success`, and `plugin-load-summary` where `loaded` equals `configured`.
+
+   ```bash
+   kubectl logs -n liquio deployment/liquio-task | grep plugin-load
+   ```
+
+## Fields of a plugin
+
+| Field | Meaning |
+| --- | --- |
+| `package` | Name of the npm package. |
+| `version` | An exact version, not a range. |
+| `isEnabled` | `true` installs and loads the plugin. |
+| `name` | Name that the settings of the service use for the plugin. |
+| `options` | Settings of the plugin. |
+
+Next to `plugins`, the file can have `registry`, the address of your npm registry, and `allowInstallScripts`. Keep `allowInstallScripts` at `false`, its default.
+
+## Other services
+
+The `event` and `external-reader` services have their own network policies. First allow the download for the service that gets the plugin. Without the rule, its pod stays in `Init`, and no error names the cause.
+
+For `event`:
+
+```yaml
+networkPolicy:
+  egress:
+    external:
+      event:
+        - cidr: 0.0.0.0/0
+          ports: [443]
+```
+
+For `external-reader`:
+
+```yaml
+networkPolicy:
+  egress:
+    external:
+      external-reader:
+        - cidr: 0.0.0.0/0
+          ports: [443]
+```
+
+The caution in [Allow the download](#allow-the-download) applies to these rules too.
+
+Then use the same steps with `liquio-event-secret-config` and `event`, or `liquio-external-reader-secret-config` and `external-reader`. Keep `pluginsDir`: it is required there. For these two services, the chart ignores plugin settings in the values file.
+
+For `task`, a list in the Secret replaces `config.task.plugins`.
+
+## X-Road plugin for `event`
+
+<Aside type="caution" title="Current limitation">
+  `event` can't load version {xroadVersion} of this plugin with this release. The steps below install it, but it doesn't run. The log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`, and `plugin-load-summary` where `loaded` is lower than `configured`.
+</Aside>
+
+Don't set an external service of `event` to use this plugin (`providerType` `plugin`). Because the plugin isn't loaded, `event` then fails to start.
+
+To configure the plugin:
+
+1. Allow the download for `event` with the rule in [Other services](#other-services). The plugin also calls the address in `trembitaUrl`, so add a rule for that address and port too.
+2. Follow the [install steps](#install) with this `plugins.json` (replace `SOAP_ACTION`, `SERVICE_CODE` and the address with your values), `liquio-event-secret-config` and `event`. In step 4 you see `secret/liquio-event-secret-config replaced`.
+
+   <Code lang="json" title="plugins.json" code={xroadPluginsJson} />
+
+3. [Check](#check) with `liquio-event` in place of `liquio-task`. You see `plugin-installer-done`, then `plugin-load-error`.
+
+| Option | Meaning |
+| --- | --- |
+| `trembitaUrl` | Required. Address of the X-Road server. |
+| `trembitaHeader.service` | Required. Settings for a service that isn't in `serviceList`: `soapAction` and `serviceCode`. |
+| `serviceList` | Settings by service name, with the same two fields. |
+| `timeout` | Time limit of a request, in milliseconds. Default: 20000. |
+| `debug` | `true` writes full request messages to the log. They can hold personal data. Default: `false`. |
+
+## Good to know
+
+- Plugins are downloaded again at every start of the pod, so the registry must be reachable then. If the download fails, the pod stays in `Init`.
+- If a plugin can't be loaded, the service starts without it and logs `plugin-load-error`. One cause is a plugin that needs another major version of the plugin SDK.
+
+## Update or remove a plugin
+
+- **Update:** write `plugins.json` with the new `version` and repeat the install steps.
+- **Remove:** write `plugins.json` with `isEnabled: false` and repeat the install steps.

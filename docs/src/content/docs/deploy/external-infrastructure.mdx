@@ -6,7 +6,6 @@ sidebar:
 ---
 
 import { Aside, Code } from '@astrojs/starlight/components';
-import script from '../../../snippets/create-secrets.sh?raw';
 import { version } from '../../../release';
 
 Use your own PostgreSQL, RabbitMQ and Redis servers when the data must be kept. The bundled servers are for trials. This page replaces the install step of the [Deployment guide](/liquio/deploy/kubernetes/). Write `my-values.yaml` and create the TLS [Secret](/liquio/concepts/glossary/#secret) as described there.
@@ -84,50 +83,86 @@ The [network policies](/liquio/concepts/glossary/#network-policy) of the chart l
 
 ## Create the Secrets
 
-The chart can't create the Secrets for your servers, so this script does. It creates 17 Secrets with random tokens and keys, and with your passwords. It changes nothing if any of them exists. It needs `bash`, `kubectl`, `jq`, `openssl` and `base64`.
+The chart can't create the Secrets for your servers, so the script `scripts/create-secrets.sh` does. It creates 17 Secrets with random tokens and keys, and with your passwords. It changes nothing if any of them exists.
 
-<Code lang="bash" code={script} title="create-secrets.sh" />
+- The [namespace](/liquio/concepts/glossary/#namespace) must already exist. If you don't have it, run `kubectl create namespace liquio`. You see `namespace/liquio created`.
+- To use another kubeconfig, export `KUBECONFIG`, or type its path when the script asks.
+- You need `bash`, `kubectl`, `jq` 1.6 or newer, `openssl` and `base64`.
+- Run the script on a computer that only you use.
 
-1. Save the script as `create-secrets.sh`.
-2. Create the [namespace](/liquio/concepts/glossary/#namespace), unless it exists. You see `namespace/liquio created`.
+1. Download the release. You see a new `liquio` folder, and your terminal is in it. If you already have this release, skip this step and go to its `liquio` folder.
+
+   <Code lang="bash" code={`git clone --depth 1 --branch v${version} https://github.com/liquio/liquio.git && cd liquio`} />
+
+   You can read the <a href={`https://github.com/liquio/liquio/blob/v${version}/scripts/create-secrets.sh`}>script</a> first.
+
+2. Run the script. You see the checks of your tools and your cluster, and then questions.
 
    ```bash
-   kubectl create namespace liquio
+   ./scripts/create-secrets.sh
    ```
 
-3. Enter the PostgreSQL password. Type it and press Enter. Nothing shows while you type, and it stays out of the shell history.
+3. Answer the questions. Press Enter to accept the value in brackets. Passwords don't show while you type. You see a summary.
+4. Check the cluster and the namespace in the summary, then type `y`. You see `Created Secret` 17 times.
+5. Go back to the folder with `my-values.yaml`. The install and backup commands run there. You see no output.
+
+   ```bash
+   cd ..
+   ```
+
+   If you skipped step 1, change to that folder instead.
+
+### Run it without questions
+
+Export these variables to skip the questions. Run the commands below in the `liquio` folder, in place of steps 2 to 5.
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `KUBECONFIG` | what `kubectl` uses | Kubeconfig file |
+| `KUBE_CONTEXT` | current context | Cluster context |
+| `RELEASE` | `liquio` | Release name |
+| `NAMESPACE` | `liquio` | Namespace |
+| `RABBITMQ_SCHEME` | `amqp` | `amqp` or `amqps` |
+| `RABBITMQ_HOST` | none, required | RabbitMQ host |
+| `RABBITMQ_PORT` | `5672`, or `5671` for `amqps` | RabbitMQ port |
+| `RABBITMQ_USER` | `liquio` | RabbitMQ user |
+| `POSTGRES_PASSWORD` | none, required | PostgreSQL password |
+| `RABBITMQ_PASSWORD` | none, required | RabbitMQ password |
+| `NONINTERACTIVE` | `false` | `true` asks nothing, not even for confirmation |
+
+1. Enter the PostgreSQL password. Type it and press Enter. Nothing shows while you type, and it stays out of the shell history.
 
    ```bash
    read -rs POSTGRES_PASSWORD && export POSTGRES_PASSWORD
    ```
 
-4. Enter the RabbitMQ password in the same way.
+2. Enter the RabbitMQ password in the same way.
 
    ```bash
    read -rs RABBITMQ_PASSWORD && export RABBITMQ_PASSWORD
    ```
 
-5. Set the RabbitMQ address. You see no output.
+3. Run the script with your RabbitMQ host. You see `Created Secret` 17 times.
 
    ```bash
-   export RABBITMQ_USER=liquio RABBITMQ_HOST=rabbitmq.example.com RABBITMQ_PORT=5672
+   NONINTERACTIVE=true RABBITMQ_HOST=rabbitmq.example.com ./scripts/create-secrets.sh
    ```
 
-6. Run the script. You see `Created Secret` 17 times.
-
-   ```bash
-   bash create-secrets.sh
-   ```
-
-7. Remove the passwords from the shell. You see no output.
+4. Remove the passwords from the shell. You see no output.
 
    ```bash
    unset POSTGRES_PASSWORD RABBITMQ_PASSWORD
    ```
 
-The script uses the release name `liquio` and the namespace `liquio`. To change them, export `RELEASE` and `NAMESPACE` before you run it.
+5. Go back to the folder with `my-values.yaml`. You see no output.
 
-If you see `These Secrets already exist`, the script changed nothing. After a run that stopped halfway **before the first install**, delete exactly the named Secrets by hand and run the script again. Once Liquio has been installed with them, never delete them: a new [register](/liquio/concepts/glossary/#register) encryption key makes encrypted records unreadable. To change a database password later, edit the Secrets. Don't run the script for that.
+   ```bash
+   cd ..
+   ```
+
+### If the script stops
+
+If you see `These Secrets already exist`, the script changed nothing. After a run that stopped halfway **before the first install**, delete exactly the named Secrets by hand and run the script again. The script prints the command for this. Once Liquio has been installed with them, never delete them: a new [register](/liquio/concepts/glossary/#register) encryption key makes encrypted records unreadable. To change a database password later, edit the Secrets. Don't run the script for that.
 
 [Back up the Secrets](/liquio/deploy/kubernetes/#secrets) now.
 
@@ -225,7 +260,13 @@ kubectl rollout restart deployment --namespace liquio
 
 ## TLS to RabbitMQ
 
-This setup is not tested. Export `RABBITMQ_SCHEME=amqps` before you run the script, use the TLS port in `RABBITMQ_PORT`, and set the same port in `config.rabbitmq.port`. The server certificate must be publicly trusted, because the chart has no setting for your own authority here.
+This setup is not tested. Before you run the script, export the scheme. You see no output.
+
+```bash
+export RABBITMQ_SCHEME=amqps
+```
+
+The port then defaults to 5671. Set your TLS port in `config.rabbitmq.port` too. The server certificate must be publicly trusted, because the chart has no setting for your own authority here.
 
 ## Install
 
