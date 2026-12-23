@@ -24,7 +24,7 @@ services:
       - "127.0.0.1:${SVC_ADMIN_API_PORT}:8080"
   admin-front:
     build: !reset null
-    image: ghcr.io/liquio/admin-front:1.0.11
+    image: ghcr.io/liquio/admin-front:1.0.12
     ports: !override
       - "127.0.0.1:${SVC_ADMIN_FRONT_PORT}:8080"
   cabinet-api:
@@ -39,10 +39,10 @@ services:
       - "127.0.0.1:${SVC_CABINET_FRONT_PORT}:8080"
   manager-migrations:
     build: !reset null
-    image: ghcr.io/liquio/manager:1.0.16
+    image: ghcr.io/liquio/manager:1.0.17
   manager:
     build: !reset null
-    image: ghcr.io/liquio/manager:1.0.16
+    image: ghcr.io/liquio/manager:1.0.17
   register:
     build: !reset null
     image: ghcr.io/liquio/register:1.0.16
@@ -59,10 +59,10 @@ services:
     image: ghcr.io/liquio/event:1.0.17
   gateway:
     build: !reset null
-    image: ghcr.io/liquio/gateway:1.0.16
+    image: ghcr.io/liquio/gateway:1.0.17
   sign-tool:
     build: !reset null
-    image: ghcr.io/liquio/sign-tool:1.0.13
+    image: ghcr.io/liquio/sign-tool:1.0.14
     ports: !override
       - "127.0.0.1:${SVC_SIGN_TOOL_PORT}:8080"
   task-plugin-installer:

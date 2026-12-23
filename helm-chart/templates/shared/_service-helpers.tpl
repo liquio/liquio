@@ -28,21 +28,21 @@ Per-service image tag versions managed in chart templates.
 {{- $overrides := .Values.serviceVersions | default dict -}}
 {{- $versions := dict
   "admin-api" "1.0.15"
-  "admin-front" "1.0.11"
+  "admin-front" "1.0.12"
   "cabinet-api" "1.0.14"
   "cabinet-front" "1.0.12"
   "event" "1.0.17"
   "external-reader" "1.0.14"
   "filestorage" "1.0.15"
-  "gateway" "1.0.16"
+  "gateway" "1.0.17"
   "id-api" "1.0.16"
   "id-front" "1.0.7"
-  "manager" "1.0.16"
+  "manager" "1.0.17"
   "notification" "1.0.15"
   "pdf-generator" "1.0.15"
   "persist-link" "1.0.11"
   "register" "1.0.16"
-  "sign-tool" "1.0.13"
+  "sign-tool" "1.0.14"
   "task" "1.0.17"
 -}}
 {{- if and (kindIs "map" $overrides) (hasKey $overrides $component) -}}
