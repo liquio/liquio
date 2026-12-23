@@ -28,6 +28,10 @@ The platform is developed and supported by Kitsoft, a leading GovTech company. F
   Liquio powers over 200 government IT solutions for national and municipal authorities.  
   One of the flagship cases is Diia — Ukraine’s national e-governance portal delivering used by over 23 million people.
 
+# **Get started**
+
+Read the [documentation](https://liquio.github.io/liquio/): start with the [Quick start](https://liquio.github.io/liquio/start/quick-start/), build [your first service](https://liquio.github.io/liquio/start/first-service/), or follow the [Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/).
+
 # **Architecture**
 
 Liquio is built as a set of microservices. See [ARCHITECTURE.md](ARCHITECTURE.md) for the full breakdown of services, externally exposed APIs, the data layer, and a C4 container diagram of cross-service connections.
@@ -43,6 +47,7 @@ We provide a certification program of Liquio technology for governmental teams a
 
 ## **Resources:**
 
+- [Liquio documentation](https://liquio.github.io/liquio/)
 - [Liquio website](https://www.liquio.tech/)
 - [Kitsoft website](https://kitsoft.ua/)
 - [Book a demo meeting](https://www.wixforms.com/f/7378205535620826264)
