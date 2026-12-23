@@ -9,7 +9,6 @@ import { Drawer, CssBaseline } from '@mui/material';
 import withStyles from '@mui/styles/withStyles';
 
 import SplitPane from 'react-split-pane';
-import hotkeys from 'hotkeys-js';
 
 import { setOpenSidebar } from 'actions/app';
 import { closeError } from 'actions/error';
@@ -18,6 +17,7 @@ import Header from 'layouts/components/Header';
 import Navigator from 'layouts/components/Navigator';
 import DebugTools from 'layouts/components/DebugTools';
 import checkAccess from 'helpers/checkAccess';
+import hotkeys from 'helpers/hotkeys';
 
 const LegacySplitPane = SplitPane as any;
 
