@@ -1,7 +1,7 @@
-import Ajv from 'ajv';
 import evaluate from 'helpers/evaluate';
 import EvaluateError from 'helpers/evaluate/EvaluateError';
 
+import createAjv, { toLegacyErrors, toLegacySchema } from './createAjv';
 import normalizeErrors from './normalizeErrors';
 import propertiesEach from './propertiesEach';
 import { JsonSchemaNode } from '../types';
@@ -18,16 +18,18 @@ const removeEmptyFields = (obj: Record<string, unknown>): Record<string, unknown
  *
  */
 export default (pageDataOrigin: Record<string, unknown> = {}, schema: JsonSchemaNode, documentData: Record<string, unknown> = {}) => {
-  const ajv = new Ajv({ ownProperties: true, allErrors: true });
+  const ajv = createAjv();
 
   const pageData = removeEmptyFields(pageDataOrigin);
 
-  ajv.addKeyword('contactConfirmation', {
+  ajv.addKeyword({
+    keyword: 'contactConfirmation',
     validate: (keywordSchema: unknown, data: Record<string, unknown> = {}) => !keywordSchema || !!data.confirmed,
     errors: false,
   });
 
-  ajv.addKeyword('allVisibleRequired', {
+  ajv.addKeyword({
+    keyword: 'allVisibleRequired',
     validate: (keywordSchema: unknown, data: Record<string, unknown> = {}) => {
       if (!keywordSchema) {
         return true;
@@ -54,7 +56,7 @@ export default (pageDataOrigin: Record<string, unknown> = {}, schema: JsonSchema
     errors: false,
   });
 
-  const validator = ajv.compile(schema as object);
+  const validator = ajv.compile(toLegacySchema(schema) as object);
 
   validator(pageData || {});
 
@@ -301,6 +303,6 @@ export default (pageDataOrigin: Record<string, unknown> = {}, schema: JsonSchema
   );
 
   return normalizeErrors(
-    checkFunctionErrors.concat((validator.errors || []) as unknown as Record<string, unknown>[]).filter(Boolean),
+    checkFunctionErrors.concat(toLegacyErrors(validator.errors) as unknown as Record<string, unknown>[]).filter(Boolean),
   );
 };
