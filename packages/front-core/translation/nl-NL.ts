@@ -230,7 +230,8 @@ export default {
     EmptyTitle: 'Geen tags gevonden',
     EmptyDescription:
       'Verfijn de zoekopdracht of neem contact op met de beheerder om de benodigde tag te maken',
-    Profile: 'Profiel'
+    Profile: 'Profiel',
+    FileLibrary: 'Bestandsbibliotheek',
   },
   TaskListPage: {
     EmptyListTitleArchive: 'Taakarchief is leeg',
@@ -1249,7 +1250,9 @@ export default {
     name: 'NAAM',
     id: 'Identificatie',
     ipn: 'BSN',
-    actions: 'Acties'
+    actions: 'Acties',
+    AddFolder: 'Map',
+    UploadFiles: 'Uploaden',
   },
   DataList: {
     Back: 'Vorige pagina',
@@ -2659,7 +2662,8 @@ export default {
     AddUserInvalidValue: 'Ongeldige waarde',
     AddUserOnlyCyrillic:
       'Alleen Oekraïense letters, koppeltekens en spaties zijn toegestaan',
-    AddUserNeedsLetters: 'Moet letters bevatten'
+    AddUserNeedsLetters: 'Moet letters bevatten',
+    '...WorkflowProcesses': '...Workflowprocessen',
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Servicestatussen',
@@ -3880,6 +3884,49 @@ export default {
     DebugLogsResult: 'Het log verschijnt in de ontwikkelaarsconsole'
   },
   FileLibrary: {
-    FileLibrary: 'Bestandsbibliotheek'
+    FileLibrary: 'Bestandsbibliotheek',
+    Root: 'Hoofdmap',
+    AddFolder: 'Map',
+    UploadFiles: 'Uploaden',
+    UploadingFiles: 'Bestanden uploaden',
+    PreparingUpload: 'Upload voorbereiden',
+    UploadProgress: '{{completed}} van {{total}} bestanden geüpload',
+    Folder: 'Map',
+    Name: 'Naam',
+    Type: 'Type',
+    Access: 'Toegang',
+    Actions: 'Acties',
+    Public: 'Openbaar',
+    Private: 'Privé',
+    file: 'Bestand',
+    folder: 'Map',
+    Download: 'Downloaden',
+    Delete: 'Verwijderen',
+    DeleteSelected: 'Selectie verwijderen',
+    DeletePrompt: 'Item verwijderen',
+    DeleteItemDescription: 'Weet u zeker dat u dit item wilt verwijderen?',
+    DeleteSelectedDescription:
+      'Weet u zeker dat u de {{count}} geselecteerde items wilt verwijderen?',
+    PublicLink: 'Openbare link',
+    Link: 'Link',
+    CopiedToClipboard: 'Gekopieerd naar het klembord',
+    Open: 'Openen',
+    Copy: 'Kopiëren',
+    Close: 'Sluiten',
+    Cancel: 'Annuleren',
+    Create: 'Aanmaken',
+    Save: 'Opslaan',
+    Subject: 'Begunstigde',
+    User: 'Gebruiker',
+    Unit: 'Eenheid',
+    UserId: 'Gebruikers-ID',
+    UnitId: 'Eenheid-ID',
+    SearchUser: 'Gebruiker',
+    SearchUnit: 'Eenheid',
+    Permission: 'Recht',
+    Read: 'Lezen',
+    Write: 'Schrijven',
+    Manage: 'Beheren',
+    AddGrant: 'Recht toevoegen',
   }
 };

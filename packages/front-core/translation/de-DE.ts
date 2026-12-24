@@ -97,7 +97,11 @@ export default {
     'NoUnitFound subtitle':
       'Sehr geehrter Benutzer! Um den Zugriff auf das Kontomenü zu öffnen, wenden Sie sich bitte an Ihren Vorgesetzten.',
     NoEnableUnit: 'Sie haben keinen Zugriff auf die Umgebung',
-    'NoEnableUnit subtitle': 'Wenden Sie sich an den Systemadministrator'
+    'NoEnableUnit subtitle': 'Wenden Sie sich an den Systemadministrator',
+    DeletePagePrompt: 'Möchten Sie diese Seite wirklich verlassen?',
+    DeletePagePromptDescription:
+      'Möchten Sie den Schritt "{{name}}" wirklich löschen? Sie können ihn mit Strg+Z wiederherstellen',
+    NewStepPattern: 'Neuer Schritt',
   },
   FunctionTextField: {
     Variables: 'Variablen',
@@ -231,7 +235,8 @@ export default {
     MonitoringElastic: 'Überwachung',
     CabinetThemes: 'Elementstile',
     IdeAdvancedMode: 'Erweiterter Modus',
-    Profile: 'Profil'
+    Profile: 'Profil',
+    FileLibrary: 'Dateibibliothek',
   },
   TaskListPage: {
     EmptyListTitleArchive: 'Das Aufgabenarchiv ist leer',
@@ -533,7 +538,26 @@ export default {
     TimerMinutes: 'Minuten',
     TimerSeconds: 'Sekunden',
     NoEncryptionCertificate:
-      'Kein Verschlüsselungszertifikat gefunden. Wenden Sie sich an Ihre Zertifizierungsstelle.'
+      'Kein Verschlüsselungszertifikat gefunden. Wenden Sie sich an Ihre Zertifizierungsstelle.',
+    "Sign certificate PEM does not match user's PEM.":
+      'Sie können das Dokument nicht mit diesem Schlüssel unterzeichnen. Verwenden Sie den Schlüssel, mit dem Sie sich bei Ihrem Konto angemeldet haben',
+    'Workflow template not found': 'Prozessvorlage nicht gefunden.',
+    'Signed content not match needed':
+      'Der signierte Inhalt stimmt nicht mit dem erforderlichen überein',
+    "Ipn from sign certificate does not match user's ipn":
+      'Die RNOKPP aus dem Signaturzertifikat stimmt nicht mit der RNOKPP des Benutzers überein',
+    'Signed name does not match required.':
+      'Der im elektronischen Schlüssel angegebene Name stimmt nicht mit dem Namen des Benutzers überein.',
+    "User doesn't have any access to task":
+      'Der Benutzer hat keinen Zugriff auf die Aufgabe',
+    'Commit not available': 'Übermittlung nicht verfügbar',
+    'User is not in signerUsers list':
+      'Der Benutzer steht nicht in der Liste der Unterzeichner',
+    StepNotConfigured: 'Die Dienstleistung ist nicht konfiguriert',
+    "Signer doesn't have access to task before performer sign it.":
+      'Bitte warten Sie, die Aufgabe wurde noch nicht vom Antragsteller unterzeichnet.',
+    "Error: CNIB from sign certificate not match user's CNIB.":
+      'Die Unterzeichnung kann nicht abgeschlossen werden. Der Schlüssel der elektronischen Signatur stimmt nicht mit der CNIB des Benutzers überein.',
   },
   CreateTaskDialog: {
     SelectTemplate: 'Wählen Sie einen Dienst aus',
@@ -813,7 +837,28 @@ export default {
     HandlingUserExists:
       'Die Aufgabe konnte nicht übernommen werden: Ein anderer Benutzer bearbeitet sie bereits',
     FailToGetUserSettings:
-      'Die Benutzereinstellungen konnten nicht geladen werden'
+      'Die Benutzereinstellungen konnten nicht geladen werden',
+    ImportTranslatesError: 'Fehler beim Importieren der Übersetzungen',
+    ExportTranslationError: 'Fehler beim Exportieren der Übersetzungen',
+    'Login history not responsed from auth server.':
+      'Der Authentifizierungsserver hat keinen Anmeldeverlauf zurückgegeben',
+    'Validation error.': 'Validierungsfehler',
+    'SequelizeUniqueConstraintError: Validation error':
+      'Der Schlüssel existiert bereits',
+    'value too long for type character varying(5)':
+      'Wert zu lang, maximal 5 Zeichen',
+    ExportTranslatesSuccess: 'Übersetzungen erfolgreich exportiert',
+    ImportTranslatesSuccess: 'Übersetzungen erfolgreich importiert',
+    GeolocationRetryWithFallback: 'Versuch mit alternativen Einstellungen...',
+    GeolocationRetryWithTimeout: 'Versuch mit längerem Zeitlimit...',
+    'Validation error': 'Validierungsfehler',
+    MessageTemplateAlreadyExported: 'Nachrichtenvorlage erfolgreich importiert',
+    'This key has been locked.':
+      'Dieser Schlüssel ist für die Bearbeitung gesperrt',
+    'WorkflowAdminPage.deadline_exists':
+      'deadline wurde in einen eigenen Konfigurationsabschnitt verschoben - "Frist"',
+    'WorkflowAdminPage.setPermissions_exists':
+      'setPermissions wurde in einen eigenen Konfigurationsabschnitt verschoben - "Ausführende und Unterzeichner"',
   },
   Geolocation: {
     ButtonTextDefault: 'Meinen Standort bestimmen',
@@ -834,7 +879,8 @@ export default {
     InstructionsSafari:
       'Öffnen Sie Safari-Einstellungen → Datenschutz → Geolokalisierung → Für diese Website erlauben',
     InstructionsDefault: 'Überprüfen Sie die Geolokalisierungseinstellungen in Ihrem Browser',
-    DialogClose: 'Verstanden'
+    DialogClose: 'Verstanden',
+    ButtonTextDetermining: 'Wird ermittelt... (zum Abbrechen klicken)',
   },
   MapElement: {
     MarkerDefaultLabel: 'Marker',
@@ -858,7 +904,8 @@ export default {
     title: 'Bestätigen Sie, dass Sie kein Roboter sind',
     verified: 'Sie haben erfolgreich bestätigt, dass Sie kein Roboter sind',
     verifying: 'Überprüfung...',
-    waitAlert: 'Bitte warten...'
+    waitAlert: 'Bitte warten...',
+    Success: 'Erfolgreich',
   },
   Elements: {
     ControlRenderError: 'Dieses Feld konnte nicht angezeigt werden.',
@@ -1165,7 +1212,9 @@ export default {
     selectAll: 'Alle auswählen',
     selectRow: 'Zeile auswählen',
     SearchBy: 'Suchen nach',
-    Registry: 'Register'
+    Registry: 'Register',
+    noData: 'Keine Daten',
+    DisplayOptionsInARow: 'Optionen in einer Zeile anzeigen',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Teilweise Daten des Migrationsdienstes',
@@ -1372,7 +1421,15 @@ export default {
     ExpiringTitle: 'Achtung!',
     ExpiringDescription: 'Die Gültigkeit Ihres persönlichen Schlüssels läuft in {{days}} ab.',
     Visibility: 'Passwort anzeigen',
-    VisibilityOff: 'Passwort ausblenden'
+    VisibilityOff: 'Passwort ausblenden',
+    "Error: CNIB from sign certificate not match user's CNIB.":
+      'Die Unterzeichnung kann nicht abgeschlossen werden. Der Schlüssel der elektronischen Signatur passt nicht zum Benutzerkonto.',
+    "TaskPage.Error: CNIB from sign certificate not match user's CNIB.":
+      'Die Unterzeichnung kann nicht abgeschlossen werden. Der Schlüssel der elektronischen Signatur passt nicht zum Benutzerkonto.',
+    "Ipn from sign certificate not match user's ipn.":
+      'Die IPN aus dem Signaturzertifikat stimmt nicht mit der IPN des Benutzers überein.',
+    'TaskPage.Сертифікат не знайдено (51)':
+      'Das Verschlüsselungszertifikat muss aktualisiert werden. Bitte wenden Sie sich an den Plattform-Support.',
   },
   DataTable: {
     DISPLAYED_ROWS: 'von {{from}} bis {{to}} von {{total}}',
@@ -1418,7 +1475,10 @@ export default {
     ipn: 'RNOKPP',
     actions: 'Aktionen',
     SearchBy: 'Suche',
-    CellAriaLabel: 'Spalte - {{column}}, Wert - {{value}}'
+    CellAriaLabel: 'Spalte - {{column}}, Wert - {{value}}',
+    AddFolder: 'Ordner',
+    UploadFiles: 'Hochladen',
+    CustomizeColumns: 'Spalten',
   },
   DataList: {
     Back: 'Vorherige Seite',
@@ -1616,7 +1676,8 @@ export default {
     ShouldHaveUniqueElements:
       'Darf keine doppelten Elemente enthalten ({{j}}) und {{i}} sind identisch)',
     AllFieldsRequired: 'Alle Felder müssen ausgefüllt werden',
-    ContactConfirmationRequired: 'Der korrekte Bestätigungscode muss eingegeben werden'
+    ContactConfirmationRequired: 'Der korrekte Bestätigungscode muss eingegeben werden',
+    HaveNoDependencies: 'Keine Abhängigkeiten',
   },
   WorkflowListPage: {
     ByStatus: 'Nach Status ',
@@ -1661,7 +1722,9 @@ export default {
       'Die Dienstleistung für diesen Antragsentwurf wurde bereits bezahlt. Wenn Sie den Antrag löschen, kann er nicht wiederhergestellt werden. Sind Sie sicher, dass Sie den Antrag löschen möchten?',
     Ok: 'Verstanden',
     'Error: The task has been paid.':
-      'Es scheint, dass Sie die Dienstleistung bezahlt, aber die Bestellung nicht abgeschlossen haben. Einen solchen Entwurf kann man nicht löschen.'
+      'Es scheint, dass Sie die Dienstleistung bezahlt, aber die Bestellung nicht abgeschlossen haben. Einen solchen Entwurf kann man nicht löschen.',
+    'Error: The task has been paid':
+      'Anscheinend haben Sie die Dienstleistung bezahlt, die Bestellung aber nicht abgeschlossen. Ein solcher Entwurf kann nicht gelöscht werden.',
   },
   TrashListPage: {
     TrashPage: 'Papierkorb',
@@ -2088,7 +2151,8 @@ export default {
     CopilotSettingsSample:
       'Bitte geben Sie die erforderlichen Felder an: Typ, Modell und Copilot aktivieren',
     DocumentTemplate: 'Dokumentvorlage',
-    IsPersonal: 'Persönlich'
+    IsPersonal: 'Persönlich',
+    TaskTemplateJsonSchema: 'Schema der Aufgabenvorlage',
   },
   MessageListPage: {
     New: 'Neu',
@@ -2215,7 +2279,9 @@ export default {
     PassportIssuedBy: 'Ausgestellt von',
     SuccessTitle: 'Glückwunsch!',
     SuccessMessage: 'Ihre E-Mail-Adresse wurde erfolgreich geändert',
-    GoToProfile: 'Zum Profil'
+    GoToProfile: 'Zum Profil',
+    IpnInputHelper:
+      'RNOKPP (früher TIN), Serie und Nummer des Reisepasses oder Nummer der ID-Karte.',
   },
   DatePicker: {
     Label: 'Datum',
@@ -2451,7 +2517,9 @@ export default {
     FromUpdatedAt: 'Aktualisierungsdatum von',
     ToUpdatedAt: 'Aktualisierungsdatum bis',
     maxDateMessage: 'Das Datum liegt nach dem spätesten zulässigen Datum',
-    invalidDateMessage: 'Ungültiges Datumsformat'
+    invalidDateMessage: 'Ungültiges Datumsformat',
+    Cancel: 'Abbrechen',
+    Reindex: 'Neu indexieren',
   },
   MessagesNotify: {
     AllMessages: 'Alle Nachrichten'
@@ -2463,7 +2531,8 @@ export default {
     Close: 'Schließen',
     Open: 'Öffnen',
     Clear: 'Löschen',
-    TreeListTitle: 'Wählen Sie ein Element aus der Liste'
+    TreeListTitle: 'Wählen Sie ein Element aus der Liste',
+    OpenTreeList: '{{fieldName}} öffnen',
   },
   WorkflowListAdminPage: {
     IgnoreErrorsAsk: 'Ohne Validierung importieren',
@@ -2545,7 +2614,8 @@ export default {
     Save: 'Speichern',
     Cancel: 'Schließen',
     Delete: 'Löschen',
-    TagPreview: 'Tag-Text'
+    TagPreview: 'Tag-Text',
+    WorkflowNamePlaceholder: 'Nach Tag-Namen suchen',
   },
   DebugTools: {
     MockInitError: 'Mocks sind nicht konfiguriert',
@@ -2678,7 +2748,8 @@ export default {
     Tasks: 'Aufgaben',
     Workflow: 'Dienste',
     OrderedServices: 'Bestellte Dienste',
-    AllowTokens: 'Token'
+    AllowTokens: 'Token',
+    Exemple: 'Zum Beispiel /tasks',
   },
   WorkflowCategoryListPage: {
     CreateCategory: 'Erstellen',
@@ -2801,7 +2872,9 @@ export default {
     ImportRegisterKeys: 'Registerschlüssel importieren',
     Key: 'Schlüssel {{value}}',
     Register: 'Register {{value}}',
-    RegistrySearchPlaceholder: 'Nach Registern suchen'
+    RegistrySearchPlaceholder: 'Nach Registern suchen',
+    DeletePromptDescription:
+      'Möchten Sie das Register "{{register}}" wirklich löschen? Diese Aktion ist unwiderruflich. Ein gelöschtes Register kann nicht wiederhergestellt werden.',
   },
   KeyListAdminPage: {
     WhoCanChange: 'Wer darf Aktionen mit Einträgen ausführen',
@@ -2899,7 +2972,8 @@ export default {
     TotalOptions: 'Gesamtzahl der Einträge im Schlüssel',
     Exit: 'Schließen',
     ShowMessage: 'Mehr Details',
-    HideMessage: 'Ausblenden'
+    HideMessage: 'Ausblenden',
+    RequiredFiled: 'Pflichtfeld',
   },
   WorkflowLogs: {
     CreatedAt: 'Datum',
@@ -3061,7 +3135,10 @@ export default {
     DeleteSignPromtDescription: 'Diese Aktion ist irreversibel',
     CancelBtn: 'Nein, nicht löschen',
     AcceptBtn: 'Ja, löschen',
-    JournalPageTitle: 'Prozessprotokoll'
+    JournalPageTitle: 'Prozessprotokoll',
+    RestartPropmtDescription: 'Die ausgewählten Prozesse werden neu gestartet',
+    CreateNew: 'Erstellen',
+    Reindex: 'Neu indexieren',
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Rollenänderungen',
@@ -3317,7 +3394,21 @@ export default {
     AddUserInvalidValue: 'Ungültiger Wert',
     AddUserOnlyCyrillic:
       'Nur ukrainische Buchstaben, Bindestriche und Leerzeichen sind erlaubt',
-    AddUserNeedsLetters: 'Muss Buchstaben enthalten'
+    AddUserNeedsLetters: 'Muss Buchstaben enthalten',
+    commonName: 'Vollständiger Name',
+    surname: 'Nachname',
+    givenName: 'Vorname',
+    organizationName: 'Organisation',
+    serialNumber: 'Seriennummer',
+    '{"error":"Password must be at least 8 characters long."}"':
+      'Das Passwort muss mindestens 8 Zeichen lang sein.',
+    '{"error":"Password must contain at least one digit."}"':
+      'Das Passwort muss mindestens eine Ziffer enthalten',
+    '{"error":"Password must contain at least one special character."}"':
+      'Das Passwort muss mindestens ein Sonderzeichen enthalten',
+    '{"error":"Password must contain at least one capital letter."}"':
+      'Das Passwort muss mindestens einen Großbuchstaben enthalten',
+    '...WorkflowProcesses': '...Workflow-Prozesse',
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Service-Status',
@@ -3861,7 +3952,8 @@ export default {
     NoDataProvided: 'Daten für die QR-Code-Konfiguration sind nicht definiert',
     DataTokenNotFound: 'Daten für die QR-Code-Konfiguration wurden nicht gefunden',
     FailedToRetrieveData: 'Daten für die QR-Code-Konfiguration konnten nicht abgerufen werden',
-    InvalidQrLevel: 'Ungültige QR-Code-Korrekturstufe. Erlaubte Werte: L, M, Q, H.'
+    InvalidQrLevel: 'Ungültige QR-Code-Korrekturstufe. Erlaubte Werte: L, M, Q, H.',
+    CreateSnippetsTitle: 'Einstellungen des Steuerelements',
   },
   UserIdsFilterHandler: {
     Search: 'Suche',
@@ -3879,7 +3971,8 @@ export default {
     loadingText: 'Wird geladen...',
     noOptionsText: 'Nicht gefunden',
     openText: 'Öffnen',
-    placeholder: 'Vollständiger Name, RNOCPP oder Benutzer-ID'
+    placeholder: 'Vollständiger Name, RNOCPP oder Benutzer-ID',
+    helper: 'Vollständiger Name, RNOKPP oder Benutzer-ID',
   },
   StringFilterHandler: {
     SearchRegular: 'Ich suche einen regulären Ausdruck'
@@ -3897,7 +3990,151 @@ export default {
     DeletePropmtDescription: 'Möchten Sie die Bereichseinstellungen wirklich löschen?',
     Error: 'Fehler',
     Cancel: 'Abbrechen',
-    'Invalid value': 'Ungültiger Wert'
+    'Invalid value': 'Ungültiger Wert',
+    'tasks.my.opened': 'Meine aktiven Aufgaben',
+    'tasks.my.closed': 'Meine abgeschlossenen Aufgaben',
+    'tasks.unit.opened': 'Aktive Aufgaben der Abteilung',
+    'tasks.unit.closed': 'Abgeschlossene Aufgaben der Abteilung',
+    'workflows.not-draft': 'Alle Prozesse (außer Entwürfen)',
+    'workflows.draft': 'Entwürfe',
+    'workflows.trash': 'Gelöschte Prozesse',
+    'workflows.not-draft.ordered-by-myself': 'Von mir veranlasst',
+    'workflows.not-draft.ordered-by-unit': 'Von der Abteilung veranlasst',
+    'workflows.not-draft.observed-by-unit': 'Von der Abteilung beobachtet',
+  },
+  CabinetMenuPage: {
+    Title: 'Kabinettsmenü',
+    MenuName: 'Menüname',
+    Icon: 'Symbol',
+    IconSearch: 'Symbol suchen',
+    Route: 'Route',
+    Status: 'Status',
+    Actions: 'Aktionen',
+    Enabled: 'Aktiviert',
+    Disabled: 'Deaktiviert',
+    Enable: 'Aktivieren',
+    Disable: 'Deaktivieren',
+    CreateRoot: 'Element erstellen',
+    ExportSelected: 'Ausgewählte exportieren',
+    ImportFromFile: 'Aus Datei importieren',
+    CreateItemTitle: 'Menüelement erstellen',
+    EditItemTitle: '{{name}} bearbeiten',
+    Parent: 'Übergeordnetes Element',
+    RootItem: 'Element der obersten Ebene',
+    Order: 'Reihenfolge',
+    Type: 'Typ',
+    LinkType: 'Link',
+    ButtonType: 'Schaltfläche',
+    CustomInterfaceType: 'Seite',
+    CustomInterface: 'Seite',
+    Description: 'Beschreibung',
+    Translations: 'Übersetzungen (JSON)',
+    Options: 'Optionen (JSON)',
+    Access: 'Zugriff (JSON)',
+    Save: 'Speichern',
+    Cancel: 'Abbrechen',
+    Delete: 'Löschen',
+    Edit: 'Bearbeiten',
+    EditAccess: 'Zugriff bearbeiten',
+    AddChild: 'Unterelement hinzufügen',
+    DeletePrompt: 'Menüelement löschen',
+    DeletePromptDescription: 'Möchten Sie {{name}} wirklich löschen?',
+    Unnamed: 'Unbenannt',
+    SystemItem: 'Systemelement',
+    RouteHelper:
+      'Wird in `options.route` gespeichert und in der Tabelle angezeigt.',
+    OptionsJsonError: 'Die Optionen müssen ein gültiges JSON-Objekt sein.',
+    TranslationsJsonError:
+      'Die Übersetzungen müssen ein gültiges JSON-Objekt sein.',
+    AccessJsonError: 'Der Zugriff muss ein gültiges JSON-Objekt sein.',
+    SaveError: 'Das Menüelement konnte nicht gespeichert werden.',
+    ReorderError: 'Die Menüreihenfolge konnte nicht gespeichert werden.',
+    SelectItemsToExport: 'Wählen Sie die zu exportierenden Menüelemente aus.',
+    ExportSelectedSuccess: 'Ausgewählte Menüelemente exportiert.',
+    ImportSelectedSuccess: '{{count}} Menüelemente importiert.',
+    ImportSelectedError: 'Die Menüelemente konnten nicht importiert werden.',
+    ImportInvalidFile: 'Ungültige Importdatei.',
+    NameTranslationsTitle: 'Übersetzungen des Menünamens',
+    TranslationsLoading: 'Sprachen werden geladen...',
+    TranslationsEmpty: 'Keine Sprachen verfügbar.',
+    TranslationsLoadError:
+      'Die Lokalisierungssprachen konnten nicht geladen werden.',
+    ReorderSameLevelOnly:
+      'Elemente können nur innerhalb derselben übergeordneten Ebene neu angeordnet werden.',
+    AddRule: 'Regel hinzufügen',
+    AccessBuilderTitle: 'Zugriff für {{name}}',
+    AccessBuilderDescription:
+      'Konfigurieren Sie Zugriffsregeln mit denselben Eigenschaften, die checkAccess unterstützt.',
+    AccessRulesEmpty: 'Keine Zugriffsregeln hinzugefügt.',
+    AccessRulesOr: 'oder',
+    AccessValueType: 'Werttyp',
+    AccessBooleanMode: 'Boolesch',
+    AccessUnitListMode: 'Abteilungsliste',
+    AccessValue: 'Wert',
+    AccessTrue: 'Wahr',
+    AccessFalse: 'Falsch',
+    AccessYes: 'Ja',
+    AccessNo: 'Nein',
+    AccessUnits: 'Abteilungen',
+    AccessUnitsHelper: 'Wählen Sie eine oder mehrere Abteilungen aus.',
+    AccessUnitIds: 'Abteilungs-IDs',
+    AccessUnitIdsHelper:
+      'Durch Kommas getrennte Abteilungs-IDs, zum Beispiel `1000002, 1000000042`.',
+    AccessStringValueHelper:
+      'Zeichenfolgenwert, den checkAccess direkt verwendet.',
+    AccessUnitRuleAllUsers: 'Alle Benutzer',
+    AccessUnitRuleMembersOnly: 'Nur Mitglieder',
+    AccessUnitRuleHeadsOnly: 'Nur Leiter',
+    AccessRuleLabelIsUserUnitHead: 'Ist Abteilungsleiter',
+    AccessRuleLabel_unitAccess: 'Abteilungszugehörigkeit',
+    AccessRuleLabel_userHasUnit: 'Gehört zur Abteilung',
+    AccessRuleLabel_userHasUnitOrChildren:
+      'Gehört zur Abteilung oder Unterabteilung',
+    AccessRuleLabel_userDoesNotHaveUnit: 'Gehört nicht zur Abteilung',
+    AccessRuleLabel_userHasRole: 'Hat die Rolle',
+    AccessRuleLabel_isUnitedUser: 'Gehört zu mindestens einer Abteilung',
+    AccessRuleLabel_userIsAdmin: 'Ist Administrator',
+    AccessRuleLabel_userIsGod: 'Hat God-Zugriff',
+    AccessRuleLabel_unitHasAccessTo: 'Abteilung hat Zugriff auf Bereiche',
+    AccessRuleLabel_affiliateUnits: 'Verbundene Abteilungen',
+    AccessRuleLabel_userHasUnitNotHead:
+      'Hat eine Abteilung und ist nicht nur Leiter',
+    AccessRuleLabel_isEnabled: 'Aktivierungsflag',
+    AccessRuleLabel_hideForUnitsHead: 'Für Abteilungsleiter ausblenden',
+    AccessRuleLabel_hideForUnit: 'Für Abteilung ausblenden',
+    AccessRuleLabel_isLegalUser: 'Ist juristische Person',
+    AccessRuleLabel_userHasEveryUnit: 'Gehört zu allen Abteilungen',
+    AccessRuleLabel_custom: 'Benutzerdefinierte Regel',
+    AccessPath_navigation_healthcheck_HealthCheckPage:
+      'Healthcheck / Seite der Zustandsprüfung',
+    AccessPath_navigation_inbox_InboxFilesListPage:
+      'Posteingang / Empfangene Dokumente',
+    AccessPath_navigation_process_Process: 'Prozesse / Prozess',
+    AccessPath_navigation_process_UserProcesses: 'Prozesse / Benutzerprozesse',
+    AccessPath_navigation_process_editable: 'Prozesse / Bearbeitung',
+    AccessPath_navigation_registry_Registry: 'Register / Register',
+    AccessPath_navigation_registry_RegistryPage: 'Register / Registerseite',
+    AccessPath_navigation_tasks_ClosedTasks: 'Aufgaben / Archiv meiner Aufgaben',
+    AccessPath_navigation_tasks_CreateTaskButton:
+      'Aufgaben / Schaltfläche zum Erstellen von Aufgaben',
+    AccessPath_navigation_tasks_InboxTasks: 'Aufgaben / Meine Aufgaben',
+    AccessPath_navigation_tasks_UnitClosedTasks:
+      'Aufgaben / Archiv der Aufgaben der Abteilung',
+    AccessPath_navigation_tasks_UnitInboxTasks:
+      'Aufgaben / Aufgaben der Abteilung',
+    AccessPath_navigation_ui: 'Oberfläche',
+    AccessPath_navigation_users_Units: 'Benutzer / Abteilungen',
+    AccessPath_navigation_users_UserAccessJournal: 'Benutzer / Rollenänderungen',
+    AccessPath_navigation_users_UserLoginJournal: 'Benutzer / Anmeldungen',
+    AccessPath_navigation_users_UserOperations: 'Benutzer / Benutzeroperationen',
+    AccessPath_navigation_users_Users: 'Benutzer / Benutzer',
+    AccessPath_navigation_users_editable: 'Benutzer / Bearbeitung',
+    AccessPath_navigation_users_list: 'Benutzer / Liste',
+    AccessPath_navigation_workflow_Drafts: 'Dienstleistungen / Entwürfe',
+    AccessPath_navigation_workflow_MyWorkflow:
+      'Dienstleistungen / Bestellte Dienstleistungen',
+    AccessPath_navigation_workflow_Trash: 'Dienstleistungen / Papierkorb',
+    CabinetMenu: 'Kabinettsmenü',
   },
   InterfacesList: {
     CustomInterfaces: 'Oberflächen',
@@ -3974,7 +4211,8 @@ export default {
     UnitMember: 'Abteilungen mit Zugriff',
     Access: 'Zugriff',
     HtmlTemplate: 'HTML-Vorlage',
-    NoReportData: 'Der Bericht enthält keine Daten'
+    NoReportData: 'Der Bericht enthält keine Daten',
+    RenderProcessSuccessed: 'Bericht anhand der Vorlage erstellt.',
   },
   SupersetDashboardPage: {
     Title: 'Analytische Dashboards',
@@ -4020,7 +4258,11 @@ export default {
       'Die Unterzeichnung kann nicht abgeschlossen werden. Der Schlüssel der qualifizierten elektronischen Signatur entspricht nicht dem Benutzerkonto des Nutzers.',
     QrTimer: 'Dieser Code ist noch {{timerValue}} gültig',
     QrTimerRiched:
-      'Dieser Code ist nicht mehr aktiv. Bitte klicken Sie auf die Schaltfläche "QR-Code aktualisieren" und scannen Sie ihn erneut'
+      'Dieser Code ist nicht mehr aktiv. Bitte klicken Sie auf die Schaltfläche "QR-Code aktualisieren" und scannen Sie ihn erneut',
+    "Error: CNIB from sign certificate not match user's CNIB.":
+      'Die Unterzeichnung kann nicht abgeschlossen werden. Der Schlüssel der elektronischen Signatur passt nicht zum Benutzerkonto.',
+    "Ipn from sign certificate not match user's ipn.":
+      'Die IPN aus dem Signaturzertifikat stimmt nicht mit der IPN des Benutzers überein.',
   },
   EnabledMockPage: {
     ChooseUser: 'Benutzer auswählen',
@@ -4097,7 +4339,10 @@ export default {
     Rewrite: 'Überschreiben',
     SaveWithNewId: 'Mit neuer id speichern',
     RequiredField: 'Füllen Sie alle Felder aus',
-    DeleteStatus: 'Schließen'
+    DeleteStatus: 'Schließen',
+    DuplicateTemplateTitle: 'Doppelte IDs',
+    Recommend:
+      'Sie können die Vorlage überschreiben oder unter einer neuen ID speichern.',
   },
   QrTemplatesList: {
     QrTemplatesList: 'QR-Auszugsvorlagen',
@@ -4122,7 +4367,8 @@ export default {
     MethodIsRequired: 'Der Methodenname ist erforderlich',
     Status: 'Status',
     Active: 'Aktiv',
-    Inactive: 'Inaktiv'
+    Inactive: 'Inaktiv',
+    MappingFields: 'Feldzuordnung',
   },
   MetricsPage: {
     MetricsPageTitle: 'Metriken',
@@ -4168,7 +4414,30 @@ export default {
     notActive: 'Nicht aktiv',
     notWork: 'Antwortet nicht',
     work: 'Funktioniert',
-    withErrors: 'Mit Fehlern'
+    withErrors: 'Mit Fehlern',
+    RegistryMetricsTitle: 'Registermetriken',
+    Synchronization: 'Synchronisierung',
+    AiAnalyze: 'KI-Analyse',
+    AiAnalyzeTooltip: 'Engpässe im Prozess mithilfe von KI analysieren.',
+  },
+  KibanaReports: {
+    KibanaReports: 'Kibana',
+    ReportTemplates: 'Dashboards',
+    CreateNew: 'Erstellen',
+    NewReport: 'Neues Dashboard',
+    EditReport: 'Dashboard bearbeiten',
+    Name: 'Name',
+    Tags: 'Tags',
+    Link: 'Link',
+    Units: 'Abteilungen',
+    CreatedAt: 'Erstellungsdatum',
+    UpdatedAt: 'Änderungsdatum',
+    Provider: 'Anbieter',
+    Edit: 'Bearbeiten',
+    Delete: 'Löschen',
+    DeletePrompt: 'Dashboard löschen',
+    DeletePropmtDescription:
+      'Möchten Sie das Dashboard wirklich löschen? Es kann nicht wiederhergestellt werden.',
   },
   FavoritesPage: {
     FavoritesListTitle: 'Favoriten',
@@ -4596,7 +4865,10 @@ export default {
     PasswordNoUppercase: 'Das Passwort muss mindestens einen Großbuchstaben enthalten.',
     PasswordNoSpecialChar: 'Das Passwort muss mindestens ein Sonderzeichen enthalten.',
     PasswordNoDigit: 'Das Passwort muss mindestens eine Ziffer enthalten.',
-    ChangePasswordFailed: 'Fehler beim Ändern des Passworts. Überprüfen Sie die eingegebenen Daten'
+    ChangePasswordFailed: 'Fehler beim Ändern des Passworts. Überprüfen Sie die eingegebenen Daten',
+    'Invalid email or password.':
+      'Ungültige E-Mail-Adresse oder ungültiges Passwort.',
+    InitialLoading: 'LiquioIntel wird geladen...',
   },
   TwoFactorCode: {
     Security: 'Sicherheit',
@@ -4751,6 +5023,49 @@ export default {
     DebugLogsResult: 'Das Protokoll erscheint in der Entwicklerkonsole'
   },
   FileLibrary: {
-    FileLibrary: 'Dateibibliothek'
+    FileLibrary: 'Dateibibliothek',
+    Root: 'Stammverzeichnis',
+    AddFolder: 'Ordner',
+    UploadFiles: 'Hochladen',
+    UploadingFiles: 'Dateien werden hochgeladen',
+    PreparingUpload: 'Hochladen wird vorbereitet',
+    UploadProgress: '{{completed}} von {{total}} Dateien hochgeladen',
+    Folder: 'Ordner',
+    Name: 'Name',
+    Type: 'Typ',
+    Access: 'Zugriff',
+    Actions: 'Aktionen',
+    Public: 'Öffentlich',
+    Private: 'Privat',
+    file: 'Datei',
+    folder: 'Ordner',
+    Download: 'Herunterladen',
+    Delete: 'Löschen',
+    DeleteSelected: 'Ausgewählte löschen',
+    DeletePrompt: 'Element löschen',
+    DeleteItemDescription: 'Möchten Sie dieses Element wirklich löschen?',
+    DeleteSelectedDescription:
+      'Möchten Sie die {{count}} ausgewählten Elemente wirklich löschen?',
+    PublicLink: 'Öffentlicher Link',
+    Link: 'Link',
+    CopiedToClipboard: 'In die Zwischenablage kopiert',
+    Open: 'Öffnen',
+    Copy: 'Kopieren',
+    Close: 'Schließen',
+    Cancel: 'Abbrechen',
+    Create: 'Erstellen',
+    Save: 'Speichern',
+    Subject: 'Berechtigter',
+    User: 'Benutzer',
+    Unit: 'Abteilung',
+    UserId: 'Benutzer-ID',
+    UnitId: 'Abteilungs-ID',
+    SearchUser: 'Benutzer',
+    SearchUnit: 'Abteilung',
+    Permission: 'Berechtigung',
+    Read: 'Lesen',
+    Write: 'Schreiben',
+    Manage: 'Verwalten',
+    AddGrant: 'Berechtigung hinzufügen',
   }
 };
