@@ -4,7 +4,6 @@ import { useDispatch } from 'react-redux';
 import sanitizeHtml from 'sanitize-html';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import hotkeys from 'hotkeys-js';
 import classNames from 'classnames';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -16,6 +15,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import withStyles from '@mui/styles/withStyles';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 
+import hotkeys from 'helpers/hotkeys';
 import renderHTML from 'helpers/renderHTML';
 import RenderOneLine from 'helpers/renderOneLine';
 import ProgressLine from 'components/Preloader/ProgressLine';

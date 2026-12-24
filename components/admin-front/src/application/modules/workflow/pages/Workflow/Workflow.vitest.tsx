@@ -6,6 +6,7 @@ import { ThemeProvider } from '@mui/styles';
 import { createTheme } from '@mui/material/styles';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { appendElement, pressShortcut } from 'core/testHelpers/pressShortcut';
 import type { Queue } from 'helpers/queueFactory';
 import Workflow from './index';
 
@@ -223,5 +224,38 @@ describe('Workflow page save queues (real queue@7)', () => {
     await waitFor(() => expect(delEnded).toHaveBeenCalledTimes(1));
     expect(ran).toEqual(['first', 'second']);
     expect(addError).not.toHaveBeenCalled();
+  });
+});
+
+describe('Workflow page paste shortcut', () => {
+  // never resolves: only the fact that a paste was started matters here
+  const readText = vi.fn(() => new Promise<string>(() => undefined));
+
+  beforeEach(() => {
+    readText.mockClear();
+    created.length = 0;
+    localStorage.setItem('token', 'x');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } });
+  });
+
+  it.each([{ ctrl: true }, { meta: true }])('pastes on v with %o', async (modifiers) => {
+    await mountPage();
+
+    pressShortcut('v', modifiers);
+
+    expect(readText).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['input', 'text'],
+    ['input', 'checkbox']
+  ] as const)('does not paste while %s %s is focused', async (tag, type) => {
+    await mountPage();
+    const element = appendElement(tag, type);
+
+    pressShortcut('v', { ctrl: true }, element);
+
+    expect(readText).not.toHaveBeenCalled();
+    element.remove();
   });
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import withStyles from '@mui/styles/withStyles';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
-import hotkeys from 'hotkeys-js';
+import hotkeys from 'helpers/hotkeys';
 
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-font/dist/css/bpmn-embedded.css';
