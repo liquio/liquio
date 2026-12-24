@@ -150,7 +150,7 @@ const MultiSelect = ({
 
   const multiLanguage = template?.jsonSchema?.multiLanguage;
   const languageCandidates = getTranslationCandidates(
-    getCurrentLanguageCode({ fallbackLanguage: 'uk' }),
+    getCurrentLanguageCode(),
   ).map((candidate) => candidate.toUpperCase());
 
   const getLabel = (opt: OptionValue): React.ReactNode => {

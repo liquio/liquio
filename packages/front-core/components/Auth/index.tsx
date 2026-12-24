@@ -13,6 +13,7 @@ import { getConfig } from 'core/helpers/configLoader';
 import { history } from 'store';
 import { ping } from 'actions/app';
 import {
+  getQueryLangParam,
   requestAuth,
   requestUnits,
   requestUserInfo,
@@ -147,26 +148,14 @@ class Auth extends React.Component<AuthProps, AuthComponentState> {
     if (!config.multiLanguage) return;
 
     try {
-      const langCodeFromStorage = storage.getItem('lang');
       const langCode =
-        langCodeFromStorage ||
-        getCurrentLanguageCode({
-          defaultLanguage: config.defaultLanguage,
-          fallbackLanguage: 'uk'
-        });
+        getQueryLangParam() ||
+        getCurrentLanguageCode({ defaultLanguage: config.defaultLanguage });
 
       await actions.getLocalizationLanguages();
-
-      if (!langCode) {
-        await actions.getLocalizationTexts();
-        return;
-      }
-
       await actions.getLocalizationTexts(langCode);
 
-      if (!langCodeFromStorage) {
-        storage.setItem('lang', langCode);
-      }
+      storage.setItem('lang', langCode);
     } catch (e) {
       console.error('Failed to get localization codes', e);
     }

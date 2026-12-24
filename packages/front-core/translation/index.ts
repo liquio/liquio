@@ -2,6 +2,7 @@ import moment from 'moment';
 import 'moment/locale/uk';
 import 'moment/locale/fr';
 import 'moment/locale/de';
+import 'moment/locale/nl';
 import store from 'store';
 
 import ukUA from 'translation/uk-UA';
@@ -10,29 +11,65 @@ import frFR from 'translation/fr-FR';
 import deDE from 'translation/de-DE';
 import nlNL from 'translation/nl-NL';
 import plugins from 'plugins';
-import { getQueryLangParam } from 'actions/auth';
 import handleTranslateText from 'helpers/handleTranslateText';
 import {
+  AppLanguage,
+  getAppLanguage,
   getCurrentLanguageCode,
   getTranslationCandidates,
   pickLocalizedTexts,
+  toAppLanguage,
 } from 'helpers/localization';
 import { getConfig } from 'core/helpers/configLoader';
 
-const translations: Record<string, Record<string, unknown>> = {
-  'uk-UA': ukUA,
-  uk: ukUA,
-  ua: ukUA,
-  'en-GB': enGB,
+type Texts = Record<string, unknown>;
+
+const translations: Record<AppLanguage, Texts> = {
   en: enGB,
-  eng: enGB,
-  'fr-FR': frFR,
-  fr: frFR,
-  'de-DE': deDE,
+  uk: ukUA,
   de: deDE,
-  'nl-NL': nlNL,
+  fr: frFR,
   nl: nlNL
 };
+
+const isObject = (value: unknown): value is Texts =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// Returns a copy, later sources winning key by key. Lists (plural forms) are taken whole.
+const mergeTexts = (...sources: unknown[]): Texts => {
+  const result: Texts = {};
+
+  sources.filter(isObject).forEach((source) => {
+    Object.entries(source).forEach(([key, value]) => {
+      if (isObject(value)) {
+        result[key] = mergeTexts(result[key], value);
+      } else {
+        result[key] = Array.isArray(value) ? [...value] : value;
+      }
+    });
+  });
+
+  return result;
+};
+
+const getPluginTexts = (language: AppLanguage, defaultLanguage: AppLanguage): Texts =>
+  plugins.reduce<Texts>((acc, plugin) => {
+    const byLanguage: Partial<Record<AppLanguage, Texts>> = {};
+
+    Object.entries(plugin.translations || {}).forEach(([code, texts]) => {
+      const pluginLanguage = toAppLanguage(code);
+      if (pluginLanguage) byLanguage[pluginLanguage] = texts;
+    });
+
+    return {
+      ...acc,
+      ...mergeTexts(byLanguage.en, byLanguage[defaultLanguage], byLanguage[language]),
+    };
+  }, {});
+
+// The same object is served on every call, so that localization texts written into it later
+// are seen by everything that was built from an earlier call.
+const cache = new Map<string, Texts>();
 
 let subscribed = false;
 let isTriggered = false;
@@ -41,34 +78,26 @@ let isTriggered = false;
 export default function getTranslations() {
   const config = getConfig();
 
-  const DEFAULT_TRANSLATION = config?.defaultLanguage || 'en-GB';
-  const chosenLanguage = (getQueryLangParam() || DEFAULT_TRANSLATION) as string;
+  const defaultLanguage = toAppLanguage(config?.defaultLanguage) || 'en';
+  const language = getAppLanguage(config?.defaultLanguage);
 
-  switch (chosenLanguage) {
-    case 'en':
-    case 'eng':
-    case 'en-GB':
-      moment.locale('en');
-      break;
-    case 'fr':
-      moment.locale('fr');
-      break;
-    case 'de':
-    case 'de-DE':
-      moment.locale('de');
-      break;
-    case 'nl':
-    case 'nl-NL':
-      moment.locale('nl');
-      break;
-    default: {
-      moment.locale('uk');
-      break;
-    }
+  moment.locale(language);
+  document.documentElement.lang = language;
+
+  const cacheKey = `${language}:${defaultLanguage}`;
+  let texts = cache.get(cacheKey);
+
+  if (!texts) {
+    texts = {
+      // every English key, so that none is shown as `Namespace.Key`
+      ...mergeTexts(enGB, translations[language]),
+      ...getPluginTexts(language, defaultLanguage),
+      locale: translations[language].locale,
+    };
+    cache.set(cacheKey, texts);
   }
 
-  const chosenTranslation =
-    translations[chosenLanguage] || translations[DEFAULT_TRANSLATION] || enGB;
+  const chosenTexts = texts;
 
   if (config.multiLanguage && !subscribed) {
     store.subscribe(() => {
@@ -76,28 +105,15 @@ export default function getTranslations() {
       const { localizationTexts } = state.app;
 
       if (Array.isArray(localizationTexts) && localizationTexts.length && !isTriggered) {
-        const selectedLanguageCode = getCurrentLanguageCode({
-          defaultLanguage: chosenLanguage,
-          fallbackLanguage: 'uk',
-        });
+        const selectedLanguageCode = getCurrentLanguageCode({ defaultLanguage: language });
         const preferredCandidates = getTranslationCandidates(selectedLanguageCode);
         const preparedTexts = pickLocalizedTexts(localizationTexts as never, preferredCandidates);
-        handleTranslateText(preparedTexts, chosenTranslation);
+        handleTranslateText(preparedTexts, chosenTexts);
         isTriggered = true;
       }
     });
     subscribed = true;
   }
 
-  const pluginTranslations = ([] as Record<string, unknown>[])
-    .concat(plugins as unknown as Record<string, unknown>[])
-    .filter((plugin) => plugin.translations && (plugin.translations as Record<string, unknown>)[DEFAULT_TRANSLATION])
-    .map((plugin) => (plugin.translations as Record<string, unknown>)[DEFAULT_TRANSLATION])
-    .reduce((acc: Record<string, unknown>, tr) => ({ ...acc, ...(tr as Record<string, unknown>) }), {} as Record<string, unknown>);
-
-  return {
-    ...chosenTranslation,
-    ...pluginTranslations,
-    locale: chosenTranslation?.locale
-  };
+  return { ...chosenTexts };
 }
