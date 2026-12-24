@@ -71,7 +71,7 @@
     "classnames": "2.2.6",
     "clean-deep": "3.4.0",
     "clipboard-polyfill": "^4.1.1",
-    "compressorjs": "1.2.1",
+    "compressorjs": "1.4.0",
     "core": "file:../../packages/front-core",
     "crypto-browserify": "3.12.1",
     "dayjs": "1.11.7",
