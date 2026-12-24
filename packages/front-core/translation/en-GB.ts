@@ -16,7 +16,8 @@ const WorkflowProcesses = {
   ShowAllPerformerUsers: 'Show',
   PerformerUsers: 'Have access',
   Close: 'Close',
-  Name: 'Status'
+  Name: 'Status',
+  Unnamed: 'Unnamed'
 };
 
 export default {
@@ -114,7 +115,7 @@ export default {
     DialogTitle: 'Add Language Key',
     Save: 'Add',
     Cancel: 'Cancel',
-    langCode: 'Language code (eg EN)',
+    langCode: 'Language code (eg en)',
     DeletePrompt: 'Delete translation',
     DeletePromptDescription: 'Are you sure you want to delete the {{deleting}} translation?',
     LocalizationLanguageCode: 'Language Code',
@@ -186,7 +187,8 @@ export default {
     Recommend: 'You can overwrite the template or save it with a new ID.',
     Rewrite: 'Rewrite',
     SaveWithNewId: 'Save with new id',
-    RequiredField: 'Fill in all fields'
+    RequiredField: 'Fill in all fields',
+    DeleteStatus: 'Close'
   },
   Navigator: {
     StatisticsPageTitle: 'Statistics',
@@ -273,6 +275,7 @@ export default {
     EmptyTitle: 'No tags found',
     EmptyDescription:
       'Refine your search or contact the administrator to create the required tag.',
+    Profile: 'Profile',
   },
   TaskListPage: {
     EmptyListTitleArchive: 'Task archive is empty',
@@ -336,6 +339,7 @@ export default {
     noData: 'No data'
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} of {{total}}',
     GoToWorkflows: 'Home',
     From: '{{page}} from {{total}}',
     TriggerError:
@@ -556,6 +560,19 @@ export default {
     unzrError1: 'Invalid number',
     unzrError2: 'Must contain 13 digits and a hyphen',
     userDataEmailError: 'This domain cannot be used to receive government services',
+    Number: 'Number',
+    month: 'Month',
+    IsGenerated: 'Generated document',
+    NoData: 'No data',
+    PdfPreviewFirstPage: 'First page',
+    PdfPreviewPreviousPage: 'Previous page',
+    PdfPreviewNextPage: 'Next page',
+    PdfPreviewLastPage: 'Last page',
+    TimerHours: 'Hours',
+    TimerMinutes: 'Minutes',
+    TimerSeconds: 'Seconds',
+    NoEncryptionCertificate:
+      'No encryption certificate found. Contact your certificate authority.',
   },
   CreateTaskDialog: {
     SelectTemplate: 'Select a service',
@@ -632,8 +649,8 @@ export default {
 
     FailFetchingUnit: 'An error occurred while fetching unit',
     FailCreatingUnit: 'An error occurred while creating the unit',
-    ImportSuccess: 'Service import completed successfully',
-    ImportUnitsSuccess: 'Import units succeeded',
+    ImportSuccess: 'Process {{filesInfo}} imported successfully',
+    ImportUnitsSuccess: 'Unit {{filesInfo}} imported successfully',
     FailExportingUnits: 'An error occurred while exporting units',
     FailImportingUnits: 'An error occurred while importing units',
     FailCreatingWorkflow: 'An error occurred while creating the process',
@@ -674,7 +691,7 @@ export default {
     FailRestoringWorkflowVersion: 'An error occurred while restoring the process version',
     RestoringVersionSuccess: 'Process version successfully restored',
 
-    NumberTemplateAlreadyExists: 'This template already exists',
+    NumberTemplateAlreadyExists: 'Number template {{filesInfo}} already exists.',
     FailSettingRegistersAccess: 'An error occurred while creating access rights',
     FailGettingRegistersAccess: 'An error occurred while getting access rights',
     FailPutingRegistersAccess: 'An error occurred while updating access rights',
@@ -791,7 +808,41 @@ export default {
     'WorkflowAdminPage.setPermissions_exists':
       'setPermissions has been moved to a separate configuration section - "Performers and Signers"',
     WrongWorkflowId: 'Incorrect workflowId specified',
-    phoneErrorText: 'The specified phone number is already registered'
+    phoneErrorText: 'The specified phone number is already registered',
+    PaymentProviderError: 'Payment provider error: {{message}}',
+    FailSavingUnitMembersConflict:
+      'The unit was not saved: someone else changed its users. Check the data and save again.',
+    'User names are not equal.':
+      'The name specified in your electronic key does not match the name in the list of signatories. Please contact the initiator of signing to correct the error',
+    'Signed name does not match required.':
+      "The name specified in the electronic key does not match the user's name",
+    FailDeletingEvent: 'Failed to delete the event',
+    FailFetchingWorkflowTags: 'Failed to load process tags',
+    FailLoadingDocument: 'Failed to load the document',
+    FailGettingSignData: 'Failed to get the data for signing',
+    FailSendSigningRejection: 'Failed to send the refusal to sign',
+    FailSetTaskDueDate: 'Failed to set the due date of the task',
+    FailFetchingWorkflowStatuses: 'Failed to load process statuses',
+    FailFetchingWorkflowCategories: 'Failed to load process categories',
+    FailUpdatingWorkflowCategory: 'Failed to update the process category',
+    FailCreatingWorkflowCategory: 'Failed to create the process category',
+    FailFetchingWorkflow: 'Failed to load the process template',
+    FailFetchingWorkflows: 'Failed to load process templates',
+    ErrorGettingQRTemplates: 'Failed to load QR code templates',
+    FailMarkInboxRead: 'Failed to mark the incoming document as read',
+    FailGettingMessages: 'Failed to load messages',
+    FailLoadingRegisterKeys: 'Failed to load registry keys',
+    FailLoadingRegisterKeyRecord: 'Failed to load the registry record',
+    FailRestoringRegisters: 'Failed to restore the registry record',
+    FailClearExternalReaderCache: 'Failed to clear the external reader cache',
+    FailDeletingDraft: 'Failed to delete the draft',
+    FailLoadingWorkflowTemplate: 'Failed to load the process template',
+    FailLoadingWorkflowCategories: 'Failed to load process categories',
+    FailLoadingWorkflowLogs: 'Failed to load the process log',
+    FailImportingData: 'Failed to import data',
+    HandlingUserExists:
+      'Failed to take the task: another user is already handling it',
+    FailToGetUserSettings: 'Failed to load user settings'
   },
   Geolocation: {
     ButtonTextDetermining: 'Determining... (click to cancel)',
@@ -823,6 +874,8 @@ export default {
     waitAlert: 'Verifying... please wait.'
   },
   Elements: {
+    ControlNotConfigured: '{{name}} is not configured',
+    OpenPopup: 'Open',
     ControlRenderError: 'This field could not be displayed.',
     Mode: 'Mode',
     Mocks: 'Mocks',
@@ -1077,6 +1130,11 @@ export default {
     SaveWarningTitle: 'Warning',
     SaveWarningMessage: 'Using h1 and h2 headers is prohibited. Instead, use headers of levels h3 - h6',
     ClearRow: 'Delete row',
+    Back: 'Back',
+    selectAll: 'Select all',
+    selectRow: 'Select row',
+    SearchBy: 'Search by',
+    Registry: 'Registry',
   },
   TasksListSearch: {
     TasksListSearch: 'Search by tasks',
@@ -1330,7 +1388,10 @@ export default {
     EditRecord: 'Editing',
     Done: 'Done',
     InvalidTimeRange:
-      'The date cannot be earlier than 1 week from the current one and greater than the current one'
+      'The date cannot be earlier than 1 week from the current one and greater than the current one',
+    Registry: 'Registry',
+    RestoreDate: 'Date',
+    RestoreTime: 'Time'
   },
   MimeType: {
     OR: ' or ',
@@ -1360,7 +1421,7 @@ export default {
   },
   EJV: {
     CheckValid: 'Check field',
-    SchemaNotFound: 'The schema "{{ref}" was not found',
+    SchemaNotFound: 'The schema "{{ref}}" was not found',
     ShouldIncludeLessThan: [
       'Must have at most one element',
       'Must have no more than {{n}} elements'
@@ -1525,6 +1586,8 @@ export default {
     DecryptMessage: 'Decrypt',
     DecryptionDialogTitle: 'Decrypt message',
     Messages: 'Incoming messages',
+    UnknownToken: 'Unknown token: {{name}}',
+    UnknownWidget: 'Unknown widget: {{name}}',
   },
   UserProfile: {
     ChangePassword: 'Change password',
@@ -1574,7 +1637,8 @@ export default {
     PhoneInputLabelWithoutSMS: 'New phone number',
     SavePhone: 'Save phone number',
     PhoneAlreadyExists: 'This phone number is already in use',
-    TextWaitForCode: 'Please wait for the email and enter the code in the field below:',
+    TextWaitForCode:
+      'Please wait for the email sent to {{email}} and enter the code in the field below:',
     TextWaitForSMSCode: 'Please wait for the SMS and enter the code in the field below:',
     SendMail: 'Send Mail',
     ValidationFalse: 'Code failed validation',
@@ -1682,6 +1746,7 @@ export default {
     BackToInbox: 'Back',
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'View enforcement document',
     FileName: 'Document',
     FileDate: 'Date',
     Download: 'Download',
@@ -1700,7 +1765,8 @@ export default {
     fileSize: 'Size',
     bytes: 'byte',
     DownloadFileP7S: 'Download P7S',
-    download: 'Actions'
+    download: 'Actions',
+    Unnamed: 'Unnamed'
   },
   SignerListComponent: {
     EmptySignerList: 'List of signers is empty'
@@ -1713,7 +1779,9 @@ export default {
     ImportFromFile: 'Import from file',
     Upload: 'Upload',
     Import: 'Import',
-    Export: 'Export'
+    Export: 'Export',
+    ImportDescription: 'Load settings from a file',
+    ExportDescription: 'Save settings to a file'
   },
   PageTitles: {
     InboxTitle: 'Ordered services',
@@ -1830,7 +1898,8 @@ export default {
     Cancel: 'Close',
     Delete: 'Delete',
     WorkflowNamePlaceholder: 'Search by tag name',
-    SearchByTagName: 'Tag name'
+    SearchByTagName: 'Tag name',
+    TagPreview: 'Tag text'
   },
   ElasticSettings: {
     FirstPage: 'First',
@@ -1889,7 +1958,9 @@ export default {
     CreatedDate: 'Created Date',
     UpdatedDate: 'Update Date',
     FromUpdatedAt: 'From Update Date',
-    ToUpdatedAt: 'Up to date of update'
+    ToUpdatedAt: 'Up to date of update',
+    maxDateMessage: 'The date is later than the latest allowed date',
+    invalidDateMessage: 'Invalid date format'
   },
   DebugTools: {
     AuthTools: 'Authorization',
@@ -1928,6 +1999,8 @@ export default {
     SelectedMockSingle: 'Currently selected mock: {{mock}}',
     SelectedMocks: 'Currently selected mocks: {{mocks}}',
     NoSelectedMocks: 'Currently, no mocks are selected',
+    CheckValidFunctionTitle: 'Function',
+    Rebuild: 'Rebuild',
   },
   UnitsListPage: {
     Journal: 'Role Changes',
@@ -1941,7 +2014,8 @@ export default {
     ImportUnits: 'Import',
     ExportUnits: 'Export',
     OverwriteUnitsConfirmation: 'Units with this ID already exist',
-    OverwriteUnitsConfirmationText: 'Are you sure you want to overwrite existing units?',
+    OverwriteUnitsConfirmationText:
+      'Are you sure you want to overwrite existing units: {{filesInfo}}?',
     OverwriteUnitsConfirmationOne: 'Unit {{filesInfo}} already exists.',
     OverwriteUnitsConfirmationTextOne:
       'Are you sure you want to overwrite the existing unit?',
@@ -2018,6 +2092,7 @@ export default {
     Workflow: 'Services',
     OrderedServices: 'Ordered services',
     BasedOn: 'Based unit',
+    AllowTokens: 'Tokens',
   },
   WorkflowCategoryListPage: {
     CreateCategory: 'Create',
@@ -2374,7 +2449,8 @@ export default {
     Reindex: 'Reindex',
     restartFromPointDescription:
       'To restart from a point, you need to filter the processes by a single template',
-    taskTemplateId: 'Task: {{value}}'
+    taskTemplateId: 'Task: {{value}}',
+    JournalPageTitle: 'Process log'
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Role Changes',
@@ -2454,7 +2530,18 @@ export default {
     EmptyFilters: 'To generate the report, please select filters',
     Ok: 'OK',
     FromShort: 'From',
-    ToShort: 'By'
+    ToShort: 'By',
+    ReportTitle: 'User activity log',
+    ReportDate: 'Date',
+    ReportFilters: 'Filters',
+    ReportCount: 'Number of records',
+    ReportAction: 'Action',
+    ReportActionTime: 'Date and time',
+    ReportUserName: 'User name',
+    ReportUserId: 'User ID',
+    ReportDocumentId: 'Identifier',
+    ReportIp: 'IP address',
+    ReportPage: '{{page}} of {{pages}}'
   },
   SelectFilterHandler: {
     doing: 'In progress',
@@ -2600,6 +2687,11 @@ export default {
     '...WorkflowProcesses': '...Workflow processes',
     ...WorkflowProcesses,
     error: 'Users not found',
+    AddUserIpn: 'Taxpayer number, passport series and number, or ID card number',
+    AddUserInvalidValue: 'Invalid value',
+    AddUserOnlyCyrillic:
+      'Only Ukrainian letters, hyphens and spaces are allowed',
+    AddUserNeedsLetters: 'Must contain letters',
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Service Statuses',
@@ -2743,7 +2835,7 @@ export default {
     FormGroup: 'Element Group',
     Popup: 'Popup',
     Edrpou: 'EDRPOU',
-    Unzr: 'УНЗР',
+    Unzr: 'UNZR',
     Iban: 'IBAN',
     Atu: 'Address',
     Citizen: 'Citizen',
@@ -2829,6 +2921,81 @@ export default {
     deleteField: 'Delete Field',
     properties: 'Properties',
     readOnlyMessage: 'Ai-Builder is running in protected mode.',
+    NewPage: 'New Page',
+    AddNewPage: 'Add New Page',
+    AddNewPageHint: 'Click to add a new page',
+    AddPage: 'Add Page',
+    UntitledPage: 'Untitled Page',
+    HiddenMark: 'Hidden',
+    ReadOnlyMark: 'Read Only',
+    NoFormControl: 'No form control found for component: {{component}}',
+    GenerateTechSpec: 'Generate tech-specification by JSON-schema',
+    EditorSettingControlHints: 'Enable hints for controls',
+    EditorSettingOptions: 'monaco-editor.options editor options',
+    EditorSettingTheme: 'Color theme',
+    EditorSettingSelectOnLineNumbers: 'Clicking a line number selects the whole line',
+    EditorSettingMinimap: 'Minimap settings',
+    EditorSettingMinimapEnabled: 'Show the minimap',
+    EditorSettingMinimapScale: 'Minimap scale',
+    EditorSettingMinimapSlider: 'When to show the minimap slider',
+    EditorSettingScrollBeyondLastLine: 'Allow scrolling past the last line',
+    EditorSettingAutomaticLayout: 'Adjust the editor size automatically',
+    EditorSettingLineNumbers: 'Show line numbers',
+    EditorSettingWhitespace: 'Show whitespace characters in the code',
+    EditorSettingControlCharacters: 'Show control characters',
+    EditorSettingIndentGuides: 'Show indent guides',
+    EditorSettingLineHighlight: 'Highlight the current line',
+    EditorSettingLineHighlightOnlyWhenFocus: 'Highlight the current line only when the editor has focus',
+    EditorSettingFinalNewline: 'Show the number of the empty last line',
+    EditorSettingValidationDecorations: 'Show errors in the code',
+    EditorSettingSelectionHighlight: 'Highlight matches of the selection',
+    EditorSettingActiveIndentGuide: 'Highlight the active indent guide',
+    EditorSettingActiveLine: 'Highlight the active line',
+    EditorSettingCursorBlinking: 'Cursor animation',
+    EditorSettingCursorStyle: 'Cursor style',
+    EditorSettingCursorWidth: 'Cursor width in pixels',
+    EditorSettingRoundedSelection: 'Round the corners of the selection',
+    EditorSettingTabSize: 'Tab size in spaces',
+    EditorSettingWordWrap: 'Wrap long lines',
+    EditorSettingAutoClosingBrackets: 'Add closing brackets automatically',
+    EditorSettingAutoClosingQuotes: 'Add closing quotes automatically',
+    EditorSettingFormatOnType: 'Format automatically while typing',
+    EditorSettingFormatOnPaste: 'Format pasted code automatically',
+    EditorSettingTrimAutoWhitespace: 'Remove extra automatically added whitespace',
+    EditorSettingQuickSuggestions: 'Show suggestions while typing',
+    EditorSettingSuggestOnTriggerCharacters: 'Show suggestions when typing trigger characters (such as .)',
+    EditorSettingHover: 'Show hints on mouse hover',
+    EditorSettingParameterHints: 'Show hints for function parameters',
+    EditorSettingInlineSuggest: 'Inline suggestions directly in the text',
+    EditorSettingFolding: 'Allow folding and unfolding code blocks',
+    EditorSettingStickyScroll: 'Keep block headings pinned while scrolling',
+    EditorSettingFontSize: 'Font size in pixels',
+    EditorSettingLineHeight: 'Line height in pixels',
+    EditorOptionOn: 'On',
+    EditorOptionOff: 'Off',
+    EditorOptionAll: 'All',
+    EditorOptionAlways: 'Always',
+    EditorOptionNever: 'Never',
+    EditorOptionOnMouseOver: 'On mouse over',
+    EditorOptionOnMouseDown: 'On mouse down',
+    EditorOptionRelative: 'Relative',
+    EditorOptionInterval: 'Interval',
+    EditorOptionBoundary: 'At boundaries',
+    EditorOptionGutter: 'Gutter',
+    EditorOptionLine: 'Line',
+    EditorOptionEditable: 'When editable',
+    EditorOptionBlink: 'Blink',
+    EditorOptionSmooth: 'Smooth',
+    EditorOptionPhase: 'Phase',
+    EditorOptionExpand: 'Expand',
+    EditorOptionSolid: 'Solid',
+    EditorOptionBlock: 'Block',
+    EditorOptionLineCursor: 'Line',
+    EditorOptionUnderline: 'Underline',
+    EditorOptionColumn: 'At column',
+    EditorOptionBounded: 'Bounded',
+    EditorOptionLanguageDefined: 'Defined by the language',
+    EditorOptionBeforeWhitespace: 'Before whitespace',
   },
   UserIdsFilterHandler: {
     Search: 'Search',
@@ -3050,7 +3217,9 @@ export default {
     FailedStatus: 'Failed',
     InProgressStatus: 'In Progress',
     UnitMember: 'Units with access',
-    Access: 'Access'
+    Access: 'Access',
+    HtmlTemplate: 'HTML template',
+    NoReportData: 'The report has no data'
   },
   DiiaSignForm: {
     DiiaSignFormTitle: 'Diia App Signature',
@@ -3121,7 +3290,8 @@ export default {
     name: 'Name',
     description: 'Description',
     state: 'State',
-    Search: 'Search'
+    Search: 'Search',
+    Users: 'Users'
   },
   MetricsPage: {
     MetricsPageTitle: 'Metrics',
@@ -3444,6 +3614,8 @@ export default {
     Update: 'update',
     EditorSettings: 'Editor settings',
     TaskTemplateJsonSchema: 'Task Template Schema',
+    DocumentTemplate: 'Document template',
+    IsPersonal: 'Personal',
   },
   BpmnAi: {
     Regenerate: 'Regenerate',
@@ -3481,7 +3653,9 @@ export default {
       'Review the generated code. Use the Insert button to place the code at your cursor position, or the Skip button to move to the next part of the BSP.',
     EmptyStateBottomText:
       'Once all steps are completed, you will have the initial version of your business process ready!',
-    TerminateBuilder: 'Terminate'
+    TerminateBuilder: 'Terminate',
+    Assistant: 'Assistant',
+    Builder: 'Builder'
   },
   ChangePassword: {
     SamePassword: 'The new password must be different from the old one',
@@ -3785,5 +3959,31 @@ export default {
     helper: 'Tip',
     details: 'More about legitimate interest',
     block: 'Information block: Confirmation of legitimate interest'
+  },
+  DebugLogs: {
+    DebugLogs: 'Debug and Logging',
+    DebugLogsResult: 'The log appears in the developer console'
+  },
+  Address: {
+    RegionOrCapitalCities: 'Region, city of Kyiv or Sevastopol',
+    RegionOrKyiv: 'Region or city of Kyiv',
+    CityOrDistrict: 'City or district',
+    SettlementOrDistrict: 'Populated place or district',
+    Village: 'Village or settlement',
+    VillageOrCityDistrict: 'Village, settlement or city district',
+    CurrentNameHint: 'The name must be up to date (take renaming into account)',
+    StreetType: 'Street type',
+    StreetName: 'Street name',
+    StreetNameCharacters: 'Can contain only Ukrainian letters, digits, hyphens, spaces and quotation marks',
+    StreetNameLetters: 'Must contain letters',
+    Building: 'Building',
+    Block: 'Block',
+    PrivateHouse: 'private house',
+    ApartmentNumber: 'Apartment number',
+    PostalCode: 'Postal code',
+    FindPostalCode: 'Find your postal code',
+    PostalCodeLength: 'Must contain 5 digits',
+    MaxLength: 'Can contain no more than 10 characters',
+    RepeatedDashOrSpace: 'Cannot contain more than one hyphen or space in a row'
   }
 };

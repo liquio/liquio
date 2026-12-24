@@ -336,8 +336,8 @@ describe('pages/Register/RegisterForm', () => {
 
   describe('date steps', () => {
     const company = { isLegal: true, companyName: 'ACME', edrpou: '12345678' };
-    // The English translations have no `DatePicker.ACCEPT` key, so the button is named by the key itself.
-    const ACCEPT = 'DatePicker.ACCEPT';
+    // The date picker's button has the same name as the one of the name step, and follows it in the document.
+    const dateAccept = (utils: ReturnType<typeof renderForm>) => utils.getAllByRole('button', { name: 'Confirm' }).slice(1);
     const dayButton = (dialog: HTMLElement, day: string) => within(dialog).getByRole('gridcell', { name: day });
 
     it('birthday: renders the labelled date field only when the theme enables it', () => {
@@ -353,7 +353,7 @@ describe('pages/Register/RegisterForm', () => {
       enterDate(input, '01/02/1990');
       // the value is kept by the form and shown back through the picker
       expect(input.value).toBe('01/02/1990');
-      expect(utils.getByRole('button', { name: ACCEPT })).toBeInTheDocument();
+      expect(dateAccept(utils)).toHaveLength(1);
     });
 
     it('birthday: Accept advances to the email step and the date is submitted as DD/MM/YYYY', () => {
@@ -363,7 +363,7 @@ describe('pages/Register/RegisterForm', () => {
       const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
       enterDate(input, '01/02/1990');
       expect(utils.queryByText(/email stub/)).toBeNull();
-      clickButton(utils, ACCEPT);
+      fireEvent.click(dateAccept(utils)[0]);
       expect(utils.getByText(/email stub/)).toBeInTheDocument();
       clickButton(utils, 'set email');
       clickButton(utils, 'email next');
@@ -397,7 +397,7 @@ describe('pages/Register/RegisterForm', () => {
       expect(utils.getByText('Registration date')).toBeInTheDocument();
       const input = utils.container.querySelector('input[autocomplete=off]') as HTMLInputElement;
       enterDate(input, '01/02/2020');
-      clickButton(utils, ACCEPT);
+      fireEvent.click(dateAccept(utils)[0]);
       expect(utils.getByText(/email stub/)).toBeInTheDocument();
       clickButton(utils, 'set email');
       clickButton(utils, 'email next');

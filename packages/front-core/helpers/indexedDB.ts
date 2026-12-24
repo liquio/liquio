@@ -24,7 +24,7 @@ class IndexedDBStorage {
       };
 
       request.onerror = () => {
-        console.error('IndexedDB не вдалося відкрити.');
+        console.error('Failed to open IndexedDB.');
         reject();
       };
     });
@@ -38,7 +38,7 @@ class IndexedDBStorage {
       const request = store.put({ key, value });
 
       request.onsuccess = () => resolve();
-      request.onerror = () => reject('Помилка при збереженні даних');
+      request.onerror = () => reject('Failed to save data');
     });
   }
 
@@ -50,7 +50,7 @@ class IndexedDBStorage {
       const request = store.get(key);
 
       request.onsuccess = () => resolve(request.result?.value || null);
-      request.onerror = () => reject('Помилка при отриманні даних');
+      request.onerror = () => reject('Failed to read data');
     });
   }
 
@@ -62,7 +62,7 @@ class IndexedDBStorage {
       const request = store.delete(key);
 
       request.onsuccess = () => resolve();
-      request.onerror = () => reject('Помилка при видаленні даних');
+      request.onerror = () => reject('Failed to delete data');
     });
   }
 
@@ -74,7 +74,7 @@ class IndexedDBStorage {
       const request = store.clear();
 
       request.onsuccess = () => resolve();
-      request.onerror = () => reject('Помилка при очищенні');
+      request.onerror = () => reject('Failed to clear data');
     });
   }
 

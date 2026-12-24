@@ -327,7 +327,7 @@ const CredentialMethod = ({ t, onClose, busy, additionalProps: additionalPropsRa
             InputProps={{
               endAdornment: (
                 <InputAdornment position="end">
-                  <IconButton onClick={toggleShowPassword} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                  <IconButton onClick={toggleShowPassword} aria-label={t(showPassword ? 'HidePassword' : 'ShowPassword')}>
                     {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
                   </IconButton>
                 </InputAdornment>

@@ -356,7 +356,7 @@ const CheckValidFunction = ({ t, classes, task, stepId, template, userInfo, chec
           <LegacySplitPane split="vertical" minSize="50%" style={{ height: '100%' }}>
             <div className={classes.editorContainer}>
               <Typography variant="h6" style={{ height: '40px' }}>
-                Функція
+                {t('CheckValidFunctionTitle')}
               </Typography>
               <AceEditor
                 mode="javascript"

@@ -39,7 +39,6 @@ const dayjsLocales: Record<string, string> = {
   uk: 'uk',
   'uk-UA': 'uk',
   ua: 'uk',
-  eng: 'en',
   en: 'en',
   'en-GB': 'en'
 };

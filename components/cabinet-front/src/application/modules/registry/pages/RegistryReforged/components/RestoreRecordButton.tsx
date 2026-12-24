@@ -299,7 +299,7 @@ const RestoreRecordButton = ({ t, actions, selectedKey }: RestoreRecordButtonPro
               maxDate={moment()}
             />
             <StringElement
-              label={'Time'}
+              label={t('RestoreTime')}
               value={time}
               onChange={(newValue: string) => handleChangeTime(newValue)}
               description={t('TimeFormat')}

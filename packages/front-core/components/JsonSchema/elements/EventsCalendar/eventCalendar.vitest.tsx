@@ -6,8 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import renderWithTheme from 'core/testHelpers/renderWithTheme';
 import EventCalendar from './eventCalendar';
 
-const { records } = vi.hoisted(() => ({ records: { current: [] as unknown[] } }));
+const { records, app } = vi.hoisted(() => ({
+  records: { current: [] as unknown[] },
+  app: { language: null as string | null }
+}));
 
+vi.mock('actions/auth', () => ({ getQueryLangParam: () => app.language }));
 vi.mock('helpers/configLoader', () => ({ getConfig: () => ({}) }));
 vi.mock('react-redux', () => ({ useDispatch: () => (action: unknown) => action }));
 vi.mock('react-translate', async (importOriginal) => ({
@@ -45,6 +49,7 @@ describe('EventCalendar', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-03-10T12:00:00'));
+    app.language = 'uk';
     records.current = [record('a', '18.03.2026', 'Alpha')];
   });
 
@@ -62,6 +67,23 @@ describe('EventCalendar', () => {
       'data-date',
       '2026-03-18'
     );
+  });
+
+  // The title is formatted by Intl from the language code; the button text needs the locale bundle
+  it.each([
+    ['en', 'March 2026', 'today'],
+    ['uk', 'березень', 'Сьогодні'],
+    ['de', 'März 2026', 'Heute'],
+    ['fr', 'mars 2026', "Aujourd'hui"],
+    ['nl', 'maart 2026', 'Vandaag'],
+    ['es', 'March 2026', 'today']
+  ])('for the language %s shows the title %s', async (language, expectedTitle, todayText) => {
+    app.language = language;
+    const { container } = renderCalendar();
+
+    await screen.findByText('Alpha');
+    expect(container.querySelector('.fc-toolbar-title')?.textContent).toContain(expectedTitle);
+    expect(container.querySelector('.fc-today-button')?.textContent).toBe(todayText);
   });
 
   it('switches between month, week and day views and moves between periods', async () => {

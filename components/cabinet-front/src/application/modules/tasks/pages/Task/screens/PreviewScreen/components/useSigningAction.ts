@@ -296,7 +296,7 @@ const useSigningAction = (props: any): any => {
     const certif = await signer.execute('EnumOwnCertificates', index);
     if (certif === null) {
       // throw new Error('Ключ не має відповідного сертифікату');
-      throw new Error('Сертифікат шифрування відстуній. Зверніться до вашого АЦСК');
+      throw new Error(props.t('NoEncryptionCertificate'));
     }
 
     if (certif.keyUsage === 'Протоколи розподілу ключів') {

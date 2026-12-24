@@ -1,7 +1,10 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { TranslatorProvider } from 'react-translate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import renderWithTheme from 'core/testHelpers/renderWithTheme';
+import enGB from 'core/translation/en-GB';
+import ukUA from 'core/translation/uk-UA';
 import DirectPreview from './DirectPreview';
 
 const viewerProps = vi.hoisted(() => ({ last: null as null | Record<string, unknown> }));
@@ -63,5 +66,20 @@ describe('JsonSchema DirectPreview', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await waitFor(() => expect(viewerProps.last).toMatchObject({ extension: false, open: false }));
+  });
+});
+
+describe('JsonSchema DirectPreview blue icon', () => {
+  it.each([
+    ['English', enGB, 'View enforcement document'],
+    ['Ukrainian', ukUA, 'Переглянути виконавчий документ']
+  ])('has an alternative text in %s', (_language, texts, alt) => {
+    renderWithTheme(
+      <TranslatorProvider translations={texts as never}>
+        <DirectPreview url="'/file'" rootDocument={{ data: {} }} blueColor={true} />
+      </TranslatorProvider>
+    );
+
+    expect(screen.getByRole('img', { name: alt })).toBeInTheDocument();
   });
 });

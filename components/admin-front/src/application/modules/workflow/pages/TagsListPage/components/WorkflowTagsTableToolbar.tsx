@@ -275,7 +275,7 @@ class CreateTag extends React.Component<CreateTagProps, CreateTagState> {
                   }}
                   onClick={() => this.setState({ selectedColor: color })}
                 >
-                  Tag text here
+                  {t('TagPreview')}
                 </div>
               ))}
             </div>

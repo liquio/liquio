@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslate } from 'react-translate';
 
 interface EditableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange'> {
   value?: string;
@@ -7,6 +8,7 @@ interface EditableProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChang
 }
 
 export const Editable = ({ value = '', onChange = () => {}, component: Component = 'h1', ...props }: EditableProps) => {
+  const t = useTranslate('JsonSchemaEditor');
   const [editing, setEditing] = useState(false);
   const handleSetNewValue = (newValue: string) => {
     if (newValue !== value && newValue.trim() !== '') {
@@ -32,7 +34,7 @@ export const Editable = ({ value = '', onChange = () => {}, component: Component
         }
       }}
     >
-      {value || 'Untitled Page'}
+      {value || t('UntitledPage')}
     </Component>
   );
 };

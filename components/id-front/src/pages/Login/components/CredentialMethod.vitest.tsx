@@ -276,10 +276,9 @@ describe('pages/Login/CredentialMethod', () => {
   });
 
   describe('prefilled credentials (additionalProps with email and password)', () => {
-    // English has no `LoginAndPassMauritanie` strings (translation drift), so the keys show.
     it('renders only the confirmation text and the Log in button', () => {
       const { getByRole, container } = renderForm({ email: 'a@b.co', password: 'pw' });
-      expect(getByRole('heading', { name: 'LoginPage.LoginAndPassMauritanie' })).toBeInTheDocument();
+      expect(getByRole('heading', { name: 'e-ID' })).toBeInTheDocument();
       expect(inputs(container)).toHaveLength(0);
       expect(getByRole('button', { name: 'Log in' })).toBeInTheDocument();
     });

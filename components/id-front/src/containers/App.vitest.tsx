@@ -138,8 +138,7 @@ describe('containers/App', () => {
     store.dispatch({ type: 'DB_ERROR' });
     const { findByText, queryByText } = renderApp(store);
     expect(await findByText('No connection to server')).toBeInTheDocument();
-    // `App.DB_ERROR_DESCRIPTION` is missing from the English translations (Batch C drift), so the key shows.
-    expect(await findByText('App.DB_ERROR_DESCRIPTION')).toBeInTheDocument();
+    expect(await findByText('The database is temporarily unavailable. Please try again later.')).toBeInTheDocument();
     expect(queryByText(/login page/)).toBeNull();
     expect(mockedGetAuth).toHaveBeenCalled();
   });

@@ -9,7 +9,7 @@ import { useTranslate } from 'react-translate';
 import FullScreenDialog from 'components/FullScreenDialog';
 import Editor from 'components/Editor';
 import { UserSettingsButton } from 'components/UserSettings';
-import editorSettingsSchema from 'components/Editor/variables/editorSettingsSchema.json';
+import getEditorSettingsSchema from 'components/Editor/variables/getEditorSettingsSchema';
 
 const useStyles = makeStyles(() => ({
   disabled: {
@@ -105,7 +105,7 @@ export const EditorDialog = ({
             part="editor"
             title={t('EditorSettings')}
             icon={<SettingsIcon />}
-            schema={editorSettingsSchema}
+            schema={getEditorSettingsSchema(t)}
             defaults={{
               controlHintsEnabled: true
             }}
