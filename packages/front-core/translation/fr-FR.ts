@@ -19,6 +19,7 @@ export default {
     PerformerUsers: 'Ont accès',
     Close: 'Fermer',
     Name: 'Statut',
+  Unnamed: 'Sans nom',
   },
   App: {
     DeletePagePrompt: 'Êtes-vous sûr de vouloir quitter cette page ?',
@@ -146,6 +147,7 @@ export default {
     EmptyTitle: 'Aucune balise trouvée',
     EmptyDescription:
       "Affinez votre recherche ou contactez l'administrateur pour créer la balise requise",
+    Profile: 'Profil',
   },
   TaskListPage: {
     NotReadTasks: 'Nouveau',
@@ -467,7 +469,20 @@ export default {
     ContinueEditing: "Continuer l'édition",
     BuildingErrorText:
       "Peut contenir des lettres de l'alphabet ukrainien, des chiffres et des signes de ponctuation",
-    PdfPagesStatus: 'Page {{page}} de {{total}}'
+    PdfPagesStatus: 'Page {{page}} de {{total}}',
+    Number: 'Numéro',
+    month: 'Mois',
+    IsGenerated: 'Document généré',
+    NoData: 'Aucune donnée',
+    PdfPreviewFirstPage: 'Première page',
+    PdfPreviewPreviousPage: 'Page précédente',
+    PdfPreviewNextPage: 'Page suivante',
+    PdfPreviewLastPage: 'Dernière page',
+    TimerHours: 'Heures',
+    TimerMinutes: 'Minutes',
+    TimerSeconds: 'Secondes',
+    NoEncryptionCertificate:
+      'Aucun certificat de chiffrement trouvé. Contactez votre autorité de certification.'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Sélectionner le service',
@@ -780,7 +795,51 @@ export default {
     'SequelizeUniqueConstraintError: Validation error': 'Cette clé existe déjà',
     'Validation error': 'Erreur de validation',
     'value too long for type character varying(5)':
-      'Valeur trop longue. Longueur maximale : 5 caractères'
+      'Valeur trop longue. Longueur maximale : 5 caractères',
+    PaymentProviderError: 'Erreur du prestataire de paiement : {{message}}',
+    FailSavingUnitMembersConflict:
+      "L'unité n'a pas été enregistrée : quelqu'un d'autre a modifié ses utilisateurs. Vérifiez les données et enregistrez à nouveau.",
+    'User names are not equal.':
+      "Le nom complet indiqué dans votre clé électronique ne correspond pas au nom complet dans la liste des signataires. Veuillez contacter l'initiateur de la signature pour corriger l'erreur.",
+    'Signed name does not match required.':
+      "Le nom complet indiqué dans la clé électronique ne correspond pas au nom complet de l'utilisateur.",
+    FailDeletingEvent: "Impossible de supprimer l'événement",
+    FailFetchingWorkflowTags:
+      'Impossible de charger les étiquettes des processus',
+    FailLoadingDocument: 'Impossible de charger le document',
+    FailGettingSignData: "Impossible d'obtenir les données à signer",
+    FailSendSigningRejection: "Impossible d'envoyer le refus de signer",
+    FailSetTaskDueDate: "Impossible de définir l'échéance de la tâche",
+    FailFetchingWorkflowStatuses:
+      'Impossible de charger les statuts des processus',
+    FailFetchingWorkflowCategories:
+      'Impossible de charger les catégories de processus',
+    FailUpdatingWorkflowCategory:
+      'Impossible de mettre à jour la catégorie de processus',
+    FailCreatingWorkflowCategory:
+      'Impossible de créer la catégorie de processus',
+    FailFetchingWorkflow: 'Impossible de charger le modèle de processus',
+    FailFetchingWorkflows: 'Impossible de charger les modèles de processus',
+    ErrorGettingQRTemplates: 'Impossible de charger les modèles de code QR',
+    FailMarkInboxRead: 'Impossible de marquer le document entrant comme lu',
+    FailGettingMessages: 'Impossible de charger les messages',
+    FailLoadingRegisterKeys: 'Impossible de charger les clés du registre',
+    FailLoadingRegisterKeyRecord:
+      "Impossible de charger l'enregistrement du registre",
+    FailRestoringRegisters:
+      "Impossible de restaurer l'enregistrement du registre",
+    FailClearExternalReaderCache:
+      'Impossible de vider le cache du lecteur externe',
+    FailDeletingDraft: 'Impossible de supprimer le brouillon',
+    FailLoadingWorkflowTemplate: 'Impossible de charger le modèle de processus',
+    FailLoadingWorkflowCategories:
+      'Impossible de charger les catégories de processus',
+    FailLoadingWorkflowLogs: 'Impossible de charger le journal du processus',
+    FailImportingData: "Impossible d'importer les données",
+    HandlingUserExists:
+      'Impossible de prendre la tâche : un autre utilisateur la traite déjà',
+    FailToGetUserSettings:
+      'Impossible de charger les paramètres de l’utilisateur'
   },
   Geolocation: {
     ButtonTextDetermining: 'Détermination... (cliquez pour annuler)',
@@ -1073,6 +1132,11 @@ export default {
     SaveWarningMessage: "L'utilisation des titres h1 et h2 est interdite. Veuillez utiliser des titres de niveaux h3 à h6 à la place",
     DisplayOptionsInARow: 'Afficher les options dans une ligne',
     ClearRow: 'Supprimer la ligne',
+    Back: 'Retour',
+    selectAll: 'Tout sélectionner',
+    selectRow: 'Sélectionner la ligne',
+    SearchBy: 'Rechercher par',
+    Registry: 'Registre',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Données partielles du DMS',
@@ -1408,6 +1472,9 @@ export default {
     Done: 'Terminé',
     InvalidTimeRange:
       'La date ne peut pas être antérieure à 1 semaine à partir de la date actuelle et postérieure à la date actuelle',
+    Registry: 'Registre',
+    RestoreDate: 'Date',
+    RestoreTime: 'Heure',
   },
   MimeType: {
     OR: ' ou ',
@@ -1621,6 +1688,8 @@ export default {
     DecryptMessage: 'Déchiffrer',
     DecryptionDialogTitle: 'Déchiffrer le message',
     Messages: 'Messages reçus',
+    UnknownToken: 'Jeton inconnu : {{name}}',
+    UnknownWidget: 'Widget inconnu : {{name}}',
   },
   UserProfile: {
     ChangePassword: 'Changer le mot de passe',
@@ -1806,6 +1875,7 @@ export default {
     bytes: 'octets',
     DownloadFileP7S: 'Télécharger P7S',
     download: 'Actions',
+    Unnamed: 'Sans nom',
   },
   SignerListComponent: {
     EmptySignerList: 'La liste des signataires est vide',
@@ -1819,6 +1889,8 @@ export default {
     Upload: 'Télécharger',
     Import: 'Importer',
     Export: 'Exporter',
+    ImportDescription: 'Charger les paramètres depuis un fichier',
+    ExportDescription: 'Enregistrer les paramètres dans un fichier',
   },
   PageTitles: {
     InboxTitle: 'Services demandés',
@@ -1946,7 +2018,7 @@ export default {
     DialogTitle: 'Ajouter une clé de langue',
     Save: 'Ajouter',
     Cancel: 'Annuler',
-    langCode: 'Code de langue (par exemple FRA)',
+    langCode: 'Code de langue (par exemple en)',
     DeletePrompt: 'Supprimer la traduction',
     DeletePromptDescription:
       'Voulez-vous vraiment supprimer la traduction {{deleting}} ?',
@@ -2027,6 +2099,8 @@ export default {
     Cancel: 'Annuler',
     CreateNew: 'Créer une requête',
     Reindex: 'Réindexer',
+    maxDateMessage: 'La date est postérieure à la date maximale autorisée',
+    invalidDateMessage: 'Format de date non valide',
   },
   MessagesNotify: {
     AllMessages: 'Tous les messages',
@@ -2120,6 +2194,7 @@ export default {
     Save: 'Enregistrer',
     Cancel: 'Fermer',
     Delete: 'Supprimer',
+    TagPreview: "Texte de l'étiquette",
   },
   DebugTools: {
     MockInitError: 'Les mocks ne sont pas configurés',
@@ -2158,6 +2233,7 @@ export default {
     SelectedMockSingle: 'Mock sélectionné : {{mock}}',
     SelectedMocks: 'Mocks actuellement sélectionnés: {{mocks}}',
     NoSelectedMocks: "Aucun Mocks n'a été sélectionné pour le moment",
+    CheckValidFunctionTitle: 'Fonction',
   },
   UnitsListPage: {
     Journal: 'Modifications des rôles',
@@ -2251,6 +2327,7 @@ export default {
     Workflow: 'Services',
     OrderedServices: 'Services commandés',
     BasedOn: 'Unité basée',
+    AllowTokens: 'Jetons',
   },
   WorkflowCategoryListPage: {
     CreateCategory: 'Créer',
@@ -2622,6 +2699,7 @@ export default {
     Cancel: 'Annuler',
     CreateNew: 'Créer une requête',
     Reindex: 'Réindexer',
+    JournalPageTitle: 'Journal du processus',
   },
   KibanaReports: {
     KibanaReports: 'Kibana',
@@ -2866,6 +2944,8 @@ export default {
     After: 'après',
     Create: 'création',
     Update: 'mise à jour',
+    DocumentTemplate: 'Modèle de document',
+    IsPersonal: 'Personnel',
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Modifications des rôles',
@@ -2911,7 +2991,7 @@ export default {
     ClientName: 'Service',
     ClientId: 'ID du service',
     ActionType: "Type d'action",
-    LoginAction: 'Сonnexion',
+    LoginAction: 'Connexion',
     LogoutAction: 'Déconnexion',
     ChangePasswordAction: 'Changer le mot de passe',
     BlockAction: 'Bloc',
@@ -2946,6 +3026,17 @@ export default {
     Ok: 'OK',
     FromShort: 'De',
     ToShort: 'À',
+    ReportTitle: 'Journal des actions des utilisateurs',
+    ReportDate: 'Date',
+    ReportFilters: 'Filtres',
+    ReportCount: "Nombre d'enregistrements",
+    ReportAction: 'Action',
+    ReportActionTime: 'Date et heure',
+    ReportUserName: "Nom de l'utilisateur",
+    ReportUserId: 'ID utilisateur',
+    ReportDocumentId: 'Identifiant',
+    ReportIp: 'Adresse IP',
+    ReportPage: '{{page}} sur {{pages}}',
   },
   SelectFilterHandler: {
     doing: 'En cours',
@@ -3125,6 +3216,12 @@ export default {
     EmptyRnokpp: 'Le CNIB doit être saisi',
     '...WorkflowProcesses': '...Processus du workflow',
     error: 'Utilisateurs introuvables',
+    AddUserIpn:
+      "Numéro de contribuable, série et numéro de passeport ou numéro de carte d'identité",
+    AddUserInvalidValue: 'Valeur non valide',
+    AddUserOnlyCyrillic:
+      'Seuls les lettres ukrainiennes, les traits d’union et les espaces sont autorisés',
+    AddUserNeedsLetters: 'Doit contenir des lettres',
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Statuts des services',
@@ -3465,6 +3562,8 @@ export default {
     InProgressStatus: 'En cours',
     UnitMember: 'Unités ayant accès',
     Access: 'Accès',
+    HtmlTemplate: 'Modèle HTML',
+    NoReportData: 'Le rapport ne contient aucune donnée',
   },
   DiiaSignForm: {
     DiiaSignFormTitle: "Signature dans l'application Diia",
@@ -3540,6 +3639,7 @@ export default {
     Search: 'Rechercher un mock',
     method: 'Méthode',
     mock: 'Mock',
+    Users: 'Utilisateurs',
   },
   MessageTemplatesList: {
     MessageTemplatesList: 'Modèles de messages',
@@ -3574,6 +3674,7 @@ export default {
     Rewrite: 'Réécrire',
     SaveWithNewId: 'Enregistrer avec un nouvel ID',
     RequiredField: 'Veuillez remplir tous les champs',
+    DeleteStatus: 'Fermer',
   },
   QrTemplatesList: {
     QrTemplatesList: 'Extraction QR',
@@ -3893,5 +3994,12 @@ export default {
     helper: 'Conseil',
     details: "En savoir plus sur l'intérêt légitime",
     block: "Bloc d'information : Confirmation d'intérêt légitime"
+  },
+  DebugLogs: {
+    DebugLogs: 'Débogage et journalisation',
+    DebugLogsResult: 'Le journal s’affiche dans la console du développeur'
+  },
+  FileLibrary: {
+    FileLibrary: 'Bibliothèque de fichiers'
   }
 };

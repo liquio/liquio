@@ -26,7 +26,8 @@ const WorkflowProcesses = {
   PerformerUsersUnitsRequired: 'Wählen Sie mindestens eine Abteilung',
   PerformerNoUnits: 'Keine verfügbaren Abteilungen',
   Close: 'Schließen',
-  Name: 'Status'
+  Name: 'Status',
+  Unnamed: 'Unbenannt'
 };
 
 export default {
@@ -229,7 +230,8 @@ export default {
     ProcessIndexElastic: 'Prozessindex',
     MonitoringElastic: 'Überwachung',
     CabinetThemes: 'Elementstile',
-    IdeAdvancedMode: 'Erweiterter Modus'
+    IdeAdvancedMode: 'Erweiterter Modus',
+    Profile: 'Profil'
   },
   TaskListPage: {
     EmptyListTitleArchive: 'Das Aufgabenarchiv ist leer',
@@ -518,7 +520,20 @@ export default {
     PreCommitSubtitle:
       'Ihre Anfrage wurde gespeichert. Die Aufgabe wurde in den Bereich «Wartet auf Unterschrift» verschoben, und Sie können das Dokument später zu einem für Sie passenden Zeitpunkt signieren.',
     PreCommitAction: 'Zu den Aufgaben',
-    unzrDateError: 'Nummer falsch eingegeben, geben Sie die in Ihrem Dokument angegebenen Daten ein'
+    unzrDateError: 'Nummer falsch eingegeben, geben Sie die in Ihrem Dokument angegebenen Daten ein',
+    Number: 'Nummer',
+    month: 'Monat',
+    IsGenerated: 'Generiertes Dokument',
+    NoData: 'Keine Daten',
+    PdfPreviewFirstPage: 'Erste Seite',
+    PdfPreviewPreviousPage: 'Vorherige Seite',
+    PdfPreviewNextPage: 'Nächste Seite',
+    PdfPreviewLastPage: 'Letzte Seite',
+    TimerHours: 'Stunden',
+    TimerMinutes: 'Minuten',
+    TimerSeconds: 'Sekunden',
+    NoEncryptionCertificate:
+      'Kein Verschlüsselungszertifikat gefunden. Wenden Sie sich an Ihre Zertifizierungsstelle.'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Wählen Sie einen Dienst aus',
@@ -750,7 +765,55 @@ export default {
     phoneErrorText: 'Die angegebene Nummer ist bereits registriert',
     DraftExpired: 'Die Daten sind nicht mehr aktuell, erstellen Sie einen neuen Eintrag',
     TagExists: 'Ein Tag mit diesem Namen existiert bereits',
-    TagNotCreated: 'Das Tag konnte nicht erstellt werden'
+    TagNotCreated: 'Das Tag konnte nicht erstellt werden',
+    PaymentProviderError: 'Fehler des Zahlungsanbieters: {{message}}',
+    FailSavingUnitMembersConflict:
+      'Die Einheit wurde nicht gespeichert: Jemand anderes hat ihre Benutzer geändert. Prüfen Sie die Daten und speichern Sie erneut.',
+    'User names are not equal.':
+      'Der in Ihrem elektronischen Schlüssel angegebene vollständige Name stimmt nicht mit dem vollständigen Namen in der Unterzeichnerliste überein. Bitte wenden Sie sich an den Initiator der Signatur, um den Fehler zu korrigieren.',
+    'Signed name does not match required.':
+      'Der im elektronischen Schlüssel angegebene Name stimmt nicht mit dem Namen des Benutzers überein.',
+    FailDeletingEvent: 'Das Ereignis konnte nicht gelöscht werden',
+    FailFetchingWorkflowTags: 'Die Prozess-Tags konnten nicht geladen werden',
+    FailLoadingDocument: 'Das Dokument konnte nicht geladen werden',
+    FailGettingSignData:
+      'Die Daten zum Signieren konnten nicht abgerufen werden',
+    FailSendSigningRejection:
+      'Die Ablehnung der Signatur konnte nicht gesendet werden',
+    FailSetTaskDueDate: 'Die Frist der Aufgabe konnte nicht festgelegt werden',
+    FailFetchingWorkflowStatuses:
+      'Die Prozessstatus konnten nicht geladen werden',
+    FailFetchingWorkflowCategories:
+      'Die Prozesskategorien konnten nicht geladen werden',
+    FailUpdatingWorkflowCategory:
+      'Die Prozesskategorie konnte nicht aktualisiert werden',
+    FailCreatingWorkflowCategory:
+      'Die Prozesskategorie konnte nicht erstellt werden',
+    FailFetchingWorkflow: 'Die Prozessvorlage konnte nicht geladen werden',
+    FailFetchingWorkflows: 'Die Prozessvorlagen konnten nicht geladen werden',
+    ErrorGettingQRTemplates: 'Die QR-Code-Vorlagen konnten nicht geladen werden',
+    FailMarkInboxRead:
+      'Das eingehende Dokument konnte nicht als gelesen markiert werden',
+    FailGettingMessages: 'Die Nachrichten konnten nicht geladen werden',
+    FailLoadingRegisterKeys:
+      'Die Registerschlüssel konnten nicht geladen werden',
+    FailLoadingRegisterKeyRecord:
+      'Der Registereintrag konnte nicht geladen werden',
+    FailRestoringRegisters:
+      'Der Registereintrag konnte nicht wiederhergestellt werden',
+    FailClearExternalReaderCache:
+      'Der Cache des externen Lesegeräts konnte nicht geleert werden',
+    FailDeletingDraft: 'Der Entwurf konnte nicht gelöscht werden',
+    FailLoadingWorkflowTemplate:
+      'Die Prozessvorlage konnte nicht geladen werden',
+    FailLoadingWorkflowCategories:
+      'Die Prozesskategorien konnten nicht geladen werden',
+    FailLoadingWorkflowLogs: 'Das Prozessprotokoll konnte nicht geladen werden',
+    FailImportingData: 'Die Daten konnten nicht importiert werden',
+    HandlingUserExists:
+      'Die Aufgabe konnte nicht übernommen werden: Ein anderer Benutzer bearbeitet sie bereits',
+    FailToGetUserSettings:
+      'Die Benutzereinstellungen konnten nicht geladen werden'
   },
   Geolocation: {
     ButtonTextDefault: 'Meinen Standort bestimmen',
@@ -1097,7 +1160,12 @@ export default {
     columnSortLabel: 'Sortieren',
     columnMenuLabel: 'Menü',
     DataGridCellAriaLabel: 'Spalte - {{column}}, Wert - {{value}}',
-    hideAllButton: 'Alle ausblenden'
+    hideAllButton: 'Alle ausblenden',
+    Back: 'Zurück',
+    selectAll: 'Alle auswählen',
+    selectRow: 'Zeile auswählen',
+    SearchBy: 'Suchen nach',
+    Registry: 'Register'
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Teilweise Daten des Migrationsdienstes',
@@ -1456,7 +1524,10 @@ export default {
     EditRecord: 'Bearbeitung',
     Done: 'Fertig',
     InvalidTimeRange:
-      'Das Datum darf nicht früher als eine Woche vor dem aktuellen Datum und nicht später als das aktuelle Datum sein'
+      'Das Datum darf nicht früher als eine Woche vor dem aktuellen Datum und nicht später als das aktuelle Datum sein',
+    Registry: 'Register',
+    RestoreDate: 'Datum',
+    RestoreTime: 'Uhrzeit'
   },
   MimeType: {
     OR: ' oder ',
@@ -2015,7 +2086,9 @@ export default {
     DialogIcon: 'Editor-Einstellungen Icon',
     SettingsSidebar: 'Einstellungen-Seitenleiste',
     CopilotSettingsSample:
-      'Bitte geben Sie die erforderlichen Felder an: Typ, Modell und Copilot aktivieren'
+      'Bitte geben Sie die erforderlichen Felder an: Typ, Modell und Copilot aktivieren',
+    DocumentTemplate: 'Dokumentvorlage',
+    IsPersonal: 'Persönlich'
   },
   MessageListPage: {
     New: 'Neu',
@@ -2053,7 +2126,9 @@ export default {
     Loading: 'Laden...',
     DecryptMessage: 'Entschlüsseln',
     DecryptionDialogTitle: 'Nachricht entschlüsseln',
-    Messages: 'Eingehende Nachrichten'
+    Messages: 'Eingehende Nachrichten',
+    UnknownToken: 'Unbekanntes Token: {{name}}',
+    UnknownWidget: 'Unbekanntes Widget: {{name}}'
   },
   UserProfile: {
     ChangePassword: 'Passwort ändern',
@@ -2234,7 +2309,8 @@ export default {
     fileSize: 'Größe',
     bytes: 'Byte',
     DownloadFileP7S: 'P7S herunterladen',
-    download: 'Aktionen'
+    download: 'Aktionen',
+    Unnamed: 'Unbenannt'
   },
   SignerListComponent: {
     EmptySignerList: 'Liste der Unterzeichner ist leer'
@@ -2247,7 +2323,9 @@ export default {
     ImportFromFile: 'Aus Datei importieren',
     Upload: 'Hochladen',
     Import: 'Import',
-    Export: 'Export'
+    Export: 'Export',
+    ImportDescription: 'Einstellungen aus einer Datei laden',
+    ExportDescription: 'Einstellungen in einer Datei speichern'
   },
   PageTitles: {
     InboxTitle: 'Bestellte Dienste',
@@ -2294,7 +2372,7 @@ export default {
     DialogTitle: 'Sprache hinzufügen',
     Save: 'Speichern',
     Cancel: 'Abbrechen',
-    langCode: 'Sprachcode (z. B. FRA)',
+    langCode: 'Sprachcode (z. B. en)',
     DeletePrompt: 'Übersetzung löschen',
     DeletePromptDescription: 'Möchten Sie die Übersetzung {{deleting}} wirklich löschen?',
     LocalizationLanguageCode: 'Sprachcode',
@@ -2371,7 +2449,9 @@ export default {
     CreatedDate: 'Erstellungsdatum',
     UpdatedDate: 'Aktualisierungsdatum',
     FromUpdatedAt: 'Aktualisierungsdatum von',
-    ToUpdatedAt: 'Aktualisierungsdatum bis'
+    ToUpdatedAt: 'Aktualisierungsdatum bis',
+    maxDateMessage: 'Das Datum liegt nach dem spätesten zulässigen Datum',
+    invalidDateMessage: 'Ungültiges Datumsformat'
   },
   MessagesNotify: {
     AllMessages: 'Alle Nachrichten'
@@ -2464,7 +2544,8 @@ export default {
     EditTag: 'Tag bearbeiten',
     Save: 'Speichern',
     Cancel: 'Schließen',
-    Delete: 'Löschen'
+    Delete: 'Löschen',
+    TagPreview: 'Tag-Text'
   },
   DebugTools: {
     MockInitError: 'Mocks sind nicht konfiguriert',
@@ -2503,7 +2584,8 @@ export default {
     Decode: 'Entschlüsseln',
     SelectedMockSingle: 'Aktuell ausgewählter Mock: {{mock}}',
     SelectedMocks: 'Aktuell ausgewählte Mocks: {{mocks}}',
-    NoSelectedMocks: 'Derzeit ist kein Mock ausgewählt'
+    NoSelectedMocks: 'Derzeit ist kein Mock ausgewählt',
+    CheckValidFunctionTitle: 'Funktion'
   },
   UnitsListPage: {
     Journal: 'Rollenänderungen',
@@ -2595,7 +2677,8 @@ export default {
     Trash: 'Papierkorb',
     Tasks: 'Aufgaben',
     Workflow: 'Dienste',
-    OrderedServices: 'Bestellte Dienste'
+    OrderedServices: 'Bestellte Dienste',
+    AllowTokens: 'Token'
   },
   WorkflowCategoryListPage: {
     CreateCategory: 'Erstellen',
@@ -2977,7 +3060,8 @@ export default {
     Signs: 'Unterschriften',
     DeleteSignPromtDescription: 'Diese Aktion ist irreversibel',
     CancelBtn: 'Nein, nicht löschen',
-    AcceptBtn: 'Ja, löschen'
+    AcceptBtn: 'Ja, löschen',
+    JournalPageTitle: 'Prozessprotokoll'
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Rollenänderungen',
@@ -3069,7 +3153,18 @@ export default {
     EmptyFilters: 'Bitte wählen Sie Filter aus, um den Bericht zu erstellen',
     Ok: 'OK',
     FromShort: 'Von',
-    ToShort: 'Bis'
+    ToShort: 'Bis',
+    ReportTitle: 'Protokoll der Benutzeraktionen',
+    ReportDate: 'Datum',
+    ReportFilters: 'Filter',
+    ReportCount: 'Anzahl der Einträge',
+    ReportAction: 'Aktion',
+    ReportActionTime: 'Datum und Uhrzeit',
+    ReportUserName: 'Name des Benutzers',
+    ReportUserId: 'Benutzer-ID',
+    ReportDocumentId: 'Kennung',
+    ReportIp: 'IP-Adresse',
+    ReportPage: '{{page}} von {{pages}}'
   },
   SelectFilterHandler: {
     doing: 'In Bearbeitung',
@@ -3216,7 +3311,13 @@ export default {
     DismatchRnokpp: 'Die eingegebene RNOKPP stimmt nicht mit der RNOKPP des Benutzers überein',
     EmptyRnokpp: 'RNOKPP muss eingegeben werden',
     ...WorkflowProcesses,
-    error: 'Keine Benutzer gefunden'
+    error: 'Keine Benutzer gefunden',
+    AddUserIpn:
+      'Steuernummer, Serie und Nummer des Reisepasses oder Nummer des Personalausweises',
+    AddUserInvalidValue: 'Ungültiger Wert',
+    AddUserOnlyCyrillic:
+      'Nur ukrainische Buchstaben, Bindestriche und Leerzeichen sind erlaubt',
+    AddUserNeedsLetters: 'Muss Buchstaben enthalten'
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Service-Status',
@@ -3871,7 +3972,9 @@ export default {
     FailedStatus: 'Fehler',
     InProgressStatus: 'In Bearbeitung',
     UnitMember: 'Abteilungen mit Zugriff',
-    Access: 'Zugriff'
+    Access: 'Zugriff',
+    HtmlTemplate: 'HTML-Vorlage',
+    NoReportData: 'Der Bericht enthält keine Daten'
   },
   SupersetDashboardPage: {
     Title: 'Analytische Dashboards',
@@ -3993,7 +4096,8 @@ export default {
     Recomend: 'Sie können die Vorlage überschreiben oder sie mit einer neuen Kennung speichern.',
     Rewrite: 'Überschreiben',
     SaveWithNewId: 'Mit neuer id speichern',
-    RequiredField: 'Füllen Sie alle Felder aus'
+    RequiredField: 'Füllen Sie alle Felder aus',
+    DeleteStatus: 'Schließen'
   },
   QrTemplatesList: {
     QrTemplatesList: 'QR-Auszugsvorlagen',
@@ -4511,44 +4615,48 @@ export default {
     CopyKey: 'Schlüssel kopieren'
   },
   StripeKYC: {
-    Description: 'Better experience on your phone',
+    Description: 'Komfortabler auf Ihrem Telefon',
     Sample:
-      "For a smooth experience, you’ll complete the process on your mobile device. This process usually takes just a few minutes. Follow the instructions carefully, and you'll be verified in no time!",
-    helperText: 'Use this link on your mobile device to proceed to verification',
-    Start: 'Proceed to Stripe',
-    CopyLink: 'Copy Link',
-    GetQr: 'Generate QR',
+      'Für einen reibungslosen Ablauf schließen Sie den Vorgang auf Ihrem Mobilgerät ab. Er dauert in der Regel nur wenige Minuten. Folgen Sie sorgfältig den Anweisungen, dann sind Sie im Nu verifiziert!',
+    helperText:
+      'Öffnen Sie diesen Link auf Ihrem Mobilgerät, um mit der Verifizierung fortzufahren',
+    Start: 'Weiter zu Stripe',
+    CopyLink: 'Link kopieren',
+    GetQr: 'QR-Code erzeugen',
     Disclaimer:
-      'Do not share this link with others, as it will grant them access to your verification process!',
-    LinkText: 'Link to verification',
-    Copy: 'Copy',
-    QrTitle: 'Scan this QR code with your smartphone camera to proceed to verification.',
+      'Geben Sie diesen Link nicht weiter, da er anderen Zugriff auf Ihre Verifizierung gibt!',
+    LinkText: 'Link zur Verifizierung',
+    Copy: 'Kopieren',
+    QrTitle:
+      'Scannen Sie diesen QR-Code mit der Kamera Ihres Smartphones, um mit der Verifizierung fortzufahren.',
     QRDescription:
-      'Do not share this QR code with others, as it will grant them access to your verification process!',
-    SuccessTitle: 'You’re Verified!',
+      'Geben Sie diesen QR-Code nicht weiter, da er anderen Zugriff auf Ihre Verifizierung gibt!',
+    SuccessTitle: 'Sie sind verifiziert!',
     SuccessDescription:
-      'Your identity has been successfully verified. You can now proceed with accessing our services.',
-    Proceed: 'Proceed',
-    ErrorTitle: 'Something went wrong...',
+      'Ihre Identität wurde erfolgreich bestätigt. Sie können jetzt unsere Dienste nutzen.',
+    Proceed: 'Fortfahren',
+    ErrorTitle: 'Etwas ist schiefgelaufen...',
     ErrorDescription:
-      'Do not worry, most of the time it’s just a technical error happened on the way.',
-    NextSteps: 'Next steps:',
+      'Keine Sorge, meistens ist unterwegs nur ein technischer Fehler aufgetreten.',
+    NextSteps: 'Nächste Schritte:',
 
-    RetryVerification: 'Retry Verification',
-    VerificationUnsuccessful: 'Verification Unsuccessful',
+    RetryVerification: 'Verifizierung wiederholen',
+    VerificationUnsuccessful: 'Verifizierung nicht erfolgreich',
     VerificationUnsuccessfulDescription:
-      'We received a response from Stripe, but unfortunately, your identity could not be verified.',
-    PossibleReasons: 'Possible reasons:',
-    DocumentsNotAccepted: 'Your documents were not accepted.',
-    IdentityDetailsNotMatch: 'Your identity details didn’t match.',
-    VerificationIncomplete: 'The verification process was incomplete.',
-    TryAgain: 'Try again with a different document.',
-    EnsureDetails: 'Ensure all details match exactly as in your official records.',
-    ContactSupport: 'Contact support for further assistance.',
-    Restart: 'Restart process',
-    VerificationInProgress: 'Verification in process...',
+      'Wir haben eine Antwort von Stripe erhalten, aber Ihre Identität konnte leider nicht bestätigt werden.',
+    PossibleReasons: 'Mögliche Gründe:',
+    DocumentsNotAccepted: 'Ihre Dokumente wurden nicht akzeptiert.',
+    IdentityDetailsNotMatch: 'Ihre Angaben zur Identität stimmen nicht überein.',
+    VerificationIncomplete:
+      'Der Verifizierungsvorgang wurde nicht abgeschlossen.',
+    TryAgain: 'Versuchen Sie es erneut mit einem anderen Dokument.',
+    EnsureDetails:
+      'Stellen Sie sicher, dass alle Angaben genau mit Ihren amtlichen Unterlagen übereinstimmen.',
+    ContactSupport: 'Wenden Sie sich für weitere Hilfe an den Support.',
+    Restart: 'Vorgang neu starten',
+    VerificationInProgress: 'Verifizierung läuft...',
     VerificationInProgressDescription:
-      'It looks like you haven’t finished the verification process yet. Please return to Stripe and complete the required steps to proceed. If you encounter any issues or need to restart, you can cancel the current verification and start over.'
+      'Anscheinend haben Sie die Verifizierung noch nicht abgeschlossen. Bitte kehren Sie zu Stripe zurück und führen Sie die erforderlichen Schritte aus, um fortzufahren. Falls Probleme auftreten oder Sie neu beginnen müssen, können Sie die laufende Verifizierung abbrechen und von vorn anfangen.'
   },
   Dropbox: {
     StartDropbox: 'Signatur starten',
@@ -4637,5 +4745,12 @@ export default {
     rotateLeft: 'Nach links drehen',
     rotateRight: 'Nach rechts drehen',
     cropToCorners: 'Auf Ecken zuschneiden'
+  },
+  DebugLogs: {
+    DebugLogs: 'Debugging und Protokollierung',
+    DebugLogsResult: 'Das Protokoll erscheint in der Entwicklerkonsole'
+  },
+  FileLibrary: {
+    FileLibrary: 'Dateibibliothek'
   }
 };
