@@ -168,7 +168,7 @@ class TreeSelect extends React.Component<TreeSelectProps, TreeSelectState> {
         const raw = item?.stringified;
         if (typeof raw === 'string' && raw?.startsWith('{')) {
           const languageCandidates = getTranslationCandidates(
-            getCurrentLanguageCode({ fallbackLanguage: 'uk' }),
+            getCurrentLanguageCode(),
           ).map((candidate) => candidate.toUpperCase());
           const obj = JSON?.parse(raw);
           return (

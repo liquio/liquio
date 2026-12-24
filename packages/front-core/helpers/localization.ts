@@ -1,43 +1,46 @@
 import config from 'config';
 import { getQueryLangParam } from 'actions/auth';
+import readLanguageCode from 'helpers/readLanguageCode';
 
+// `ua` is accepted as an old name of Ukrainian.
 export const normalizeCode = (code: unknown): string | null => {
-  if (!code) return null;
-  const c = String(code).toLowerCase();
-  if (c === 'ua' || c === 'uk' || c === 'uk-ua') return 'uk';
-  if (c === 'en' || c === 'eng-gb' || c === 'en-gb') return 'eng';
-  if (c === 'fr-fr') return 'fr';
-  if (c === 'nl-nl') return 'nl';
-  if (c === 'de-de') return 'de';
-  // for feature
-  if (c === 'es-es') return 'es';
-  if (c === 'it-it') return 'it';
-  if (c === 'pt-pt' || c === 'pt-br') return 'pt';
-  if (c === 'zh-cn' || c === 'zh-tw') return 'zh';
-  if (c === 'ja-jp') return 'ja';
-  if (c === 'ko-kr') return 'ko';
-  return String(code);
+  const languageCode = readLanguageCode(code);
+  return languageCode === 'ua' ? 'uk' : languageCode;
 };
+
+export type AppLanguage = 'en' | 'uk' | 'de' | 'fr' | 'nl';
+
+const appLanguages: readonly string[] = ['en', 'uk', 'de', 'fr', 'nl'];
+
+// The language of the interface texts that a code stands for, if the apps have it.
+export const toAppLanguage = (code: unknown): AppLanguage | null => {
+  const languageCode = normalizeCode(code);
+  return languageCode && appLanguages.includes(languageCode) ? (languageCode as AppLanguage) : null;
+};
+
+export const getAppLanguage = (defaultLanguage?: string): AppLanguage =>
+  toAppLanguage(getQueryLangParam()) || toAppLanguage(defaultLanguage) || 'en';
 
 export const getCurrentLanguageCode = ({
   defaultLanguage = config?.defaultLanguage,
-  fallbackLanguage = 'uk-UA'
-}: { defaultLanguage?: string; fallbackLanguage?: string } = {}): string | null => {
-  const languageCode = getQueryLangParam() || defaultLanguage || fallbackLanguage;
-  return normalizeCode(languageCode);
-};
+  fallbackLanguage = 'en'
+}: { defaultLanguage?: string; fallbackLanguage?: string } = {}): string =>
+  normalizeCode(getQueryLangParam()) ||
+  normalizeCode(defaultLanguage) ||
+  normalizeCode(fallbackLanguage) ||
+  'en';
 
 export const getTranslationCandidates = (languageCode: unknown): string[] => {
-  const normalized = normalizeCode(languageCode) || languageCode || 'uk';
-  const candidates = [languageCode, normalized] as string[];
+  const readable = normalizeCode(languageCode);
+  const normalized = readable || 'en';
+  const candidates = readable ? [languageCode as string, normalized] : [normalized];
 
   switch (normalized) {
     case 'uk':
-    case 'uk-UA':
       candidates.push('uk-UA', 'uk', 'ua');
       break;
-    case 'eng':
-      candidates.push('en', 'en-GB', 'eng');
+    case 'en':
+      candidates.push('en-GB');
       break;
     case 'nl':
       candidates.push('nl-NL');
@@ -52,11 +55,11 @@ export const getTranslationCandidates = (languageCode: unknown): string[] => {
       break;
   }
 
-  return [...new Set(candidates.filter(Boolean))];
+  return [...new Set(candidates)];
 };
 
 const getLanguageCodeRank = (preferredCandidates: string[] = []): Map<string, number> => {
-  const fallbackCandidates = ['en', 'eng', 'en-GB', 'uk', 'ua', 'uk-UA'];
+  const fallbackCandidates = ['en', 'en-GB', 'uk', 'ua', 'uk-UA'];
   const orderedCodes = [...preferredCandidates, ...fallbackCandidates];
 
   return orderedCodes.reduce((acc, code, index) => {
@@ -126,7 +129,7 @@ export const resolveLocalizationText = (
     localizationTexts = [],
     t = null,
     defaultLanguage = config?.defaultLanguage,
-    fallbackLanguage = 'uk'
+    fallbackLanguage = 'en'
   }: {
     localizationTexts?: LocalizationText[];
     t?: ((key: string) => string) | null;

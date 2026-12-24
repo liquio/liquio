@@ -4,67 +4,68 @@ import getCookie from 'helpers/getCookie';
 import setCookie from 'helpers/setCookie';
 import deleteCookie from 'helpers/deleteCookie';
 import { getConfig } from 'helpers/configLoader';
+import readLanguageCode from './readLanguageCode';
 import en from './en-GB';
 import fr from './fr-FR';
-import ua from './ua-UK';
+import uk from './uk-UA';
 import type { Translations } from './types';
 
-const translations: { [name: string]: Translations } = {
-  en,
-  eng: en,
-  fr: fr,
-  bpmn: ua,
+export type Language = 'en' | 'uk' | 'fr';
+
+const translations: Record<Language, Translations> = { en, uk, fr };
+
+// Every other code gets English.
+const languages: Record<string, Language | undefined> = { en: 'en', uk: 'uk', ua: 'uk', fr: 'fr' };
+
+const deleteLangCookie = (): void => {
+  deleteCookie('lang');
+  // The cookie may have been set for the parent domain, which `deleteCookie` does not reach.
+  setCookie('lang', '', -1);
+};
+
+// Keeps the cookie in its two-letter form and drops a value that is not a language code.
+const readCookieLang = (): string | null => {
+  const value = getCookie('lang');
+  if (value === undefined) return null;
+
+  const code = readLanguageCode(value);
+
+  if (code !== value) {
+    deleteLangCookie();
+    if (code) setCookie('lang', code, 365);
+  }
+
+  return code;
+};
+
+const readConfigLang = (): string | null => {
+  try {
+    return readLanguageCode(getConfig()?.defaultLanguage);
+  } catch {
+    // Config not loaded yet, continue without default language
+    return null;
+  }
 };
 
 export const getQueryLangParam = (): string | null => {
-  const searchString = window.location.search;
-  let chosenLanguage: string | null | undefined = getCookie('lang');
+  const savedLang = readCookieLang() || readConfigLang();
 
-  if (!chosenLanguage) {
-    try {
-      const config = getConfig();
-      chosenLanguage = config?.defaultLanguage;
-    } catch {
-      // Config not loaded yet, continue without default language
-    }
-  }
+  if (savedLang) return savedLang;
 
-  if (chosenLanguage) return chosenLanguage;
+  const queryLang = readLanguageCode(qs.parse(window.location.search, { ignoreQueryPrefix: true }).lang);
 
-  if (!searchString) return null;
+  if (queryLang) setCookie('lang', queryLang, 1);
 
-  const params = qs.parse(window.location.search, { ignoreQueryPrefix: true });
-
-  const langExists = (Object.keys(params || {}) || []).includes('lang');
-
-  if (!langExists) return null;
-
-  if (langExists) {
-    // Preserved: `lang` is not validated. `?lang[]=x` or `?lang[a]=b` parse to an array or
-    // object, which is written to the cookie as text and returned as is.
-    setCookie('lang', params.lang as string, 1);
-    return params.lang as string;
-  }
-
-  // Unreachable (langExists is always true here); kept as it was.
-  deleteCookie('lang');
-
-  return null;
+  return queryLang;
 };
 
 // Evaluated once at import time, so a language change needs a page reload.
-const chosenLanguage = getQueryLangParam();
+const language: Language = languages[getQueryLangParam() ?? ''] ?? 'en';
 
-export default (appName?: string): Translations => {
-  if (chosenLanguage && translations[chosenLanguage]) {
-    return translations[chosenLanguage];
-  }
+/** The two-letter code of the texts the default export returns. */
+export const getLanguage = (): Language => language;
 
-  const themeName = (appName || '').toLowerCase();
+// `appName` is part of the signature but no longer selects a language.
+const getTranslations: (appName?: string) => Translations = () => _.merge(translations.en, translations[language]) as Translations;
 
-  const currentTranslate: Translations | Record<string, never> = translations[themeName] || {};
-
-  const mergeTheme = _.merge(translations.bpmn, currentTranslate);
-
-  return mergeTheme as Translations;
-};
+export default getTranslations;

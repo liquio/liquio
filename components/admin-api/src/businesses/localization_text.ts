@@ -1,4 +1,5 @@
 import { LocalizationTextModel } from '../models/localization_text';
+import { assertLanguageCode } from '../lib/language_code';
 import { toLogUser } from '../lib/log_sanitize';
 import { PublicError } from '../lib/public_error';
 import { getDb, getLog } from '../lib/context';
@@ -70,7 +71,7 @@ export class LocalizationTextBusiness {
 
   /**
    * Export.
-   * @param {object[]} codesKeysList CodesKeysList. [{localizationLanguageCode: 'eng', key: 'Будинок'}, ...]
+   * @param {object[]} codesKeysList CodesKeysList. [{localizationLanguageCode: 'en', key: 'Будинок'}, ...]
    * @returns {Promise<string>}
    */
   async export(codesKeysList) {
@@ -87,6 +88,9 @@ export class LocalizationTextBusiness {
    */
   async import(dataRaw, { force = false, person }: { force?: boolean; person?: string } = {}) {
     const data = JSON.parse(dataRaw);
+    for (const text of data) {
+      assertLanguageCode(text.localizationLanguageCode);
+    }
 
     const transaction = await getDb().transaction();
     try {

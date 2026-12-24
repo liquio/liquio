@@ -15,11 +15,14 @@ vi.mock('actions/auth', () => ({ getQueryLangParam: () => null }));
 describe('normalizeCode', () => {
   it('normalizes common language code variants', () => {
     expect(normalizeCode('uk-UA')).toBe('uk');
-    expect(normalizeCode('en-GB')).toBe('eng');
+    expect(normalizeCode('en-GB')).toBe('en');
+    expect(normalizeCode('UA')).toBe('uk');
   });
 
-  it('passes through unrecognized codes and returns null for empty input', () => {
-    expect(normalizeCode('xx-XX')).toBe('xx-XX');
+  it('shortens a code with a region and returns null for anything else', () => {
+    expect(normalizeCode('xx-XX')).toBe('xx');
+    expect(normalizeCode('eng')).toBeNull();
+    expect(normalizeCode(['en'])).toBeNull();
     expect(normalizeCode(null)).toBeNull();
   });
 });
@@ -27,6 +30,11 @@ describe('normalizeCode', () => {
 describe('getTranslationCandidates', () => {
   it('includes normalized fallbacks for Ukrainian', () => {
     expect(getTranslationCandidates('uk-UA')).toEqual(expect.arrayContaining(['uk-UA', 'uk', 'ua']));
+  });
+
+  it('gives only the two-letter and regional forms for English', () => {
+    expect(getTranslationCandidates('en')).toEqual(['en', 'en-GB']);
+    expect(getTranslationCandidates('eng')).toEqual(['en', 'en-GB']);
   });
 });
 

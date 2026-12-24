@@ -13,11 +13,12 @@ import store from 'store';
 
 import { getConfig } from 'helpers/configLoader';
 import 'assets/css/main.css';
-import translations from 'variables/translations';
+import translations, { getLanguage } from 'variables/translations';
+import 'dayjs/locale/fr';
+import 'dayjs/locale/uk';
 import indexRoutes from 'routes';
 import Auth from 'components/Auth';
 import theme from 'themes';
-import getCookie from 'helpers/getCookie';
 
 // Nothing in `routes` has `redirect` or `to`, so the `Redirect` branch below is never taken (kept).
 type AppRoute = (typeof indexRoutes)[number] & { redirect?: boolean; to?: string };
@@ -25,11 +26,12 @@ type AppRoute = (typeof indexRoutes)[number] & { redirect?: boolean; to?: string
 export default function App() {
   const config = getConfig();
 
-  const langCookie = getCookie('lang');
+  const language = getLanguage();
 
   React.useEffect(() => {
-    document.title = langCookie === 'eng' ? 'DIIA - Entry' : (config.APP_TITLE as string);
-  }, [langCookie]);
+    document.title = config.APP_TITLE as string;
+    document.documentElement.lang = language;
+  }, [config.APP_TITLE, language]);
 
   const hist = createBrowserHistory();
 
@@ -66,10 +68,8 @@ export default function App() {
     </StyledEngineProvider>
   );
 
-  const locale = (config?.defaultLanguage || 'en') === 'eng' ? 'en' : config?.defaultLanguage || 'en';
-
   return (
-    <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={locale}>
+    <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale={language}>
       {themeProvider}
     </LocalizationProvider>
   );

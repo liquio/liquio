@@ -29,7 +29,6 @@ import HandleTask from 'modules/tasks/pages/Task/screens/EditScreen/components/H
 import Timer from 'modules/tasks/pages/Task/components/Timer';
 import styles from 'modules/tasks/pages/Task/screens/EditScreen/components/editScreenStyles';
 import ProgressLine from 'components/Preloader/ProgressLine';
-import config from 'config';
 import { getCurrentLanguageCode } from 'helpers/localization';
 
 const LegacyStoreEventError = StoreEventError as React.ComponentType<any>;
@@ -82,10 +81,8 @@ const EditScreenLayout = ({
   t
 }: any) => {
   React.useEffect(() => {
-    const languageCode = getCurrentLanguageCode({
-      fallbackLanguage: config?.multiLanguage ? 'eng' : 'uk',
-    });
-    const lang = (languageCode || '').toUpperCase();
+    const languageCode = getCurrentLanguageCode();
+    const lang = languageCode.toUpperCase();
     if (jsonSchema?.multiLanguage && task.document?.data?.lang !== lang) {
       actions.handleChange.bind(null, 'lang')(lang);
     }

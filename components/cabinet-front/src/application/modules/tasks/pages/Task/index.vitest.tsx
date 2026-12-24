@@ -215,3 +215,66 @@ describe('TaskPage handleFinishEditing', () => {
     expect(validateDocument).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TaskPage without a chosen language', () => {
+  const localizationTexts = [
+    { key: 'TITLE_KEY', value: 'Заява', localizationLanguageCode: 'uk' },
+    { key: 'TITLE_KEY', value: 'Application', localizationLanguageCode: 'en' }
+  ];
+
+  type LanguagePage = {
+    getTitle: () => unknown;
+    init: (props: unknown) => Promise<void>;
+    props: unknown;
+    setState: unknown;
+    setTaskScreen: unknown;
+  };
+
+  const createLanguagePage = (props: Record<string, unknown> = {}) => {
+    const Page = TaskPage as unknown as new (props: Record<string, unknown>) => LanguagePage;
+    const task = { ...makeTask({}), meta: { startPDFGenerationTime: 1 } };
+    const page = new Page({
+      t: (key: string) => key,
+      taskId: TASK_ID,
+      tasks: { [TASK_ID]: task },
+      origins: { [TASK_ID]: task },
+      templates: {
+        [TEMPLATE_ID]: {
+          id: TEMPLATE_ID,
+          jsonSchema: { title: 'TITLE_KEY', largePdfFile: true, properties: {} },
+          taskTemplate: {}
+        }
+      },
+      authInfo: {},
+      taskScreens: {},
+      actions: {},
+      ...props
+    });
+    page.setState = vi.fn();
+    page.setTaskScreen = vi.fn();
+    return page;
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('shows the title from the database in English', () => {
+    const page = createLanguagePage({ localizationTexts });
+
+    expect(page.getTitle()).toBe('Application');
+  });
+
+  it('loads and applies the English texts from the database', async () => {
+    const getLocalizationTexts = vi.fn().mockResolvedValue(localizationTexts);
+    const page = createLanguagePage({
+      actions: { getLocalizationTexts, getExternalReaderCaptchaList: vi.fn() }
+    });
+
+    await page.init(page.props);
+
+    expect(getLocalizationTexts).toHaveBeenCalledWith('en');
+    expect(localStorage.getItem('lang')).toBe('en');
+    expect(page.getTitle()).toBe('Application');
+  });
+});

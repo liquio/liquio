@@ -1,6 +1,7 @@
 import { checkSchema } from 'express-validator';
 
 import { ValidationConfig, Validator } from './validator';
+import { isLanguageCode } from '../lib/language_code';
 
 /**
  * Localization text validator.
@@ -99,7 +100,7 @@ export class LocalizationTextValidator extends Validator {
       ['localizationLanguageCode']: {
         in: ['body'],
         optional: false,
-        isString: true,
+        custom: { options: isLanguageCode },
       },
       ['key']: {
         in: ['body'],

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import _ from 'lodash/fp';
 
 import en from './en-GB';
 import fr from './fr-FR';
-import ua from './ua-UK';
+import uk from './uk-UA';
 
 type Module = typeof import('./index');
 
@@ -50,13 +51,14 @@ describe('translations/index', () => {
 
   describe('getQueryLangParam', () => {
     it('prefers the lang cookie', async () => {
-      const { getQueryLangParam } = await load({ cookie: 'fr', configLang: 'en', search: '?lang=ua' });
+      const { getQueryLangParam } = await load({ cookie: 'fr', configLang: 'en', search: '?lang=uk' });
       expect(getQueryLangParam()).toBe('fr');
       expect(mocks.setCookie).not.toHaveBeenCalled();
+      expect(mocks.deleteCookie).not.toHaveBeenCalled();
     });
 
     it('falls back to config.defaultLanguage when there is no cookie', async () => {
-      const { getQueryLangParam } = await load({ configLang: 'en', search: '?lang=ua' });
+      const { getQueryLangParam } = await load({ configLang: 'en', search: '?lang=uk' });
       expect(getQueryLangParam()).toBe('en');
       expect(mocks.setCookie).not.toHaveBeenCalled();
     });
@@ -67,96 +69,97 @@ describe('translations/index', () => {
       expect(mocks.setCookie).toHaveBeenCalledWith('lang', 'ua', 1);
     });
 
+    it('stores ?lang=uk-UA as "uk"', async () => {
+      const { getQueryLangParam } = await load({ search: '?lang=uk-UA' });
+      expect(getQueryLangParam()).toBe('uk');
+      expect(mocks.setCookie).toHaveBeenCalledWith('lang', 'uk', 1);
+    });
+
+    it.each([
+      ['en-GB', 'en'],
+      ['uk_UA', 'uk'],
+      ['FR', 'fr'],
+    ])('reads the cookie "%s" as "%s" and saves it in that form', async (cookie, code) => {
+      const { getQueryLangParam } = await load({ cookie });
+      expect(getQueryLangParam()).toBe(code);
+      expect(mocks.setCookie).toHaveBeenCalledWith('lang', code, 365);
+    });
+
+    it.each(['eng', 'bpmn', ''])('deletes the invalid cookie "%s" and uses the next source', async (cookie) => {
+      const { getQueryLangParam } = await load({ cookie, configLang: 'fr' });
+      expect(getQueryLangParam()).toBe('fr');
+      expect(mocks.deleteCookie).toHaveBeenCalledWith('lang');
+      // expires the parent-domain cookie too
+      expect(mocks.setCookie).toHaveBeenCalledWith('lang', '', -1);
+    });
+
+    it('skips an invalid config.defaultLanguage', async () => {
+      const { getQueryLangParam } = await load({ configLang: 'eng', search: '?lang=fr' });
+      expect(getQueryLangParam()).toBe('fr');
+    });
+
     it('survives getConfig() throwing because the config is not loaded', async () => {
       const { getQueryLangParam } = await load({ configLang: 'throw', search: '?lang=fr' });
       expect(getQueryLangParam()).toBe('fr');
     });
 
-    it('returns null without cookie, config language or query string', async () => {
-      const { getQueryLangParam } = await load({ configLang: 'throw' });
-      expect(getQueryLangParam()).toBeNull();
-    });
-
-    it('returns null when the query string has no lang', async () => {
-      const { getQueryLangParam } = await load({ search: '?foo=1' });
-      expect(getQueryLangParam()).toBeNull();
-      expect(mocks.setCookie).not.toHaveBeenCalled();
-    });
-
-    // Preserved: the value is not validated, so an unknown language is stored and returned.
-    it('does not validate the query value', async () => {
-      const { getQueryLangParam } = await load({ search: '?lang=xx' });
-      expect(getQueryLangParam()).toBe('xx');
-      expect(mocks.setCookie).toHaveBeenCalledWith('lang', 'xx', 1);
-    });
-
-    // Preserved: deleteCookie('lang') after `if (langExists)` is unreachable.
-    it('never deletes the cookie', async () => {
-      const { getQueryLangParam } = await load({ search: '?lang=fr' });
-      getQueryLangParam();
-      expect(mocks.deleteCookie).not.toHaveBeenCalled();
-    });
-
-    // Preserved: an empty query value is falsy for the cookie check but still "exists".
-    it('stores an empty ?lang= value', async () => {
-      const { getQueryLangParam } = await load({ search: '?lang=' });
-      expect(getQueryLangParam()).toBe('');
-      expect(mocks.setCookie).toHaveBeenCalledWith('lang', '', 1);
-    });
+    it.each(['', '?foo=1', '?lang=', '?lang=eng', '?lang[]=x', '?lang[a]=b', '?lang=fr&lang=uk'])(
+      'returns null and writes no cookie for the query "%s"',
+      async (search) => {
+        const { getQueryLangParam } = await load({ search });
+        expect(getQueryLangParam()).toBeNull();
+        expect(mocks.setCookie).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('default export', () => {
-    it('returns the English translations for language en', async () => {
-      const { default: getTranslations } = await load({ cookie: 'en' });
-      expect(getTranslations('liquio')).toEqual(en);
+    it.each([
+      ['en', en, 'en'],
+      ['uk', uk, 'uk'],
+      ['ua', uk, 'uk'],
+      ['fr', fr, 'fr'],
+    ])('returns the texts of the language "%s"', async (cookie, texts, language) => {
+      const { default: getTranslations, getLanguage } = await load({ cookie });
+      expect(getTranslations('liquio')).toEqual(_.merge(en, texts));
+      expect(getLanguage()).toBe(language);
     });
 
-    it('returns the English translations for language eng', async () => {
-      const { default: getTranslations } = await load({ cookie: 'eng' });
+    it('gives Ukrainian for a configured "uk-UA"', async () => {
+      const { default: getTranslations, getLanguage } = await load({ configLang: 'uk-UA' });
+      expect(getTranslations()).toEqual(_.merge(en, uk));
+      expect(getLanguage()).toBe('uk');
+    });
+
+    it.each(['en-GB', 'de', 'xx', '', undefined])('returns English for the language "%s"', async (cookie) => {
+      const { default: getTranslations, getLanguage } = await load({ cookie });
       expect(getTranslations()).toEqual(en);
+      expect(getLanguage()).toBe('en');
     });
 
-    it('returns the French translations for language fr', async () => {
-      const { default: getTranslations } = await load({ cookie: 'fr' });
-      expect(getTranslations('anything')).toEqual(fr);
-    });
-
-    it('returns the Ukrainian translations for language bpmn', async () => {
-      const { default: getTranslations } = await load({ cookie: 'bpmn' });
-      expect(getTranslations()).toEqual(ua);
-    });
-
-    // Preserved: "ua" is not a key of the translations map, so it takes the app-name path.
-    it('falls back to the Ukrainian (bpmn) translations for language ua', async () => {
-      const { default: getTranslations } = await load({ cookie: 'ua' });
-      expect(getTranslations('liquio')).toEqual(ua);
-    });
-
-    it('falls back to the Ukrainian translations for an unknown language', async () => {
-      const { default: getTranslations } = await load({ cookie: 'xx' });
-      expect(getTranslations('unknown-app')).toEqual(ua);
-    });
-
-    it('falls back to the Ukrainian translations when no language is chosen', async () => {
+    it('does not select a language from the app name', async () => {
       const { default: getTranslations } = await load({ configLang: 'throw' });
-      expect(getTranslations()).toEqual(ua);
+      expect(getTranslations('bpmn')).toEqual(en);
     });
 
-    it('merges by lower-cased app name; "BPMN" resolves to the Ukrainian translations', async () => {
-      const { default: getTranslations } = await load({ configLang: 'throw' });
-      expect(getTranslations('BPMN')).toEqual(ua);
+    it('shows the English text for a key the chosen language lacks', async () => {
+      const { default: getTranslations } = await load({ cookie: 'uk' });
+      const result = getTranslations() as unknown as typeof en;
+      expect(result.FAQ.TEXT2).toBe(en.FAQ.TEXT2);
+      expect(result.App.PageNotFound).toBe(uk.App.PageNotFound);
+      expect(uk.App.PageNotFound).not.toBe(en.App.PageNotFound);
     });
 
-    it('does not mutate the locale objects when merging', async () => {
-      const before = JSON.stringify(ua);
-      const { default: getTranslations } = await load({ configLang: 'throw' });
+    it('does not mutate the locale objects', async () => {
+      const before = JSON.stringify([en, uk, fr]);
+      const { default: getTranslations } = await load({ cookie: 'uk' });
       getTranslations('bpmn');
-      expect(JSON.stringify(ua)).toBe(before);
+      expect(JSON.stringify([en, uk, fr])).toBe(before);
     });
 
     it('lets the query string choose the language end to end', async () => {
       const { default: getTranslations } = await load({ search: '?lang=fr' });
-      expect(getTranslations('liquio')).toEqual(fr);
+      expect(getTranslations('liquio')).toEqual(_.merge(en, fr));
     });
   });
 });

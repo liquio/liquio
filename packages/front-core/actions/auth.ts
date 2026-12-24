@@ -9,6 +9,7 @@ import { getConfig } from 'core/helpers/configLoader';
 import { clearPkceVerifier, takePkceVerifier } from 'core/helpers/pkce';
 import storage from 'helpers/storage';
 import getCookie from 'helpers/getCookie';
+import readLanguageCode from 'helpers/readLanguageCode';
 import setCookie from 'helpers/setCookie';
 import deleteCookie from 'helpers/deleteCookie';
 import { addError } from 'actions/error';
@@ -83,26 +84,49 @@ export const isLoggedInCompletely = () => {
 
 export const getToken = () => storage.getItem('token');
 
-export const getQueryLangParam = () => {
-  const searchString = window.location.search;
-  const chosenLanguage = getCookie('lang');
-  const langCode = storage.getItem('lang');
+// Keeps a saved language in its two-letter form and drops a value that is not a language code.
+const cleanSavedLang = (
+  value: string | null | undefined,
+  save: (code: string) => void,
+  remove: () => void
+): string | null => {
+  if (value === null || value === undefined) return null;
 
-  const params: { lang?: string } = searchString
-    ? qs.parse(window.location.search, { ignoreQueryPrefix: true })
-    : {};
+  const code = readLanguageCode(value);
 
-  const langExists = (Object.keys(params || {}) || []).includes('lang');
-
-  if (langExists) {
-    setCookie('lang', params.lang as string, 1);
-    storage.setItem('lang', params.lang as string);
-    return params.lang;
+  if (code !== value) {
+    remove();
+    if (code) save(code);
   }
 
-  if (langCode) return langCode;
+  return code;
+};
 
-  if (chosenLanguage) return chosenLanguage;
+export const getQueryLangParam = (): string | null => {
+  const storedLang = cleanSavedLang(
+    storage.getItem('lang'),
+    (code) => storage.setItem('lang', code),
+    () => storage.removeItem('lang')
+  );
+  const cookieLang = cleanSavedLang(
+    getCookie('lang'),
+    (code) => setCookie('lang', code, 365),
+    () => deleteCookie('lang')
+  );
+
+  const queryLang = readLanguageCode(
+    qs.parse(window.location.search, { ignoreQueryPrefix: true }).lang
+  );
+
+  if (queryLang) {
+    setCookie('lang', queryLang, 1);
+    storage.setItem('lang', queryLang);
+    return queryLang;
+  }
+
+  if (storedLang) return storedLang;
+
+  if (cookieLang) return cookieLang;
 
   deleteCookie('lang');
 
@@ -112,10 +136,11 @@ export const getQueryLangParam = () => {
 export const SET_CURRENT_LANGUAGE = 'SET_CURRENT_LANGUAGE';
 
 export const setCurrentLanguage = (code: string) => (dispatch: Dispatch) => {
-  if (!code) return { type: SET_CURRENT_LANGUAGE, payload: null };
-  setCookie('lang', code, 365);
-  storage.setItem('lang', code);
-  return dispatch({ type: SET_CURRENT_LANGUAGE, payload: code });
+  const langCode = readLanguageCode(code);
+  if (!langCode) return { type: SET_CURRENT_LANGUAGE, payload: null };
+  setCookie('lang', langCode, 365);
+  storage.setItem('lang', langCode);
+  return dispatch({ type: SET_CURRENT_LANGUAGE, payload: langCode });
 };
 
 export const requestUserInfo = () => (dispatch: Dispatch) => {
@@ -125,7 +150,7 @@ export const requestUserInfo = () => (dispatch: Dispatch) => {
 
   const lang = getQueryLangParam();
 
-  const queryString = lang ? '?lang=eng' : '';
+  const queryString = lang ? `?lang=${lang}` : '';
 
   return api.get(`${AUTH_URL}/me${queryString}`, REQUEST_USER_INFO, dispatch).then((authResult) => {
     const auth = authResult as Record<string, unknown>;

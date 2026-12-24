@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import en from './en-GB';
 import fr from './fr-FR';
-import ua from './ua-UK';
+import uk from './uk-UA';
 
 const flatten = (value: unknown, prefix = ''): string[] => {
   if (typeof value !== 'object' || value === null) return [];
@@ -19,9 +19,9 @@ const extraIn = (locale: unknown): string[] => [...keysOf(locale)].filter((key) 
 // Key drift between the locales predates the TypeScript migration. It is pinned here, not fixed:
 // no translation string was added or removed.
 describe('translation locales', () => {
-  it('differ in their top-level sections: en alone has FAQ; fr and ua alone have Layout, TwoFactorAuthPage and FooterBusiness', () => {
+  it('differ in their top-level sections: en alone has FAQ; fr and uk alone have Layout, TwoFactorAuthPage and FooterBusiness', () => {
     const enSections = Object.keys(en);
-    for (const locale of [fr, ua]) {
+    for (const locale of [fr, uk]) {
       const sections = Object.keys(locale);
       expect(enSections.filter((name) => !sections.includes(name))).toEqual(['FAQ']);
       expect(sections.filter((name) => !enSections.includes(name))).toEqual(['Layout', 'TwoFactorAuthPage', 'FooterBusiness']);
@@ -29,7 +29,7 @@ describe('translation locales', () => {
   });
 
   it('only contain string messages', () => {
-    for (const locale of [en, fr, ua]) {
+    for (const locale of [en, fr, uk]) {
       expect(flatten(locale).length).toBeGreaterThan(0);
     }
     expect(typeof en.locale).toBe('string');
@@ -39,13 +39,13 @@ describe('translation locales', () => {
   it('declare locale "en" in every file', () => {
     expect(en.locale).toBe('en');
     expect(fr.locale).toBe('en');
-    expect(ua.locale).toBe('en');
+    expect(uk.locale).toBe('en');
   });
 
-  it('en has 292 keys, fr 341 and ua 338', () => {
+  it('en has 292 keys, fr 341 and uk 338', () => {
     expect(enKeys.size).toBe(292);
     expect(keysOf(fr).size).toBe(341);
-    expect(keysOf(ua).size).toBe(338);
+    expect(keysOf(uk).size).toBe(338);
   });
 
   const missingInBoth = [
@@ -65,23 +65,23 @@ describe('translation locales', () => {
     expect(missingFrom(fr)).toEqual(missingInBoth);
   });
 
-  it('ua lacks the same 10 keys that en has', () => {
-    expect(missingFrom(ua)).toEqual(missingInBoth);
+  it('uk lacks the same 10 keys that en has', () => {
+    expect(missingFrom(uk)).toEqual(missingInBoth);
   });
 
-  it('fr has 59 keys that en lacks, ua has 56', () => {
+  it('fr has 59 keys that en lacks, uk has 56', () => {
     expect(extraIn(fr)).toHaveLength(59);
-    expect(extraIn(ua)).toHaveLength(56);
+    expect(extraIn(uk)).toHaveLength(56);
   });
 
-  it('the extra ua keys are all also extra in fr; fr adds three Mauritania login keys', () => {
-    const uaExtra = new Set(extraIn(ua));
-    expect(extraIn(fr).filter((key) => !uaExtra.has(key))).toEqual([
+  it('the extra uk keys are all also extra in fr; fr adds three Mauritania login keys', () => {
+    const ukExtra = new Set(extraIn(uk));
+    expect(extraIn(fr).filter((key) => !ukExtra.has(key))).toEqual([
       'LoginPage.LoginAndPassMauritanie',
       'LoginPage.LoginAndPassMauritanieText',
       'LoginPage.MdkEId',
     ]);
-    expect([...uaExtra].every((key) => extraIn(fr).includes(key))).toBe(true);
+    expect([...ukExtra].every((key) => extraIn(fr).includes(key))).toBe(true);
   });
 
   it('the extras come from eight sections', () => {
@@ -100,11 +100,11 @@ describe('translation locales', () => {
     );
   });
 
-  // Preserved: en spells it `AlreadyHaveAcc`, fr and ua `alreadyHaveAcc`.
-  it('spells the already-have-account key differently in en and fr/ua', () => {
+  // Preserved: en spells it `AlreadyHaveAcc`, fr and uk `alreadyHaveAcc`.
+  it('spells the already-have-account key differently in en and fr/uk', () => {
     expect(enKeys.has('LoginPage.AlreadyHaveAcc')).toBe(true);
     expect(keysOf(fr).has('LoginPage.AlreadyHaveAcc')).toBe(false);
     expect(keysOf(fr).has('LoginPage.alreadyHaveAcc')).toBe(true);
-    expect(keysOf(ua).has('LoginPage.alreadyHaveAcc')).toBe(true);
+    expect(keysOf(uk).has('LoginPage.alreadyHaveAcc')).toBe(true);
   });
 });

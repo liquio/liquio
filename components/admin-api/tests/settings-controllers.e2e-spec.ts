@@ -299,6 +299,28 @@ describe('Settings controllers', () => {
       await asAdmin(ctx.app, 'delete', '/localization-languages/xx').expect(200);
     });
 
+    it('refuses language codes that are not two lowercase letters', async () => {
+      await asAdmin(ctx.app, 'post', '/localization-languages').send({ code: 'eng', name: {}, isActive: true }).expect(422);
+      await asAdmin(ctx.app, 'post', '/localization-texts').send({ localizationLanguageCode: 'en-GB', key: 'k2', value: 'v' }).expect(422);
+      await asAdmin(ctx.app, 'post', '/cabinet-menu')
+        .send({ order: 1, type: 'link', translations: { eng: 'Name' } })
+        .expect(422);
+
+      const imported = await asAdmin(ctx.app, 'post', '/localization-texts/import')
+        .set('Content-Type', 'application/octet-stream')
+        .send(
+          JSON.stringify([
+            { localizationLanguageCode: 'en', key: 'k2', value: 'v' },
+            { localizationLanguageCode: 'eng', key: 'k2', value: 'v' },
+          ]),
+        )
+        .expect(422);
+      expect(imported.body.error.message).toBe('Language code must be two lowercase letters: eng');
+
+      const texts = await asAdmin(ctx.app, 'get', '/localization-texts').query({ 'filters.key': 'k2' }).expect(200);
+      expect(texts.body.data).toHaveLength(0);
+    });
+
     it('validates language bodies', async () => {
       await asAdmin(ctx.app, 'post', '/localization-languages').send({ code: 'yy', name: 'not-an-object', isActive: true }).expect(422);
     });

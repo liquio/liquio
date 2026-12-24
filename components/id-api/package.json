@@ -54,7 +54,7 @@
     "passport-oauth2": "^1.8.0",
     "passport-strategy": "^1.0.0",
     "pg": "^8.23.1",
-    "pkijs": "^3.4.1",
+    "pkijs": "^4.0.1",
     "sequelize": "^6.37.8",
     "sequelize-cli": "^6.6.5",
     "swagger-ui-express": "^5.0.1",

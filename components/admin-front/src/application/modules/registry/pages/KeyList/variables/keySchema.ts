@@ -101,7 +101,7 @@ export default ({ t, type, newKey }: KeySchemaParams): JsonSchemaNode => {
             {
               isValid:
                 '(propertyData) => !!(propertyData && propertyData.length)',
-              errorText: "Обов'язкове поле",
+              errorText: t('ReguiredFiled'),
             },
           ],
         },
@@ -156,7 +156,7 @@ export default ({ t, type, newKey }: KeySchemaParams): JsonSchemaNode => {
           {
             isValid:
               '(propertyData) => !!(propertyData && propertyData.length)',
-            errorText: "Обов'язкове поле",
+            errorText: t('ReguiredFiled'),
           },
         ],
       },
