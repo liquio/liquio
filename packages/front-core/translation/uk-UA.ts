@@ -3252,19 +3252,19 @@ export default {
     choseValue: 'Список звітів',
     ForExample: 'Наприклад: {{filter}}',
     Cancel: 'Закрити',
-    'Оновлення dueDate івента на "через 10 хвилин"':
+    'Set the event due date to "in 10 minutes"':
       'Оновлення dueDate івента на "через 10 хвилин"',
-    'Отримання списку процесів з помилками, приклад на будівельних':
+    'List of processes with errors (construction processes as an example)':
       'Отримання списку процесів з помилками, приклад на будівельних',
-    'Список процесів, які пройшли івент, але без результату, за період':
+    'Processes that passed an event without a result, for a period':
       'Список процесів, які пройшли івент, але без результату, за період',
-    'Закоммічені процеси за весь період':
+    'Committed processes for all time':
       'Закоммічені процеси за весь період',
-    'Закоммічені процеси за певний період':
+    'Committed processes for a period':
       'Закоммічені процеси за певний період',
-    'Список процессов ФОП, без статуса':
+    'Sole proprietor processes without a status':
       'Список процессов ФОП, без статуса',
-    'Динаміка процесів': 'Динаміка процесів',
+    'Process dynamics': 'Динаміка процесів',
   },
   MetricsPage: {
     MetricsPageTitle: 'Метрики',

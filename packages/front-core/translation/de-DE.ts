@@ -4581,16 +4581,16 @@ export default {
     choseValue: 'Berichtsliste',
     ForExample: 'Zum Beispiel: {{filter}}',
     Cancel: 'Schließen',
-    'Оновлення dueDate івента на "через 10 хвилин"':
+    'Set the event due date to "in 10 minutes"':
       'Ereignis dueDate auf "in 10 Minuten" aktualisieren',
-    'Отримання списку процесів з помилками, приклад на будівельних':
+    'List of processes with errors (construction processes as an example)':
       'Liste der Prozesse mit Fehlern abrufen, Beispiel für Bauprozesse',
-    'Список процесів, які пройшли івент, але без результату, за період':
+    'Processes that passed an event without a result, for a period':
       'Liste der Prozesse, die das Ereignis durchlaufen haben, aber kein Ergebnis haben, für den Zeitraum',
-    'Закоммічені процеси за весь період': 'Vastgelegte Prozesse für den gesamten Zeitraum',
-    'Закоммічені процеси за певний період': 'Vastgelegte Prozesse für einen bestimmten Zeitraum',
-    'Список процессов ФОП, без статуса': 'Liste der FOP-Prozesse ohne Status',
-    'Динаміка процесів': 'Prozessdynamik'
+    'Committed processes for all time': 'Vastgelegte Prozesse für den gesamten Zeitraum',
+    'Committed processes for a period': 'Vastgelegte Prozesse für einen bestimmten Zeitraum',
+    'Sole proprietor processes without a status': 'Liste der FOP-Prozesse ohne Status',
+    'Process dynamics': 'Prozessdynamik'
   },
   WorkflowDynamicsPage: {
     WorkflowDynamicsPageTitle: 'Workflowdynamik',

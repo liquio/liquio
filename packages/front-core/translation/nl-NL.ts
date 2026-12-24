@@ -3742,16 +3742,16 @@ export default {
     choseValue: 'Rapportlijst',
     ForExample: 'Bijvoorbeeld: {{filter}}',
     Cancel: 'Sluiten',
-    'Оновлення dueDate івента на "через 10 хвилин"':
+    'Set the event due date to "in 10 minutes"':
       'Gebeurtenis dueDate bijwerken naar "over 10 minuten"',
-    'Отримання списку процесів з помилками, приклад на будівельних':
+    'List of processes with errors (construction processes as an example)':
       'Lijst met processen met fouten ophalen, voorbeeld voor bouwprocessen',
-    'Список процесів, які пройшли івент, але без результату, за період':
+    'Processes that passed an event without a result, for a period':
       'Lijst met processen die de gebeurtenis hebben doorlopen maar zonder resultaat, voor de periode',
-    'Закоммічені процеси за весь період': 'Vastgelegde processen voor de gehele periode',
-    'Закоммічені процеси за певний період': 'Vastgelegde processen voor een specifieke periode',
-    'Список процессов ФОП, без статуса': 'Lijst van FOP-processen zonder status',
-    'Динаміка процесів': 'Procesdynamiek'
+    'Committed processes for all time': 'Vastgelegde processen voor de gehele periode',
+    'Committed processes for a period': 'Vastgelegde processen voor een specifieke periode',
+    'Sole proprietor processes without a status': 'Lijst van FOP-processen zonder status',
+    'Process dynamics': 'Procesdynamiek'
   },
   WorkflowDynamicsPage: {
     WorkflowDynamicsPageTitle: 'Workflowdynamiek',

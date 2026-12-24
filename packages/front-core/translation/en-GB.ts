@@ -3751,13 +3751,13 @@ export default {
     choseValue: 'Report List',
     ForExample: 'For example: {{filter}}',
     Cancel: 'Close',
-    'Оновлення dueDate івента на "через 10 хвилин"': 'Update event dueDate to "in 10 minutes"',
-    'Отримання списку процесів з помилками, приклад на будівельних': 'Get a list of processes with errors, example on construction',
-    'Список процесів, які пройшли івент, але без результату, за період': 'List of processes that passed the event, but without a result, for the period',
-    'Закоммічені процеси за весь період': 'Committed processes for the entire period',
-    'Закоммічені процеси за певний період': 'Committed processes for a specific period',
-    'Список процессов ФОП, без статуса': 'List of FOP processes, without status',
-    'Динаміка процесів': 'Process dynamics'
+    'Set the event due date to "in 10 minutes"': 'Update event dueDate to "in 10 minutes"',
+    'List of processes with errors (construction processes as an example)': 'Get a list of processes with errors, example on construction',
+    'Processes that passed an event without a result, for a period': 'List of processes that passed the event, but without a result, for the period',
+    'Committed processes for all time': 'Committed processes for the entire period',
+    'Committed processes for a period': 'Committed processes for a specific period',
+    'Sole proprietor processes without a status': 'List of FOP processes, without status',
+    'Process dynamics': 'Process dynamics'
   },
   WorkflowDynamicsPage: {
     WorkflowDynamicsPageTitle: 'Workflow Dynamics',
