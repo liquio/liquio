@@ -52,13 +52,11 @@ export const saveUnit =
         const [, id] = test;
         error = new Error('FailSavingUnitExclusiveUnits') as typeof error;
         error.data = { userId: id };
+      } else if (e.message === "Can't save - conflicts in fields: members.") {
+        error = new Error('FailSavingUnitMembersConflict') as typeof error;
       } else {
         error = new Error('FailSavingUnit') as typeof error;
         error.details = e.message;
-        if (e.message === "Can't save - conflicts in fields: members.") {
-          error.details =
-            'Конфлікт в полі "користувачі". Можливо хтось редагувавав разом з вами. Перевірте введені дані.';
-        }
       }
       error.autoClose = false;
 

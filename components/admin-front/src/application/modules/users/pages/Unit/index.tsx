@@ -817,7 +817,7 @@ class UnitPage extends ModulePage<UnitPageProps> {
           {tokensModule ? (
             <SchemaForm
               errors={errors}
-              schema={schemaParts}
+              schema={{ ...schemaParts, description: t2('AllowTokens') }}
               value={unit}
               readOnly={!hasAccess}
               darkTheme={true}

@@ -29,14 +29,14 @@
     </style>
 </head>
 
-<body lang="en-US">
+<body lang="{{lang}}">
     <!--div id="pageFooter" style="text-align: center">
-        <span style="color: #444;">\{{page}}</span> з <span>\{{pages}}</span>
+        <span style="color: #444;">{{texts.page}}</span>
     </div-->
 
     <div title="header">
         <p align="right" style="margin-bottom: 0in; line-height: 100%">
-            Журнал дій користувачів</p>
+            {{texts.title}}</p>
         <p align="right" style="margin-bottom: 0.2in; line-height: 100%">
             <!-- <font size="2" style="font-size: 10pt">8.09.2020</font> -->
         </p>
@@ -47,7 +47,7 @@
     <p style="margin-bottom: 0in; line-height: 100%">
         <font face="Arial, sans-serif">
             <font size="4" style="font-size: 14pt">
-                <font color="#000000"><b>ЖУРНАЛ ДІЙ КОРИСТУВАЧІВ</b></font>
+                <font color="#000000"><b>{{texts.heading}}</b></font>
             </font>
         </font>
     </p>
@@ -57,7 +57,7 @@
     <p style="margin-bottom: 0in; line-height: 100%">
         <font face="Arial, sans-serif">
             <font color="#000000">
-                <font size="3" style="font-size: 12pt"><span style="font-weight: normal">дата:</span></font>
+                <font size="3" style="font-size: 12pt"><span style="font-weight: normal">{{texts.date}}:</span></font>
             </font>
             <font color="#000000">
                 <font size="3" style="font-size: 12pt"><b>
@@ -74,7 +74,7 @@
     <p style="margin-bottom: 0in; line-height: 100%">
         <font face="Arial, sans-serif">
             <font color="#000000">
-                <font size="3" style="font-size: 12pt"><b>Параметри відбору:</b></font>
+                <font size="3" style="font-size: 12pt"><b>{{texts.filters}}:</b></font>
             </font>
         </font>
     </p>
@@ -92,11 +92,11 @@
         <tbody>
             <tr valign="top">
                 <td width="239" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="font-weight: normal; orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="font-weight: normal; orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
                             <font size="2" style="font-size: 11pt">
                                 <font color="#000000">
-                                    <font size="3" style="font-size: 12pt">Дія:</font>
+                                    <font size="3" style="font-size: 12pt">{{texts.action}}:</font>
                                 </font>
                             </font>
                         </font>
@@ -109,9 +109,9 @@
                     </p>
                 </td>
                 <td width="160" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="font-weight: normal; orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="font-weight: normal; orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">Ідентифікатор:</font>
+                            <font size="2" style="font-size: 11pt">{{texts.documentId}}:</font>
                         </font>
                     </p>
                 </td>
@@ -124,9 +124,9 @@
             </tr>
             <tr valign="top">
                 <td width="239" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="font-weight: normal; orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="font-weight: normal; orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">ID користувача:</font>
+                            <font size="2" style="font-size: 11pt">{{texts.userId}}:</font>
                         </font>
                     </p>
                 </td>
@@ -137,9 +137,9 @@
                     </p>
                 </td>
                 <td width="160" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">IP-адреса:</font>
+                            <font size="2" style="font-size: 11pt">{{texts.ip}}:</font>
                         </font>
                     </p>
                 </td>
@@ -152,9 +152,9 @@
             </tr>
             <tr valign="top">
                 <td width="239" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="font-weight: normal; orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="font-weight: normal; orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">ПІБ користувача:</font>
+                            <font size="2" style="font-size: 11pt">{{texts.userName}}:</font>
                         </font>
                     </p>
                 </td>
@@ -165,7 +165,7 @@
                     </p>
                 </td>
                 <td width="160" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
                             <font size="2" style="font-size: 11pt"></font>
                         </font>
@@ -179,7 +179,7 @@
             </tr>
             <tr valign="top">
                 <td width="239" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="font-weight: normal; orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="font-weight: normal; orphans: 2; widows: 2">
                         <br>
 
                     </p>
@@ -190,7 +190,7 @@
                     </p>
                 </td>
                 <td width="160" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="orphans: 2; widows: 2">
                         <br>
 
                     </p>
@@ -203,7 +203,7 @@
             </tr>
             <tr valign="top">
                 <td width="239" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="font-weight: normal; orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="font-weight: normal; orphans: 2; widows: 2">
                         <br>
 
                     </p>
@@ -214,7 +214,7 @@
                     </p>
                 </td>
                 <td width="160" style="border: none; padding: 0in">
-                    <p lang="uk-UA" align="left" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="left" style="orphans: 2; widows: 2">
                         <br>
 
                     </p>
@@ -236,8 +236,7 @@
     <p style="margin-bottom: 0in; line-height: 100%">
         <font face="Arial, sans-serif">
             <font color="#000000">
-                <font size="3" style="font-size: 12pt"><b>Кількість
-                        записів: {{count}}</b></font>
+                <font size="3" style="font-size: 12pt"><b>{{texts.count}}: {{count}}</b></font>
             </font>
         </font>
     </p>
@@ -272,56 +271,54 @@
             <tr valign="top">
                 {{#if showColumns.type}}
                 <td width="77" style="border: 1px solid #000000; padding: 0in 0.08in">
-                    <p lang="uk-UA" align="center" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="center" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">Дія</font>
+                            <font size="2" style="font-size: 11pt">{{texts.action}}</font>
                         </font>
                     </p>
                 </td>
                 {{/if}}
                 {{#if showColumns.createdAt}}
                 <td width="80" style="border: 1px solid #000000; padding: 0in 0.08in">
-                    <p lang="uk-UA" align="center" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="center" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">Дата та час дії</font>
+                            <font size="2" style="font-size: 11pt">{{texts.actionTime}}</font>
                         </font>
                     </p>
                 </td>
                 {{/if}}
                 {{#if showColumns.userName}}
                 <td width="136" style="border: 1px solid #000000; padding: 0in 0.08in">
-                    <p lang="uk-UA" align="center" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="center" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">ПІБ користувача
-                            </font>
+                            <font size="2" style="font-size: 11pt">{{texts.userName}}</font>
                         </font>
                     </p>
                 </td>
                 {{/if}}
                 {{#if showColumns.userId}}
                 <td width="115" style="border: 1px solid #000000; padding: 0in 0.08in">
-                    <p lang="uk-UA" align="center" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="center" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">ID користувача
-                            </font>
+                            <font size="2" style="font-size: 11pt">{{texts.userId}}</font>
                         </font>
                     </p>
                 </td>
                 {{/if}}
                 {{#if showColumns.documentId}}
                 <td width="155" style="border: 1px solid #000000; padding: 0in 0.08in">
-                    <p lang="uk-UA" align="center" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="center" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">Ідентифікатор</font>
+                            <font size="2" style="font-size: 11pt">{{texts.documentId}}</font>
                         </font>
                     </p>
                 </td>
                 {{/if}}
                 {{#if showColumns.ip}}
                 <td width="162" style="border: 1px solid #000000; padding: 0in 0.08in">
-                    <p lang="uk-UA" align="center" style="orphans: 2; widows: 2">
+                    <p lang="{{lang}}" align="center" style="orphans: 2; widows: 2">
                         <font face="Arial, sans-serif">
-                            <font size="2" style="font-size: 11pt">IP-адреса</font>
+                            <font size="2" style="font-size: 11pt">{{texts.ip}}</font>
                         </font>
                     </p>
                 </td>

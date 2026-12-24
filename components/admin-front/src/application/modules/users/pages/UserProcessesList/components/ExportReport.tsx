@@ -55,7 +55,7 @@ const initialState: ExportReportState = {
 };
 
 interface ExportReportProps {
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string>) => string;
   actions: { loadAllDataRequests: (params: { rowsPerPage: number }) => Array<() => Promise<unknown>> };
   filters: Record<string, unknown>;
   count?: number;
@@ -85,7 +85,27 @@ const ExportReport = ({
         const htmlTemplateRequest = await fetch(htmlTemplatePath);
         const htmlTemplate = await htmlTemplateRequest.text();
 
+        // set to the interface language when the translations are loaded
+        const lang = document.documentElement.lang || 'en';
+        const texts = {
+          title: t('ReportTitle'),
+          heading: t('ReportTitle').toLocaleUpperCase(lang),
+          // the print library fills in the page numbers
+          page: t('ReportPage', { page: '{{page}}', pages: '{{pages}}' }),
+          date: t('ReportDate'),
+          filters: t('ReportFilters'),
+          count: t('ReportCount'),
+          action: t('ReportAction'),
+          actionTime: t('ReportActionTime'),
+          userName: t('ReportUserName'),
+          userId: t('ReportUserId'),
+          documentId: t('ReportDocumentId'),
+          ip: t('ReportIp'),
+        };
+
         const result = Handlebars.compile(htmlTemplate)({
+          lang,
+          texts,
           logs: state.results.map(({ createdAt, ...log }) => ({
             ...log,
             createdAt: moment(createdAt).format(DATETIME_FORMAT),
