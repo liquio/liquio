@@ -1,6 +1,7 @@
 import { Button } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import { makeStyles } from '@mui/styles';
+import { useTranslate } from 'react-translate';
 import AddIcon from '@mui/icons-material/Add';
 import type { EditorSchema } from '../hooks/useSchema';
 
@@ -21,15 +22,16 @@ interface AddPageListItemProps {
 
 export const AddPageListItem = ({ schema, onChange, setCurrentPage }: AddPageListItemProps) => {
   const classes = useStyles();
+  const t = useTranslate('JsonSchemaEditor');
   const handleClick = () => {
     const newPageId = `page-${Date.now()}`;
-    onChange({ ...schema, properties: { ...schema.properties, [newPageId]: { type: 'object', properties: {}, description: 'New Page' } } });
+    onChange({ ...schema, properties: { ...schema.properties, [newPageId]: { type: 'object', properties: {}, description: t('NewPage') } } });
     setCurrentPage(newPageId);
   };
   return (
     <div className={classes.listItem}>
-      <div><div className={classes.title}>Add New Page</div><div className={classes.description}>Click to add a new page</div></div>
-      <Button color="primary" variant="contained" className={classes.dragButton} onClick={handleClick} aria-label="Add Page" size="large"><AddIcon /></Button>
+      <div><div className={classes.title}>{t('AddNewPage')}</div><div className={classes.description}>{t('AddNewPageHint')}</div></div>
+      <Button color="primary" variant="contained" className={classes.dragButton} onClick={handleClick} aria-label={t('AddPage')} size="large"><AddIcon /></Button>
     </div>
   );
 };

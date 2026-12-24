@@ -6,6 +6,7 @@ import renderWithTheme from 'core/testHelpers/renderWithTheme';
 import { VisualEditor } from './index';
 
 vi.mock('components/JsonSchema/elements', () => ({ default: {} }));
+vi.mock('react-translate', () => ({ useTranslate: () => (key: string) => key }));
 
 const NEW_ID = 'page-1700000000000';
 const make = (pages: Record<string, string>) => JSON.stringify({
@@ -66,7 +67,7 @@ describe('VisualEditor', () => {
 
   it('adds a page with a single emit and no loop', async () => {
     renderWithTheme(<Host />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add Page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'AddPage' }));
     await expectNoLoop(errorSpy);
     expect(onEmit).toHaveBeenCalledTimes(1);
     expect(keys(0)).toEqual(['page-a', 'page-b', NEW_ID]);
