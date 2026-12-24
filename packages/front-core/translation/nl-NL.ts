@@ -3928,5 +3928,27 @@ export default {
     Write: 'Schrijven',
     Manage: 'Beheren',
     AddGrant: 'Recht toevoegen',
+  },
+  Address: {
+    RegionOrCapitalCities: 'Oblast, stad Kyiv of Sevastopol',
+    RegionOrKyiv: 'Oblast of stad Kyiv',
+    CityOrDistrict: 'Stad of district',
+    SettlementOrDistrict: 'Plaats of district',
+    Village: 'Dorp of nederzetting',
+    VillageOrCityDistrict: 'Dorp, nederzetting of stadsdeel',
+    CurrentNameHint: 'De naam moet actueel zijn (houd rekening met naamswijzigingen)',
+    StreetType: 'Soort straat',
+    StreetName: 'Straatnaam',
+    StreetNameCharacters: 'Mag alleen Oekraïense letters, cijfers, koppeltekens, spaties en aanhalingstekens bevatten',
+    StreetNameLetters: 'Moet letters bevatten',
+    Building: 'Huisnummer',
+    Block: 'Bouwdeel',
+    PrivateHouse: 'eengezinswoning',
+    ApartmentNumber: 'Appartementnummer',
+    PostalCode: 'Postcode',
+    FindPostalCode: 'Uw postcode vinden',
+    PostalCodeLength: 'Moet 5 cijfers bevatten',
+    MaxLength: 'Mag niet meer dan 10 tekens bevatten',
+    RepeatedDashOrSpace: 'Mag niet meer dan één koppelteken of spatie achter elkaar bevatten'
   }
 };

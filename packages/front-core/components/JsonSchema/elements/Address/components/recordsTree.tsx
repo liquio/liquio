@@ -2,7 +2,7 @@ import React from 'react';
 import objectPath from 'object-path';
 import { connect } from 'react-redux';
 import { bindActionCreators, Dispatch } from 'redux';
-import { translate } from 'react-translate';
+import { translate, useTranslate } from 'react-translate';
 import _ from 'lodash/fp';
 import withStyles, { WithStyles } from '@mui/styles/withStyles';
 import * as registryActions from 'actions/registry';
@@ -86,6 +86,7 @@ interface AddressProps extends WithStyles<typeof styles> {
   required?: boolean;
   withNamedObjects?: boolean;
   t: (key: string) => string;
+  tAddress: (key: string) => string;
 }
 
 interface AddressState {
@@ -119,8 +120,11 @@ class Address extends React.Component<AddressProps, AddressState> {
   }
 
   getMergeSchema = () => {
-    const { schema } = this.props;
-    const mergedSchema = _.merge(defaultSchema(this.props as unknown as { required?: unknown }), schema);
+    const { schema, tAddress } = this.props;
+    const mergedSchema = _.merge(
+      defaultSchema(this.props as unknown as { required?: unknown }, tAddress),
+      schema,
+    );
     return mergedSchema;
   };
 
@@ -469,7 +473,11 @@ class Address extends React.Component<AddressProps, AddressState> {
 }
 
 const styled = withStyles(styles)(Address as never);
-const translated = translate('Elements')(styled as never);
+const Translated = translate('Elements')(styled as never) as unknown as React.ComponentType<Record<string, unknown>>;
+// `translate` passes one namespace as `t`; the schema texts need a second one
+const WithSchemaTexts = (props: Record<string, unknown>) => (
+  <Translated {...props} tAddress={useTranslate('Address')} />
+);
 const mapDispatchToProps = (dispatch: Dispatch) => ({
   importActions: {
     requestRegisterKeyRecords: bindActionCreators(
@@ -482,4 +490,4 @@ const mapDispatchToProps = (dispatch: Dispatch) => ({
     ),
   },
 });
-export default connect(null, mapDispatchToProps)(translated as never) as unknown as React.ComponentType<Record<string, unknown>>;
+export default connect(null, mapDispatchToProps)(WithSchemaTexts as never) as unknown as React.ComponentType<Record<string, unknown>>;

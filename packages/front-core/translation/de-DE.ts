@@ -5067,5 +5067,27 @@ export default {
     Write: 'Schreiben',
     Manage: 'Verwalten',
     AddGrant: 'Berechtigung hinzufügen',
+  },
+  Address: {
+    RegionOrCapitalCities: 'Gebiet, Stadt Kiew oder Sewastopol',
+    RegionOrKyiv: 'Gebiet oder Stadt Kiew',
+    CityOrDistrict: 'Stadt oder Bezirk',
+    SettlementOrDistrict: 'Ortschaft oder Bezirk',
+    Village: 'Dorf oder Siedlung',
+    VillageOrCityDistrict: 'Dorf, Siedlung oder Stadtbezirk',
+    CurrentNameHint: 'Der Name muss aktuell sein (Umbenennungen berücksichtigen)',
+    StreetType: 'Straßentyp',
+    StreetName: 'Straßenname',
+    StreetNameCharacters: 'Darf nur ukrainische Buchstaben, Ziffern, Bindestriche, Leerzeichen und Anführungszeichen enthalten',
+    StreetNameLetters: 'Muss Buchstaben enthalten',
+    Building: 'Hausnummer',
+    Block: 'Gebäudeteil',
+    PrivateHouse: 'Einfamilienhaus',
+    ApartmentNumber: 'Wohnungsnummer',
+    PostalCode: 'Postleitzahl',
+    FindPostalCode: 'Ihre Postleitzahl ermitteln',
+    PostalCodeLength: 'Muss 5 Ziffern enthalten',
+    MaxLength: 'Darf höchstens 10 Zeichen enthalten',
+    RepeatedDashOrSpace: 'Darf nicht mehrere Bindestriche oder Leerzeichen hintereinander enthalten'
   }
 };

@@ -3941,5 +3941,27 @@ export default {
   },
   FileLibrary: {
     FileLibrary: 'Бібліотека файлів'
+  },
+  Address: {
+    RegionOrCapitalCities: 'Область, м. Київ або м. Севастополь',
+    RegionOrKyiv: 'Область або м. Київ',
+    CityOrDistrict: 'Місто або район',
+    SettlementOrDistrict: 'Населений пункт або район',
+    Village: 'Село, селище',
+    VillageOrCityDistrict: 'Село, селище, район міста',
+    CurrentNameHint: 'Назва має бути актуальною (враховуючи перейменування)',
+    StreetType: 'Тип вулиці',
+    StreetName: 'Назва вулиці',
+    StreetNameCharacters: 'Може містити тільки українські літери, цифри, дефіс, пробіл та лапки',
+    StreetNameLetters: 'Має містити букви',
+    Building: 'Будинок',
+    Block: 'Корпус',
+    PrivateHouse: 'приватний будинок',
+    ApartmentNumber: 'Номер квартири',
+    PostalCode: 'Індекс',
+    FindPostalCode: 'Дізнатись свій індекс',
+    PostalCodeLength: 'Має містити 5 цифр',
+    MaxLength: 'Може містити не більше, ніж 10 символів',
+    RepeatedDashOrSpace: 'Не може містити більше одного дефісу чи пробілу підряд'
   }
 };

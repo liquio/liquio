@@ -109,18 +109,21 @@ interface DefaultSchemaParams {
   requiredFunction?: unknown;
 }
 
-const defaultSchema = ({
-  stepName,
-  withNamedObjects,
-  allVisibleStreet,
-  recordsTree,
-  hidden,
-  isArray,
-  isPopup,
-  indexHidden,
-  hiddenFunction,
-  requiredFunction,
-}: DefaultSchemaParams): Record<string, unknown> => {
+const defaultSchema = (
+  {
+    stepName,
+    withNamedObjects,
+    allVisibleStreet,
+    recordsTree,
+    hidden,
+    isArray,
+    isPopup,
+    indexHidden,
+    hiddenFunction,
+    requiredFunction,
+  }: DefaultSchemaParams,
+  t: (key: string) => string,
+): Record<string, unknown> => {
   const isArrayOrPopup = isArray || isPopup;
   let atu: Record<string, unknown> = {};
   let streetControl: Record<string, unknown> = {};
@@ -149,7 +152,7 @@ const defaultSchema = ({
           type: 'object',
           control: 'register',
           keyId: 408,
-          description: 'Область або м. Київ',
+          description: t('RegionOrKyiv'),
           checkRequired: checkRequired,
           cleanWhenHidden: true,
           filtersFromSchema: true,
@@ -162,7 +165,7 @@ const defaultSchema = ({
           type: 'object',
           control: 'register',
           keyId: 410,
-          description: 'Населений пункт або район',
+          description: t('SettlementOrDistrict'),
           checkRequired: checkRequired,
           markWhenEmpty: true,
           filtersFromSchema: true,
@@ -184,7 +187,7 @@ const defaultSchema = ({
         city: {
           control: 'register',
           keyId: 411,
-          description: 'Село, селище, район міста',
+          description: t('VillageOrCityDistrict'),
           checkRequired: checkRequired,
           markWhenEmpty: true,
           filtersFromSchema: true,
@@ -219,15 +222,15 @@ const defaultSchema = ({
           properties: {
             region: {
               keyId: 408,
-              description: 'Область або м. Київ',
+              description: t('RegionOrKyiv'),
             },
             district: {
               keyId: 410,
-              description: 'Місто або район',
+              description: t('CityOrDistrict'),
             },
             city: {
               keyId: 411,
-              description: 'Село, селище',
+              description: t('Village'),
             },
           },
           required: [],
@@ -279,7 +282,7 @@ const defaultSchema = ({
           streetType: {
             type: 'string',
             width: '60%',
-            description: 'Тип вулиці',
+            description: t('StreetType'),
             options: [
               {
                 id: 'вулиця',
@@ -353,24 +356,24 @@ const defaultSchema = ({
           },
           streetName: {
             type: 'string',
-            description: 'Назва вулиці',
+            description: t('StreetName'),
             checkValid: [
               {
                 isValid:
                   "(propertyValue, stepValue, documentValue) => /^[-'‘’\" /А-ЩЬЮЯҐЄІЇа-щьюяґєії0-9]+$/.test(propertyValue)",
-                errorText:
-                  'Може містити тільки українські літери, цифри, дефіс, пробіл та лапки',
+                errorText: 
+                  t('StreetNameCharacters'),
               },
               {
                 isValid:
                   "(propertyValue, stepValue, documentValue) => propertyValue && propertyValue !== '-' && propertyValue !== '–' && propertyValue !== '—' && propertyValue !== '\\'' &&  propertyValue !== ' '",
-                errorText: 'Має містити букви',
+                errorText: t('StreetNameLetters'),
               },
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && !/[-]{2,}/.test(propertyValue) && !/[ ]{2,}/.test(propertyValue) ',
-                errorText:
-                  'Не може містити більше одного дефісу чи пробілу підряд',
+                errorText: 
+                  t('RepeatedDashOrSpace'),
               },
             ],
             checkRequired: checkRequired,
@@ -385,7 +388,7 @@ const defaultSchema = ({
         type: 'object',
         control: 'register',
         keyId: 450,
-        description: 'Назва вулиці',
+        description: t('StreetName'),
         filtersType: 'or',
         autocomplete: true,
         autocompleteField: 'name',
@@ -412,7 +415,7 @@ const defaultSchema = ({
         type: 'object',
         control: 'register',
         keyId: 412,
-        description: 'Назва вулиці',
+        description: t('StreetName'),
         filtersType: 'or',
         autocomplete: true,
         autocompleteField: 'name',
@@ -458,25 +461,25 @@ const defaultSchema = ({
           building: {
             type: 'string',
             checkRequired: checkRequired,
-            description: 'Будинок',
+            description: t('Building'),
             width: '50%',
             checkValid: [
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && propertyValue.length <= 10',
-                errorText: 'Може містити не більше, ніж 10 символів',
+                errorText: t('MaxLength'),
               },
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && !/[-]{2,}/.test(propertyValue) && !/[ ]{2,}/.test(propertyValue) ',
-                errorText:
-                  'Не може містити більше одного дефісу чи пробілу підряд',
+                errorText: 
+                  t('RepeatedDashOrSpace'),
               },
             ],
           },
           korpus: {
             type: 'string',
-            description: 'Корпус',
+            description: t('Block'),
             width: '50%',
             address: true,
             cleanWhenHidden: true,
@@ -484,29 +487,29 @@ const defaultSchema = ({
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && propertyValue.length <= 10',
-                errorText: 'Може містити не більше, ніж 10 символів',
+                errorText: t('MaxLength'),
               },
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && !/[-]{2,}/.test(propertyValue) && !/[ ]{2,}/.test(propertyValue) ',
-                errorText:
-                  'Не може містити більше одного дефісу чи пробілу підряд',
+                errorText: 
+                  t('RepeatedDashOrSpace'),
               },
             ],
             checkHidden: '(propertyData, pageObject, allStepsData, parentValue) => { return (parentValue && parentValue.isPrivateHouse && parentValue.isPrivateHouse[0] === \'приватний будинок\')}',
           },
           index: {
             type: 'string',
-            description: 'Індекс',
+            description: t('PostalCode'),
             address: true,
             checkRequired: `(propertyData, pageObject, allStepsData, parentValue) => { if (${hidden}) { return false; }  return (parentValue && parentValue.isPrivateHouse && parentValue.isPrivateHouse[0] === 'приватний будинок'); }`,
-            sample: `<div style='display: inline-flex; background: ${backgroundColor}; padding: 10px 15px 10px 15px'><a href='https://index.ukrposhta.ua/find-post-index' target='_blank' style='color:#000000;'>Дізнатись свій індекс</a></div></div>`,
+            sample: `<div style='display: inline-flex; background: ${backgroundColor}; padding: 10px 15px 10px 15px'><a href='https://index.ukrposhta.ua/find-post-index' target='_blank' style='color:#000000;'>${t('FindPostalCode')}</a></div></div>`,
             width: '50%',
             checkValid: [
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && propertyValue.length === 5',
-                errorText: 'Має містити 5 цифр',
+                errorText: t('PostalCodeLength'),
               },
             ],
             mask: '99999',
@@ -528,7 +531,7 @@ const defaultSchema = ({
         items: [
           {
             id: 'приватний будинок',
-            title: 'приватний будинок',
+            title: t('PrivateHouse'),
           },
         ],
         rowDirection: true,
@@ -542,7 +545,7 @@ const defaultSchema = ({
         properties: {
           apt: {
             type: 'string',
-            description: 'Номер квартири',
+            description: t('ApartmentNumber'),
             width: '50%',
             cleanWhenHidden: true,
             address: true,
@@ -550,13 +553,13 @@ const defaultSchema = ({
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && propertyValue.length <= 10',
-                errorText: 'Може містити не більше, ніж 10 символів',
+                errorText: t('MaxLength'),
               },
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && !/[-]{2,}/.test(propertyValue) && !/[ ]{2,}/.test(propertyValue) ',
-                errorText:
-                  'Не може містити більше одного дефісу чи пробілу підряд',
+                errorText: 
+                  t('RepeatedDashOrSpace'),
               },
             ],
             checkHidden: `(propertyData, pageObject, allStepsData, parentValue) => { return (${stepDetails} && ${stepDetails}.isPrivateHouse && ${stepDetails}.isPrivateHouse[0] === 'приватний будинок')}`,
@@ -566,18 +569,18 @@ const defaultSchema = ({
           },
           index: {
             type: 'string',
-            description: 'Індекс',
+            description: t('PostalCode'),
             address: true,
             width: '50%',
             checkRequired: isArray
               ? checkApt
               : `(value, pageObject, allStepsData, parentValue) => { if (${hidden}) { return false; } return !parentValue?.isPrivateHouse || parentValue?.isPrivateHouse[0] !== 'приватний будинок';}`,
-            sample: `<div style='display: inline-flex; background: ${backgroundColor}; padding: 10px 15px 10px 15px'><a href='https://index.ukrposhta.ua/find-post-index' target='_blank' style='color:#000000;'>Дізнатись свій індекс</a></div></div>`,
+            sample: `<div style='display: inline-flex; background: ${backgroundColor}; padding: 10px 15px 10px 15px'><a href='https://index.ukrposhta.ua/find-post-index' target='_blank' style='color:#000000;'>${t('FindPostalCode')}</a></div></div>`,
             checkValid: [
               {
                 isValid:
                   '(propertyValue, stepValue, documentValue) => propertyValue && propertyValue.length === 5',
-                errorText: 'Має містити 5 цифр',
+                errorText: t('PostalCodeLength'),
               },
             ],
             mask: '99999',

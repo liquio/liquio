@@ -3881,5 +3881,27 @@ export default {
   DebugLogs: {
     DebugLogs: 'Debug and Logging',
     DebugLogsResult: 'The log appears in the developer console'
+  },
+  Address: {
+    RegionOrCapitalCities: 'Region, city of Kyiv or Sevastopol',
+    RegionOrKyiv: 'Region or city of Kyiv',
+    CityOrDistrict: 'City or district',
+    SettlementOrDistrict: 'Populated place or district',
+    Village: 'Village or settlement',
+    VillageOrCityDistrict: 'Village, settlement or city district',
+    CurrentNameHint: 'The name must be up to date (take renaming into account)',
+    StreetType: 'Street type',
+    StreetName: 'Street name',
+    StreetNameCharacters: 'Can contain only Ukrainian letters, digits, hyphens, spaces and quotation marks',
+    StreetNameLetters: 'Must contain letters',
+    Building: 'Building',
+    Block: 'Block',
+    PrivateHouse: 'private house',
+    ApartmentNumber: 'Apartment number',
+    PostalCode: 'Postal code',
+    FindPostalCode: 'Find your postal code',
+    PostalCodeLength: 'Must contain 5 digits',
+    MaxLength: 'Can contain no more than 10 characters',
+    RepeatedDashOrSpace: 'Cannot contain more than one hyphen or space in a row'
   }
 };

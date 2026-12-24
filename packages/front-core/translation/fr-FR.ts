@@ -4181,5 +4181,27 @@ export default {
     Write: 'Écriture',
     Manage: 'Gestion',
     AddGrant: 'Ajouter une autorisation',
+  },
+  Address: {
+    RegionOrCapitalCities: 'Région, ville de Kyiv ou de Sébastopol',
+    RegionOrKyiv: 'Région ou ville de Kyiv',
+    CityOrDistrict: 'Ville ou district',
+    SettlementOrDistrict: 'Localité ou district',
+    Village: 'Village ou bourg',
+    VillageOrCityDistrict: 'Village, bourg ou quartier de la ville',
+    CurrentNameHint: 'Le nom doit être à jour (en tenant compte des changements de nom)',
+    StreetType: 'Type de voie',
+    StreetName: 'Nom de la rue',
+    StreetNameCharacters: 'Ne peut contenir que des lettres ukrainiennes, des chiffres, des tirets, des espaces et des guillemets',
+    StreetNameLetters: 'Doit contenir des lettres',
+    Building: 'Numéro du bâtiment',
+    Block: 'Corps de bâtiment',
+    PrivateHouse: 'maison individuelle',
+    ApartmentNumber: 'Numéro d’appartement',
+    PostalCode: 'Code postal',
+    FindPostalCode: 'Trouver votre code postal',
+    PostalCodeLength: 'Doit contenir 5 chiffres',
+    MaxLength: 'Ne doit pas dépasser 10 caractères',
+    RepeatedDashOrSpace: 'Ne doit pas contenir plusieurs tirets ou espaces consécutifs'
   }
 };
