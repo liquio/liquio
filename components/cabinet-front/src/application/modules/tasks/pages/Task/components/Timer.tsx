@@ -1,6 +1,7 @@
 import React from 'react';
 import useCountDown from 'react-countdown-hook';
 import classNames from 'classnames';
+import { useTranslate } from 'react-translate';
 import moment from 'moment';
 import { Typography } from '@mui/material';
 import { makeStyles } from '@mui/styles';
@@ -70,6 +71,7 @@ const TimerComponent = ({
   handleSave
 }: TimerComponentProps) => {
   const classes = useStyles();
+  const t = useTranslate('TaskPage');
 
   const parsedTime = React.useMemo(() => {
     return moment(timerValueDate).diff(moment(), 'seconds');
@@ -121,7 +123,7 @@ const TimerComponent = ({
           >
             {hours}
           </Typography>
-          <Typography className={classes.timeLabel}>Години</Typography>
+          <Typography className={classes.timeLabel}>{t('TimerHours')}</Typography>
         </div>
         <Typography className={classes.timeSeparator}>:</Typography>
         <div className={(classes as { timeBlock?: string }).timeBlock}>
@@ -133,7 +135,7 @@ const TimerComponent = ({
           >
             {minutesLeft}
           </Typography>
-          <Typography className={classes.timeLabel}>Хвилини</Typography>
+          <Typography className={classes.timeLabel}>{t('TimerMinutes')}</Typography>
         </div>
         <Typography className={classes.timeSeparator}>:</Typography>
         <div className={(classes as { timeBlock?: string }).timeBlock}>
@@ -145,7 +147,7 @@ const TimerComponent = ({
           >
             {seconds}
           </Typography>
-          <Typography className={classes.timeLabel}>Секунди</Typography>
+          <Typography className={classes.timeLabel}>{t('TimerSeconds')}</Typography>
         </div>
       </div>
     </div>
