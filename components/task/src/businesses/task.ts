@@ -49,14 +49,12 @@ const FIELDS_MAPPING = {
   performer_user_names: 'performer_usernames',
 };
 const CALCULATED_PAYMENT_INDICATOR = 'calculated';
-const SIGNER_NAME_ERROR_UKR =
-  'У вашому електронному ключі вказано ваше ПІБ {userName}, а ініціатор підписання документів - {performerName} - вказав {inSignerListName}. Зверніться, будь ласка, до ініціатора для виправлення помилки.';
-const PERFORMER_NAME_ERROR = 'У вашому електронному ключі вказано ваше ПІБ {userName}, а в списку підписантів - {inSignerListName}.';
 const SYSTEM_USER = 'system';
 const REASSIGN_TRIGGER_ERROR = 'reassignTrigger error.';
 
 const ERROR_TASK_ALREADY_COMMITTED = 'Task has already been committed.';
 const ERROR_TASK_ACCESS = "User doesn't have any access to task.";
+const ERROR_SIGNER_NAMES_NOT_EQUAL = 'User names are not equal.';
 const ERROR_USER_TASK_ACCESS_AS_UNIT_HEAD = "User doesn't have access to task as unit head.";
 
 /**
@@ -2437,9 +2435,9 @@ export class TaskBusiness extends Business {
       // Check task.meta.handling contains all needed fields: 'timestamp', 'userId', 'userName'.
       const handlingRequiredFields = ['timestamp', 'userId', 'userName'];
       const handlingFields = Object.keys(handling);
-      const isHandlingСontainsAllRequiredFields = handlingFields.length > 0 && handlingFields.every((key) => handlingRequiredFields.includes(key));
+      const isHandlingContainsAllRequiredFields = handlingFields.length > 0 && handlingFields.every((key) => handlingRequiredFields.includes(key));
 
-      if (!isHandlingСontainsAllRequiredFields) {
+      if (!isHandlingContainsAllRequiredFields) {
         const traceMeta = this.getTraceMeta();
         if (!traceMeta?.workflowId) {
           traceMeta.workflowId = task.workflowId;
@@ -2988,21 +2986,7 @@ export class TaskBusiness extends Business {
           userFromSigners.middleName.toUpperCase() !== userInfo.middleName.toUpperCase()) ||
         (!userFromSigners.middleName && userInfo.middleName)
       ) {
-        // Prepare options.
-        const userName = `${userInfo.lastName} ${userInfo.firstName}${userInfo.middleName ? ' ' + userInfo.middleName : ''}`;
-        const inSignerListName = `${userFromSigners.lastName} ${userFromSigners.firstName}${
-          userFromSigners.middleName ? ' ' + userFromSigners.middleName : ''
-        }`;
-
-        // Translate message.
-        let messageUkr = PERFORMER_NAME_ERROR;
-        const options = { userName, inSignerListName };
-        for (const key in options) {
-          const replacePattern = new RegExp(`\\{${key}\\}`, 'g');
-          messageUkr = messageUkr.replace(replacePattern, options[key]);
-        }
-        const error = new Error(messageUkr);
-        throw error;
+        throw new Error(ERROR_SIGNER_NAMES_NOT_EQUAL);
       }
     }
 
@@ -3098,7 +3082,7 @@ export class TaskBusiness extends Business {
       throw new Error("Can't calculate signers data by formula.");
     }
 
-    const { signerUserNames, signerUsers, performerUserNames } = task;
+    const { signerUserNames, signerUsers } = task;
     if (!signerUserNames || !signerUsers) {
       throw new Error("Can't get signers user names to check.");
     }
@@ -3142,22 +3126,7 @@ export class TaskBusiness extends Business {
       const taskMeta = { declinedSignerIds };
       this.addTaskMetadata(task, userId, false, taskMeta);
 
-      // Prepare options.
-      const userName = `${userInfo.lastName} ${userInfo.firstName}${userInfo.middleName ? ' ' + userInfo.middleName : ''}`;
-      const performerName = `${performerUserNames && performerUserNames[0]}`;
-      const inSignerListName = `${userEqualByIpn.lastName} ${userEqualByIpn.firstName}${
-        userEqualByIpn.middleName ? ' ' + userEqualByIpn.middleName : ''
-      }`;
-
-      // Translate message.
-      let messageUkr = SIGNER_NAME_ERROR_UKR;
-      const options = { userName, performerName, inSignerListName };
-      for (const key in options) {
-        const replacePattern = new RegExp(`\\{${key}\\}`, 'g');
-        messageUkr = messageUkr.replace(replacePattern, options[key]);
-      }
-      const error = new Error(messageUkr);
-      throw error;
+      throw new Error(ERROR_SIGNER_NAMES_NOT_EQUAL);
     }
 
     return false;

@@ -183,6 +183,83 @@ describe('TaskBusiness id-api calls', () => {
       expect(setSignerUsers).not.toHaveBeenCalled();
     });
   });
+
+  describe('signer name check', () => {
+    const userInfo = { ipn: '1234567890', firstName: 'Ivan', lastName: 'Ivanov', middleName: 'Ivanovych' };
+    const listed = { ipn: '1234567890', email: 'ivan@example.com', firstName: 'Petro', lastName: 'Sydorenko', middleName: 'Petrovych' };
+    const listedInOtherCase = { ...listed, firstName: 'IVAN', lastName: 'ivanov', middleName: 'IVANOVYCH' };
+    const performerName = 'Koval Olena';
+    const unitIds = { all: [], head: [], member: [] } as any;
+    const jsonSchema = { properties: { ms: { calcSigners: '(document) => []' } } };
+    let task: { id: string; meta: { declinedSignerIds?: string[] }; [key: string]: unknown };
+    let evalWithArgs: jest.SpyInstance;
+    let addTaskMetadata: jest.SpyInstance;
+    let setSignerUsers: jest.Mock;
+
+    beforeEach(() => {
+      task = {
+        id: 'task-id',
+        document: { documentTemplateId: 1 },
+        signerUserNames: ['Sydorenko Petro Petrovych'],
+        signerUsers: [USER_ID],
+        performerUserNames: [performerName],
+        meta: {},
+      };
+      jest.spyOn(taskBusiness, 'findByIdAndCheckAccess').mockResolvedValue(task as any);
+      jest.spyOn(taskBusiness, 'checkDraftExpired').mockReturnValue(false);
+      addTaskMetadata = jest.spyOn(taskBusiness, 'addTaskMetadata').mockResolvedValue(undefined as any);
+      evalWithArgs = jest.spyOn(taskBusiness.sandbox, 'evalWithArgs').mockReturnValue([listed]);
+      setSignerUsers = jest.fn().mockResolvedValue({ setIsMeSignerAndPerformer: jest.fn() });
+      client.prepareUser.mockResolvedValue({ userId: USER_ID });
+      setAppContext({
+        models: {
+          documentTemplate: { findById: jest.fn().mockResolvedValue({ jsonSchema }) },
+          task: { findById: jest.fn().mockResolvedValue(task), setSignerUsers },
+        } as any,
+      });
+    });
+
+    const errorOf = (promise: Promise<unknown>) =>
+      promise.then(
+        () => undefined,
+        (error: Error) => error.message,
+      );
+
+    it('rejects calculating signers when the listed name differs from the name of the user', async () => {
+      const message = await errorOf(taskBusiness.calcSigners('task-id', 'ms', USER_ID, unitIds, userInfo));
+
+      expect(message).toBe('User names are not equal.');
+      expect(setSignerUsers).not.toHaveBeenCalled();
+    });
+
+    it('rejects a signer whose listed name differs and marks the user as declined', async () => {
+      const message = await errorOf(taskBusiness.checkUserAccessAsSigner('task-id', 'ms', USER_ID, userInfo));
+
+      expect(message).toBe('User names are not equal.');
+      expect(addTaskMetadata).toHaveBeenCalledWith(task, USER_ID, false, { declinedSignerIds: [USER_ID] });
+    });
+
+    it('accepts names that differ only in case', async () => {
+      evalWithArgs.mockReturnValue([listedInOtherCase]);
+
+      await expect(taskBusiness.calcSigners('task-id', 'ms', USER_ID, unitIds, userInfo)).resolves.toBeDefined();
+      await expect(taskBusiness.checkUserAccessAsSigner('task-id', 'ms', USER_ID, userInfo)).resolves.toBe(true);
+    });
+
+    it('keeps the names of the user, performer and signer out of the messages', async () => {
+      const messages = [
+        await errorOf(taskBusiness.calcSigners('task-id', 'ms', USER_ID, unitIds, userInfo)),
+        await errorOf(taskBusiness.checkUserAccessAsSigner('task-id', 'ms', USER_ID, userInfo)),
+      ];
+      const names = [userInfo.lastName, userInfo.firstName, listed.lastName, listed.firstName, performerName];
+
+      for (const message of messages) {
+        for (const name of names) {
+          expect(message).not.toContain(name);
+        }
+      }
+    });
+  });
 });
 
 describe('TaskBusiness.create in an existing workflow', () => {
