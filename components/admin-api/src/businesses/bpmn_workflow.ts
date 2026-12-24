@@ -726,8 +726,8 @@ export class BpmnWorkflowBusiness {
       const newWorkflowTemplate = {
         ...workflowTemplate,
         id: newWorkflowTemplateId,
-        name: workflowTemplate.name && `Koпія - ${workflowTemplate.name}`,
-        description: workflowTemplate.description && `Koпія - ${workflowTemplate.description}`,
+        name: workflowTemplate.name && `Copy - ${workflowTemplate.name}`,
+        description: workflowTemplate.description && `Copy - ${workflowTemplate.description}`,
         xmlBpmnSchema: workflowTemplate.xmlBpmnSchema
           .replaceAll(new RegExp(`task-${workflowTemplateId}`, 'gi'), `task-${newWorkflowTemplateId}`)
           .replaceAll(new RegExp(`event-${workflowTemplateId}`, 'gi'), `event-${newWorkflowTemplateId}`)

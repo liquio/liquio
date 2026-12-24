@@ -12,13 +12,13 @@ const TYPES = {
 // Define SQL-request here to avoid accidental changes in database and config
 const sqlReports = {
   dueDateEventUpdate: {
-    name: 'Оновлення dueDate івента на "через 10 хвилин"',
-    description: 'необхідно почекати 15 хвилин перевірки dueData',
+    name: 'Set the event due date to "in 10 minutes"',
+    description: 'Wait 15 minutes for the dueDate check',
     taskId: 8179,
     params: {
       event_id: {
         type: TYPES.uuid,
-        description: 'id івента',
+        description: 'Event ID',
         example: '05d02ea0-e0c4-11ec-8e46-874f929dce47',
       },
     },
@@ -31,18 +31,18 @@ const sqlReports = {
     `,
   },
   processesWithErrors: {
-    name: 'Отримання списку процесів з помилками, приклад на будівельних',
-    description: 'є помилка під час завантаження файлів. немає успішного відправлення (коли вже видалили атачі та перезапустили)',
+    name: 'List of processes with errors (construction processes as an example)',
+    description: 'File upload error, nothing was sent successfully (after the attachments were deleted and the process restarted)',
     taskId: 8090,
     params: {
       event_template_id: {
         type: TYPES.integer,
-        description: 'id івента',
+        description: 'Event template ID',
         example: 3004003,
       },
       workflow_template_id: {
         type: TYPES.integer,
-        description: 'id процесу',
+        description: 'Process template ID',
         example: 31534,
       },
     },
@@ -61,28 +61,28 @@ const sqlReports = {
     `,
   },
   processesWithNoResult: {
-    name: 'Список процесів, які пройшли івент, але без результату, за період',
-    description: 'ивент завантаження виписки без результатів',
+    name: 'Processes that passed an event without a result, for a period',
+    description: 'Statement upload event without results',
     taskId: 8179,
     params: {
       date_from: {
         type: TYPES.date,
-        description: 'дата початку процесу',
+        description: 'Process start date',
         example: '2022-05-06',
       },
       date_to: {
         type: TYPES.date,
-        description: 'дата закінчення процесу',
+        description: 'Process end date',
         example: '2022-05-07',
       },
       event_template_id: {
         type: TYPES.integer,
-        description: 'id івента',
+        description: 'Event template ID',
         example: 3004003,
       },
       workflow_template_id: {
         type: TYPES.integer,
-        description: 'id процесу',
+        description: 'Process template ID',
         example: 31534,
       },
     },
@@ -101,8 +101,8 @@ const sqlReports = {
     `,
   },
   committedWorkflowsTotal: {
-    name: 'Закоммічені процеси за весь період',
-    description: "id шаблону, ім'я та кількість закоммічених процесів за весь період",
+    name: 'Committed processes for all time',
+    description: 'Template ID, name and number of committed processes for all time',
     sql: `
       select wt.id "workflow_template_id",
         wt."name" "name",
@@ -116,17 +116,17 @@ const sqlReports = {
     `,
   },
   committedWorkflows: {
-    name: 'Закоммічені процеси за певний період',
-    description: "id шаблону, ім'я та кількість закоммічених процесів за весь період",
+    name: 'Committed processes for a period',
+    description: 'Template ID, name and number of committed processes for a period',
     params: {
       date_from: {
         type: TYPES.date,
-        description: 'дата початку задачі',
+        description: 'Task start date',
         example: '2022-05-06',
       },
       date_to: {
         type: TYPES.date,
-        description: 'дата закінчення задачі',
+        description: 'Task end date',
         example: '2022-05-07',
       },
     },
@@ -145,22 +145,22 @@ const sqlReports = {
     `,
   },
   fopNoStatus: {
-    name: 'Список процессов ФОП, без статуса',
-    description: 'workflow_id роцессов ФОП, без статуса',
+    name: 'Sole proprietor processes without a status',
+    description: 'workflow_id of sole proprietor processes without a status',
     params: {
       created_at_from: {
         type: TYPES.date,
-        description: 'дата початку створення процесу',
+        description: 'Process creation start date',
         example: '2022-05-06',
       },
       created_at_to: {
         type: TYPES.date,
-        description: 'дата закінчення створення процесу',
+        description: 'Process creation end date',
         example: '2022-05-07',
       },
       document_template_id: {
         type: TYPES.integer,
-        description: 'id документа',
+        description: 'Document template ID',
         example: 12100,
       },
     },
@@ -177,22 +177,22 @@ const sqlReports = {
     `,
   },
   processDynamic: {
-    name: 'Динаміка процесів',
-    description: "id шаблону, ім'я та кількість закоммічених процесів за весь період",
+    name: 'Process dynamics',
+    description: 'Process template name, time step, number of processes, number and percentage of processes with errors, for a period',
     params: {
       time_step: {
         type: TYPES.string,
-        description: 'крок часу',
+        description: 'Time step',
         example: 'day',
       },
       during_this_period: {
         type: TYPES.string,
-        description: 'період часу',
+        description: 'Time period',
         example: '1 month',
       },
       until_this_moment: {
         type: TYPES.date,
-        description: 'до якого моменту',
+        description: 'End of the period',
         example: 'now',
       },
     },
