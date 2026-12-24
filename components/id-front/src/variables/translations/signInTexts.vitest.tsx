@@ -47,6 +47,7 @@ describe('English sign-in texts', () => {
   });
 
   it('database error page shows its title and description', async () => {
+    // A partial `auth` state is enough here; the reducer types require the whole of it.
     const store = createStore(reducers, { auth: { DBError: true } } as never);
     const { findByText } = withStore(<App />, store);
     // The page is loaded lazily, which can take longer than the default wait on a busy machine.

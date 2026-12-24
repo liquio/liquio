@@ -25,6 +25,7 @@ beforeAll(() => {
   cert.sign(keys.privateKey, forge.md.sha256.create());
   const options = { algorithm: '3des' as const, generateLocalKeyId: false };
   keyOnly = toBytes(forge.pkcs12.toPkcs12Asn1(keys.privateKey, [], PASSWORD, options));
+  // The forge types require a key; the library accepts `null` and writes a file without one.
   certOnly = toBytes(forge.pkcs12.toPkcs12Asn1(null as unknown as forge.pki.rsa.PrivateKey, [cert], PASSWORD, options));
 });
 

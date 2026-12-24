@@ -30,7 +30,7 @@ vi.mock('react-translate', async (importOriginal) => {
   };
 });
 
-// The English translations have no `TwoFactorAuthPage` section (translation drift), so supply the texts.
+// Short stand-ins, so the cases don't depend on the wording of the real texts.
 const translations = {
   locale: 'en',
   TwoFactorAuthPage: {

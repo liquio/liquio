@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import de from './de-DE';
 import en from './en-GB';
 import fr from './fr-FR';
+import nl from './nl-NL';
 import uk from './uk-UA';
 
 const flatten = (value: unknown, prefix = ''): string[] => {
@@ -72,7 +74,7 @@ const unusedKeys = [
   'SignForm.noIPNandEDRPOUFound',
 ];
 
-const locales = { en, fr, uk };
+const locales = { de, en, fr, nl, uk };
 const allKeys = [...new Set(Object.values(locales).flatMap((locale) => flatten(locale)))];
 
 describe('translation locales', () => {
@@ -99,10 +101,8 @@ describe('translation locales', () => {
     }
   });
 
-  // Preserved: the French and Ukrainian files declare `locale: 'en'`.
+  // Preserved: the non-English files declare `locale: 'en'`.
   it('declare locale "en" in every file', () => {
-    expect(en.locale).toBe('en');
-    expect(fr.locale).toBe('en');
-    expect(uk.locale).toBe('en');
+    expect(Object.values(locales).map((locale) => locale.locale)).toEqual(['en', 'en', 'en', 'en', 'en']);
   });
 });
