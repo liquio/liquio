@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Адмін панель</title>
+    <title>Admin panel</title>
 
     <!-- Latest compiled and minified CSS -->
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css"
@@ -21,7 +21,7 @@
 </head>
 <body ng-app="admin">
 <ng-include src="'/admin/navbar'"></ng-include>
-<h1 style="text-align: center">Панель розсилки смс оповіщення</h1>
+<h1 style="text-align: center">SMS notification panel</h1>
 
 <div class="container" ng-controller="queue">
 
@@ -47,8 +47,8 @@
                 <td>{{message.text}}</td>
                 <td>{{message.status}}</td>
                 <td>
-                    <a class="btn btn-link" ng-click="clearQueue(message.id)">Видалити</a>
-                    <a class="btn btn-link" ng-click="resendSMS(message.id)">Повторити відправку</a>
+                    <a class="btn btn-link" ng-click="clearQueue(message.id)">Delete</a>
+                    <a class="btn btn-link" ng-click="resendSMS(message.id)">Resend</a>
                 </td>
             </tr>
         </tbody>
@@ -56,23 +56,23 @@
 
     <ul ng-if="pager.pages.length" class="pagination">
         <li ng-class="{disabled:pager.currentPage === 1}">
-            <a ng-click="setPage(1)">Перша</a>
+            <a ng-click="setPage(1)">First</a>
         </li>
         <li ng-class="{disabled:pager.currentPage === 1}">
-            <a ng-click="setPage(pager.currentPage - 1)">Попередня</a>
+            <a ng-click="setPage(pager.currentPage - 1)">Previous</a>
         </li>
         <li ng-repeat="page in pager.pages" ng-class="{active:pager.currentPage === page}">
             <a ng-click="setPage(page)">{{page}}</a>
         </li>
         <li ng-class="{disabled:pager.currentPage === pager.totalPages}">
-            <a ng-click="setPage(pager.currentPage + 1)">Наступна</a>
+            <a ng-click="setPage(pager.currentPage + 1)">Next</a>
         </li>
         <li ng-class="{disabled:pager.currentPage === pager.totalPages}">
-            <a ng-click="setPage(pager.totalPages)">Остання</a>
+            <a ng-click="setPage(pager.totalPages)">Last</a>
         </li>
     </ul>
-    <p><a class="btn btn-link" ng-disabled="queue.length == 0" ng-click="clearQueue()">Видалити всі</a></p>
-    <p><a class="btn btn-link" ng-disabled="queue.length == 0" ng-click="resendSMS()">Повторити відправку всіх повідомлень</a></p>
+    <p><a class="btn btn-link" ng-disabled="queue.length == 0" ng-click="clearQueue()">Delete all</a></p>
+    <p><a class="btn btn-link" ng-disabled="queue.length == 0" ng-click="resendSMS()">Resend all messages</a></p>
 </div>
 </body>
 </html>

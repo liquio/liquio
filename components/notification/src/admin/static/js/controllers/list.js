@@ -50,9 +50,9 @@ angular.module('admin').controller('list', function ($scope, $http,$rootScope) {
 
 
   $scope.sendTest = function () {
-    if($scope.testMessage.number.trim().length == 0)return alert('Номер телефону для тестового повідомлення пустий');
-    if($scope.short_text_translit.trim().length > 160)return alert('Довжина транслитерованого тексту більше ніж 160 символів');
-    if(/^\d{7}/.test($scope.testMessage.number)==false || (/^\d{7}/.test($scope.testMessage.number)==false && $scope.testMessage.number.length>7))return alert('Номер телефону для тестового не вірний');
+    if($scope.testMessage.number.trim().length == 0)return alert('The phone number for the test message is empty');
+    if($scope.short_text_translit.trim().length > 160)return alert('The transliterated text is longer than 160 characters');
+    if(/^\d{7}/.test($scope.testMessage.number)==false || (/^\d{7}/.test($scope.testMessage.number)==false && $scope.testMessage.number.length>7))return alert('The test phone number is not valid');
 
     $rootScope.loading = true;
     $http({
@@ -75,7 +75,7 @@ angular.module('admin').controller('list', function ($scope, $http,$rootScope) {
   };
 
   $scope.sendForm = function () {
-    if($scope.short_text_translit.trim().length > 160)return alert('Довжина транслитерованого тексту більше ніж 160 символів');
+    if($scope.short_text_translit.trim().length > 160)return alert('The transliterated text is longer than 160 characters');
     $rootScope.loading = true;
     $http({
       method: 'POST',

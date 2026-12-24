@@ -8,23 +8,23 @@
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
             </button>
-            <a class="navbar-brand" href="/admin">Розсилка СМС</a>
+            <a class="navbar-brand" href="/admin">SMS mailing</a>
         </div>
         <!-- Collect the nav links, forms, and other content for toggling -->
         <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
             <ul class="nav navbar-nav">
                 <li ng-class="{active:activePath=='/admin'}">
-                    <a href="/admin">Головна</a>
+                    <a href="/admin">Home</a>
                 </li>
                 <li ng-class="{active:activePath=='/admin/queue'}">
-                    <a href="/admin/queue">Список повідомлень очікуючих на відправку {{queueCounter}}</a>
+                    <a href="/admin/queue">Messages waiting to be sent {{queueCounter}}</a>
                 </li>
                 <li ng-class="{active:activePath=='/admin/logs'}">
-                    <a href="/admin/logs">Список повідомлень відправлених раніше</a>
+                    <a href="/admin/logs">Previously sent messages</a>
                 </li>
             </ul>
             <ul class="nav navbar-nav navbar-right">
-                <li><a ng-click="logout()" href="#">Вихід</a></li>
+                <li><a ng-click="logout()" href="#">Sign out</a></li>
             </ul>
         </div><!-- /.navbar-collapse -->
     </div><!-- /.container-fluid -->

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Адмін панель</title>
+    <title>Admin panel</title>
 
     <!-- Latest compiled and minified CSS -->
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css"
@@ -21,9 +21,9 @@
 </head>
 <body ng-app="admin" ng-controller="logs">
 <ng-include src="'/admin/navbar'"></ng-include>
-<h1 style="text-align: center">ЛОГ повідомлень</h1>
+<h1 style="text-align: center">Message log</h1>
 <div class="container">
-    <button type="button" class="btn btn-default col-sx-12" ng-click="showAll()">Показати всі повідомлення</button>
+    <button type="button" class="btn btn-default col-sx-12" ng-click="showAll()">Show all messages</button>
     <form class="form-inline pull-right" ng-submit="sendForm()" style="margin-bottom: 10px">
         <div class="form-group">
             <label>+38</label>
@@ -48,7 +48,7 @@
         <div class="form-group">
             <input type="text" ng-model="logObject.number" class="form-control" maxlength="7">
         </div>
-        <button type="submit" class="btn btn-default col-sx-12">Показати повідомлення за номером</button>
+        <button type="submit" class="btn btn-default col-sx-12">Show messages by number</button>
     </form>
 </div>
 <div class="container">
@@ -73,19 +73,19 @@
     </table>
     <ul ng-if="pager.pages.length" class="pagination">
         <li ng-class="{disabled:pager.currentPage === 1}">
-            <a ng-click="setPage(1)">Перша</a>
+            <a ng-click="setPage(1)">First</a>
         </li>
         <li ng-class="{disabled:pager.currentPage === 1}">
-            <a ng-click="setPage(pager.currentPage - 1)">Попередня</a>
+            <a ng-click="setPage(pager.currentPage - 1)">Previous</a>
         </li>
         <li ng-repeat="page in pager.pages" ng-class="{active:pager.currentPage === page}">
             <a ng-click="setPage(page)">{{page}}</a>
         </li>
         <li ng-class="{disabled:pager.currentPage === pager.totalPages}">
-            <a ng-click="setPage(pager.currentPage + 1)">Наступна</a>
+            <a ng-click="setPage(pager.currentPage + 1)">Next</a>
         </li>
         <li ng-class="{disabled:pager.currentPage === pager.totalPages}">
-            <a ng-click="setPage(pager.totalPages)">Остання</a>
+            <a ng-click="setPage(pager.totalPages)">Last</a>
         </li>
     </ul>
 </div>

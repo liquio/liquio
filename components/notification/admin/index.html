@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Адмін панель</title>
+    <title>Admin panel</title>
 
     <!-- Latest compiled and minified CSS -->
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
@@ -27,13 +27,13 @@
 <ng-include src="'/admin/navbar'"></ng-include>
 <div ng-controller="list">
     <div class="col-md-6">
-        <h2>Останні 10 відправлені повідомлення</h2>
+        <h2>Last 10 sent messages</h2>
         <table class="table">
             <thead>
             <th>ID</th>
-            <th>Створено</th>
-            <th>Текст</th>
-            <th>Тема</th>
+            <th>Created</th>
+            <th>Text</th>
+            <th>Topic</th>
             </thead>
             <tbody>
             <tr ng-repeat="row in messages">
@@ -46,17 +46,17 @@
         </table>
     </div>
     <div class="col-md-6">
-        <h2>Форма відправки нового SMS повідомлення</h2>
+        <h2>New SMS message</h2>
         <form ng-submit="sendForm()">
             <div class="form-group" ng-if="events">
-                <label for="eventSelect">Тема</label>
+                <label for="eventSelect">Topic</label>
                 <select name="event" id="eventSelect" class="form-control" ng-model="data.eventSelected">
-                    <option value="">Не обрано</option>
+                    <option value="">Not selected</option>
                     <option value="{{option.id}}" ng-repeat="option in events">{{option.name}}</option>
                 </select>
             </div>
             <div class="form-group">
-                <p>Залишилось символів:<span class="label label-default" id='smsLength'>{{short_text_length-short_text_translit.length}}</span>/<span id='smsMaxLen'>{{short_text_length}}</span></p>
+                <p>Characters left: <span class="label label-default" id='smsLength'>{{short_text_length-short_text_translit.length}}</span>/<span id='smsMaxLen'>{{short_text_length}}</span></p>
                 <textarea id='inputText' class="form-control" rows="5" placeholer="Message"
                           ng-model="short_text"
                           ng-translit-target="short_text_translit"
@@ -66,13 +66,13 @@
             <div class="form-group">
                 <label>
                     <!--<input type="checkbox" ng-model="useTranslit">-->
-                    Трансліт
+                    Transliteration
                 </label>
-                <p style="color:gray">Текст смс повідомлення, що буде відправленний:</p>
+                <p style="color:gray">SMS text that will be sent:</p>
                 <textarea id="translit" class="form-control" rows="5" placeholer="Message" disabled>{{short_text_translit}}</textarea>
             </div>
             <hr>
-            <p>Тестове повідомлення відправляється із затримкою до 5 хвилин</p>
+            <p>A test message is sent with a delay of up to 5 minutes</p>
             <div class="form-inline">
                 <div class="form-group">
                     <label>+38</label>
@@ -97,12 +97,12 @@
                 <div class="form-group">
                     <input type="text" ng-model="testMessage.number" class="form-control" maxlength="7">
                 </div>
-                <button ng-click="sendTest()" type="button"  class="btn btn-default">Відправити тестове повідомлення</button>
+                <button ng-click="sendTest()" type="button"  class="btn btn-default">Send test message</button>
             </div>
             <br>
             <hr>
             <div class="col-md-6">
-                <button type="submit" class="btn btn-info">Відправити всім</button>
+                <button type="submit" class="btn btn-info">Send to all</button>
             </div>
         </form>
     </div>
