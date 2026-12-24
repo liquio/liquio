@@ -300,6 +300,7 @@ export default {
     WaitingForOthers: 'Wartet auf Unterschriften anderer'
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} von {{total}}',
     GetProcessSignP7SData:
       'Daten zum Erstellen der P7S-Signatur werden abgerufen {{progress}} von {{total}}. Bitte schließen Sie das Fenster nicht.',
     GetSignAdditionalDataProcess:
@@ -908,6 +909,8 @@ export default {
     Success: 'Erfolgreich',
   },
   Elements: {
+    ControlNotConfigured: '{{name}} ist nicht konfiguriert',
+    OpenPopup: 'Öffnen',
     ControlRenderError: 'Dieses Feld konnte nicht angezeigt werden.',
     Mode: 'Modus',
     Mocks: 'Testdaten (Mocks)',
@@ -2357,6 +2360,7 @@ export default {
     BackToInbox: 'Zurück'
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'Vollstreckungsdokument ansehen',
     FileName: 'Dokument',
     FileDate: 'Datum',
     Download: 'Herunterladen',

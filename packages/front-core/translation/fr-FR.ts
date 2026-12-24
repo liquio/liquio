@@ -212,6 +212,7 @@ export default {
     UserName: 'Demandeur {{userName}}',
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} sur {{total}}',
     DeleteDraft:
       'Les données saisies ne sont plus valides, vous devez créer un nouvel enregistrement',
     DeleteDraftTimer:
@@ -872,6 +873,8 @@ export default {
     Success: 'Succès',
   },
   Elements: {
+    ControlNotConfigured: "{{name}} n'est pas configuré",
+    OpenPopup: 'Ouvrir',
     ControlRenderError: "Ce champ n'a pas pu être affiché.",
     Mode: 'Mode',
     Mocks: 'Moks',
@@ -1859,6 +1862,7 @@ export default {
     BackToInbox: 'Retour aux messages',
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'Voir le document exécutoire',
     FileName: 'Document',
     FileDate: 'Date',
     Download: 'Télécharger',

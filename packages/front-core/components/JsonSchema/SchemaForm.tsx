@@ -2,6 +2,7 @@
 /* eslint-disable react/jsx-props-no-spreading */
 import React, { Suspense } from 'react';
 import { connect, useDispatch } from 'react-redux';
+import { useTranslate } from 'react-translate';
 import objectPath from 'object-path';
 
 import ControlErrorBoundary from 'components/JsonSchema/components/ControlErrorBoundary';
@@ -69,6 +70,12 @@ interface SchemaFormProps {
   template?: unknown;
   [key: string]: unknown;
 }
+
+// Separate component, so that only this rare case needs the translator.
+const NotConfigured = ({ name }: { name: string }) => {
+  const t = useTranslate('Elements');
+  return <div>{t('ControlNotConfigured', { name })}</div>;
+};
 
 const SchemaForm = (rawProps: SchemaFormProps) => {
   // React 19 dropped `defaultProps` support for function components, so the
@@ -327,7 +334,7 @@ const SchemaForm = (rawProps: SchemaFormProps) => {
   }
 
   if (!FormControl) {
-    return <div>{`${componentName} не налаштований`}</div>;
+    return <NotConfigured name={componentName as string} />;
   }
 
   if (schema.external && !value) {

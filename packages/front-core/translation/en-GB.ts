@@ -339,6 +339,7 @@ export default {
     noData: 'No data'
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} of {{total}}',
     GoToWorkflows: 'Home',
     From: '{{page}} from {{total}}',
     TriggerError:
@@ -873,6 +874,8 @@ export default {
     waitAlert: 'Verifying... please wait.'
   },
   Elements: {
+    ControlNotConfigured: '{{name}} is not configured',
+    OpenPopup: 'Open',
     ControlRenderError: 'This field could not be displayed.',
     Mode: 'Mode',
     Mocks: 'Mocks',
@@ -1743,6 +1746,7 @@ export default {
     BackToInbox: 'Back',
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'View enforcement document',
     FileName: 'Document',
     FileDate: 'Date',
     Download: 'Download',

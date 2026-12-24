@@ -291,6 +291,7 @@ export default {
     noData: 'Geen gegevens'
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} van {{total}}',
     GoToWorkflows: 'Home',
     From: '{{page}} van {{total}}',
     TriggerError:
@@ -835,6 +836,8 @@ export default {
     waitAlert: 'Verifiëren... even geduld.'
   },
   Elements: {
+    ControlNotConfigured: '{{name}} is niet geconfigureerd',
+    OpenPopup: 'Openen',
     ControlRenderError: 'Dit veld kon niet worden weergegeven.',
     Mode: 'Modus',
     Mocks: 'Mocks',
@@ -1711,6 +1714,7 @@ export default {
     BackToInbox: 'Terug'
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'Executiedocument bekijken',
     FileName: 'Document',
     FileDate: 'Datum',
     Download: 'Downloaden',

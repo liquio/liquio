@@ -236,6 +236,7 @@ export default {
     noData: 'Немає даних',
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} з {{total}}',
     DeleteDraft:
       'Внесені дані втратили актуальність, ви маєте створити запис заново',
     DeleteDraftTimer:
@@ -815,6 +816,8 @@ export default {
     waitAlert: 'Будь ласка, зачекайте...',
   },
   Elements: {
+    ControlNotConfigured: '{{name}} не налаштований',
+    OpenPopup: 'Відкрити',
     ControlRenderError: 'Не вдалося відобразити це поле.',
     Mode: 'Режим',
     Mocks: 'Тестові дані (моки)',
@@ -1779,6 +1782,7 @@ export default {
     BackToInbox: 'Назад',
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'Переглянути виконавчий документ',
     FileName: 'Документ',
     FileDate: 'Дата',
     Download: 'Завантажити',
