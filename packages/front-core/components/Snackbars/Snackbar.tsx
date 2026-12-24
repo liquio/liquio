@@ -8,7 +8,6 @@ import { Theme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 /**/
 import renderHTML from 'helpers/renderHTML';
-import isCyrillic from 'helpers/isCyrillic';
 import { green, amber } from '@mui/material/colors';
 /**/
 type AppTheme = Theme & {
@@ -97,7 +96,9 @@ const ErrorSnackbar = ({
   },
   onClose,
 }: ErrorSnackbarProps) => {
-  const text = content || (isCyrillic(message) ? message : t(message, data as Record<string, unknown>));
+  // A missing key comes back as `Errors.<message>`: the message is then a text to show as it is
+  const translation = t(message, data as Record<string, unknown>);
+  const text = content || (translation === `Errors.${message}` ? message : translation);
   const longMessage = ((text as string) || '').length > 100;
 
   autoClose &&
