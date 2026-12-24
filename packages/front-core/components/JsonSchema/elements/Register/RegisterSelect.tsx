@@ -165,7 +165,7 @@ class RegisterSelect extends React.Component<RegisterSelectProps> {
   getLabel = (stringified: unknown, defaultLang?: string) => {
     if (typeof stringified === 'string' && stringified.startsWith('{')) {
       const languageCandidates = getTranslationCandidates(
-        getCurrentLanguageCode({ fallbackLanguage: 'uk' }),
+        getCurrentLanguageCode(),
       ).map((candidate) => candidate.toUpperCase());
       const obj = JSON?.parse(stringified);
       return (

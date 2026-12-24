@@ -181,7 +181,6 @@ export const LanguageSelector = ({ darkTheme = false }: { darkTheme?: boolean })
   const chosen = normalizeCode(
     getCurrentLanguageCode({
       defaultLanguage: appConfig.defaultLanguage,
-      fallbackLanguage: 'uk',
     }),
   ) as string;
 

@@ -19,7 +19,7 @@ import 'assets/css/fonts.css';
 import 'assets/css/main.css';
 import Auth from 'components/Auth';
 import BlockScreen from 'components/Auth/BlockScreen';
-import { getQueryLangParam } from 'actions/auth';
+import { getAppLanguage } from 'helpers/localization';
 import theme from 'core/theme';
 import translation from 'core/translation';
 import { getConfig } from 'helpers/configLoader';
@@ -27,21 +27,6 @@ import createMuiTheme from 'helpers/createMuiTheme';
 
 const AppRouter = React.lazy(() => import('components/AppRouter'));
 const WebChat = React.lazy(() => import('components/WebChat'));
-
-const dayjsLocales: Record<string, string> = {
-  de: 'de',
-  'de-DE': 'de',
-  fr: 'fr',
-  'fr-FR': 'fr',
-  nl: 'nl',
-  'nl-NL': 'nl',
-  uk: 'uk',
-  'uk-UA': 'uk',
-  ua: 'uk',
-  eng: 'en',
-  en: 'en',
-  'en-GB': 'en'
-};
 
 export default function getApp(): React.ReactElement {
   const config = getConfig();
@@ -70,8 +55,8 @@ export default function getApp(): React.ReactElement {
     </StyledEngineProvider>
   );
 
-  const language = getQueryLangParam() || config?.defaultLanguage || 'en';
-  const locale = dayjsLocales[language] || 'en';
+  // dayjs locales are named as the app languages
+  const locale = getAppLanguage(config?.defaultLanguage);
 
   return (
     <LocalizationProvider
