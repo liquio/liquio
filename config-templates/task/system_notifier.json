@@ -13,6 +13,6 @@
     "password": "<removed>",
     "emails": [],
     "subject": "Workflow process problem.",
-    "body": "<html><body>Відбулась помилка в процесі {url}<br/>Task {taskTemplateId} {taskTemplateName}<br/>{error}</body></html>"
+    "body": "<html><body>An error occurred in process {url}<br/>Task {taskTemplateId} {taskTemplateName}<br/>{error}</body></html>"
   }
 }
