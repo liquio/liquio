@@ -22,7 +22,7 @@ metadata:
   "authLink" (printf "%s://%s/redirect/auth" (include "liquio.scheme" .) (include "liquio.publicHost" (dict "ctx" . "service" "cabinet-api")))
   "idAuthLink" (printf "%s://%s/authorise" (include "liquio.scheme" .) (include "liquio.publicHost" (dict "ctx" . "service" "id")))
   "clientId" "liquio-portal"
-  "defaultLanguage" "en-GB"
+  "defaultLanguage" "en"
   "multiLanguage" true
 }}
 data:
