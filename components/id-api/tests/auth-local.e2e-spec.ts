@@ -103,7 +103,8 @@ describe('AuthController - local', () => {
         client_name: null,
         created_at: expect.any(Date),
         id: expect.any(String),
-        ip: ['::1'],
+        // localhost resolves to IPv4 or IPv6 loopback depending on the host
+        ip: [expect.stringMatching(/^(::1|127\.0\.0\.1)$/)],
         is_blocked: false,
         user_agent: null,
         user_id: userId,
