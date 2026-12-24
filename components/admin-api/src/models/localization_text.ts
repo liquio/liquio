@@ -209,7 +209,7 @@ export class LocalizationTextModel extends Model {
 
   /**
    * Get list (array) by code and key.
-   * @param {object[]} codesKeysList Codes-keys list. [{localizationLanguageCode: 'eng', key: 'Будинок'}, ...]
+   * @param {object[]} codesKeysList Codes-keys list. [{localizationLanguageCode: 'en', key: 'Будинок'}, ...]
    * @returns {Promise<string>}
    */
   async getListByCodeAndKey(codesKeysList) {
