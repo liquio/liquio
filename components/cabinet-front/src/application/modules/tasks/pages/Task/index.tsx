@@ -306,9 +306,7 @@ class TaskPage extends ModulePage<TaskPageProps> {
       return translatedByStatic;
     }
 
-    const selectedLanguageCode = getCurrentLanguageCode({
-      fallbackLanguage: 'uk',
-    });
+    const selectedLanguageCode = getCurrentLanguageCode();
     const preferredCandidates = getTranslationCandidates(selectedLanguageCode);
     const preparedTexts = pickLocalizedTexts(localizationTexts, preferredCandidates);
     const matchedText = preparedTexts.find((item) => item?.key === localizationKey)?.value;
@@ -656,9 +654,7 @@ class TaskPage extends ModulePage<TaskPageProps> {
 
     const { localizationTexts } = this.props;
 
-    const selectedLanguageCode = getCurrentLanguageCode({
-      fallbackLanguage: 'uk',
-    });
+    const selectedLanguageCode = getCurrentLanguageCode();
 
     if (!storage.getItem('lang') && selectedLanguageCode) {
       storage.setItem('lang', selectedLanguageCode);
