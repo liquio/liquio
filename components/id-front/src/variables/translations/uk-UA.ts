@@ -7,6 +7,7 @@ export default {
     ERROR_DESCRIPTION: 'Спробуйте, будь ласка, за кілька хвилин',
     ErrorMessageHeader: 'Помилка',
     PageNotFound: 'Сторінка не знайдена',
+    DB_ERROR_DESCRIPTION: 'База даних тимчасово недоступна. Спробуйте пізніше.',
   },
   Auth: {
     ERROR: 'Немає доступу',
@@ -21,6 +22,7 @@ export default {
     TEST_COURT_LIST: 'Перелік пілотних судів',
     DOWNLOAD_ORDER: 'Згідно наказу Державної судової адміністрації від 31.05.2018 № 269',
     LOGO: 'На головну',
+    logo: 'Логотип',
   },
   LoginPage: {
     ConfirmNewPasswordSecond: 'Підтвердження нового паролю',
@@ -68,6 +70,11 @@ export default {
     RegisterAcc: 'Не маєте облікового запису?',
     LoginPassword: 'Логін і пароль',
     Back: 'Назад',
+    Cancel: 'Скасувати',
+    ShowPassword: 'Показати пароль',
+    HidePassword: 'Приховати пароль',
+    LoginAndPassMauritanie: 'e-ID',
+    LoginAndPassMauritanieText: 'дає змогу безпечно та без пароля входити до послуг електронного врядування.',
     CredentialMethod: 'Логін і пароль',
     Email: 'Електронна пошта',
     Password: 'Пароль',
@@ -188,7 +195,7 @@ export default {
     NoItems: 'Ключ не знайдено',
     Authorization: 'Авторизація в кабінеті',
     ExpiringTitle: 'Увага!',
-    togglePasswordVisibility: 'Показати пароль',
+    togglePasswordVisibility: 'Показати або приховати пароль',
     ExpiringDescription:
       'Термін дії вашого особистого ключа спливає {{days}}. Щоб продовжувати користуватись електронним кабінетом, завчасно зверніться до кваліфікованого надавача електронних довірчих послуг для випуску нового ключа.',
     FileKeyTitle: 'Увійти за допомогою файлового ключа',

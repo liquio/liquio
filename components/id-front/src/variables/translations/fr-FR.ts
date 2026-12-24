@@ -7,6 +7,7 @@ export default {
     ERROR_DESCRIPTION: 'Veuillez réessayer dans quelques minutes',
     ErrorMessageHeader: 'Erreur',
     PageNotFound: 'Page non trouvée',
+    DB_ERROR_DESCRIPTION: 'La base de données est temporairement indisponible. Veuillez réessayer plus tard.',
   },
   Auth: {
     ERROR: "Pas d'accès",
@@ -21,6 +22,7 @@ export default {
     TEST_COURT_LIST: 'Liste des tribunaux pilotes',
     DOWNLOAD_ORDER: "Conformément à l'arrêté de l'Administration judiciaire d'État du 31.05.2018 № 269",
     LOGO: 'Accueil',
+    logo: 'Logo',
   },
   LoginPage: {
     LoginAndPassMauritanie: "L'e-ID Mauritanie",
@@ -72,6 +74,9 @@ export default {
     RegisterAcc: "Vous n'avez pas de compte ?",
     LoginPassword: 'Identifiant et mot de passe ',
     Back: 'Retour',
+    Cancel: 'Annuler',
+    ShowPassword: 'Afficher le mot de passe',
+    HidePassword: 'Masquer le mot de passe',
     CredentialMethod: "Nom d'utilisateur et mot de passe",
     Email: 'E-mail',
     Password: 'Mot de passe',
@@ -193,7 +198,7 @@ export default {
     NoItems: 'Clé non trouvée',
     Authorization: 'Autorisation dans le compte',
     ExpiringTitle: 'Attention !',
-    togglePasswordVisibility: 'Afficher le mot de passe',
+    togglePasswordVisibility: 'Afficher ou masquer le mot de passe',
     ExpiringDescription:
       "Votre clé personnelle expire dans {{days}}. Pour continuer à utiliser le compte électronique, contactez à l'avance un fournisseur qualifié de services de confiance électronique pour l'émission d'une nouvelle clé.",
     FileKeyTitle: 'Se connecter avec une clé fichier',

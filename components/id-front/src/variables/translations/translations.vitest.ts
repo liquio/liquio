@@ -12,27 +12,91 @@ const flatten = (value: unknown, prefix = ''): string[] => {
 };
 
 const keysOf = (locale: unknown): Set<string> => new Set(flatten(locale));
-const enKeys = keysOf(en);
-const missingFrom = (locale: unknown): string[] => [...enKeys].filter((key) => !keysOf(locale).has(key));
-const extraIn = (locale: unknown): string[] => [...keysOf(locale)].filter((key) => !enKeys.has(key));
 
-// Key drift between the locales predates the TypeScript migration. It is pinned here, not fixed:
-// no translation string was added or removed.
+const textOf = (locale: unknown, key: string): string | undefined =>
+  key.split(/\.(.*)/s, 2).reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], locale) as string | undefined;
+const placeholders = (text: string): string[] => (text.match(/{{\s*[\w.]+\s*}}/g) ?? []).map((p) => p.replace(/\s/g, '')).sort();
+
+// Keys that no code reads. They may differ between the locales; every other key must be in all of them.
+const unusedKeys = [
+  'FAQ.TEXT2',
+  'FAQ.TEXT4',
+  'FAQ.TEXT5',
+  'FAQ.TEXT7',
+  'FAQ.TEXT8',
+  'FAQ.TEXT10',
+  'FAQ.TEXT11',
+  'FAQ.TEXT13',
+  'FAQ.TEXT14',
+  'Footer.LabelFacebook',
+  'Footer.LabelInstagram',
+  'Footer.LabelTelegram',
+  'Footer.LabelViber',
+  'Footer.application',
+  'Footer.catalog',
+  'Footer.copyright',
+  'Footer.emailLabel',
+  'Footer.news',
+  'Footer.phoneLabel',
+  'Footer.platform',
+  'Footer.questions',
+  'Footer.social',
+  'FooterBusiness.Address',
+  'FooterBusiness.Back',
+  'FooterBusiness.Copyring',
+  'FooterBusiness.CopyringDetails',
+  'FooterBusiness.CopyringInfo',
+  'FooterBusiness.Email',
+  'FooterBusiness.LabelLogoDiia',
+  'FooterBusiness.Phone',
+  'FooterBusiness.Subscribes',
+  'Layout.DOWNLOAD_ORDER',
+  'Layout.REGISTER_TITLE',
+  'Layout.TEST_COURT_LIST',
+  'Layout.TEST_MODE',
+  'Layout.TITLE',
+  'LoginPage.AlreadyHaveAcc',
+  'LoginPage.BankIdLogo',
+  'LoginPage.MdkEId',
+  'LoginPage.alreadyHaveAcc',
+  'Navigator.AltTextLogo',
+  'Navigator.AltTextLogoDiia',
+  'Navigator.AltTextLogoGrants',
+  'Navigator.AriaTextLogo',
+  'Navigator.ButtonLink',
+  'SignForm.AriaLabelProgress',
+  'SignForm.Error',
+  'SignForm.QrCode',
+  'SignForm.Success',
+  'SignForm.noIPNFound',
+  'SignForm.noIPNandEDRPOUFound',
+];
+
+const locales = { en, fr, uk };
+const allKeys = [...new Set(Object.values(locales).flatMap((locale) => flatten(locale)))];
+
 describe('translation locales', () => {
-  it('differ in their top-level sections: en alone has FAQ; fr and uk alone have Layout, TwoFactorAuthPage and FooterBusiness', () => {
-    const enSections = Object.keys(en);
-    for (const locale of [fr, uk]) {
-      const sections = Object.keys(locale);
-      expect(enSections.filter((name) => !sections.includes(name))).toEqual(['FAQ']);
-      expect(sections.filter((name) => !enSections.includes(name))).toEqual(['Layout', 'TwoFactorAuthPage', 'FooterBusiness']);
-    }
+  it('have the same keys, except the ones no code uses', () => {
+    const differing = allKeys.filter((key) => Object.values(locales).some((locale) => !keysOf(locale).has(key)));
+    expect(differing.sort()).toEqual([...unusedKeys].sort());
+  });
+
+  it('have the same placeholders for each key', () => {
+    const mismatched = allKeys.filter((key) => {
+      const found = Object.values(locales)
+        .map((locale) => textOf(locale, key))
+        .filter((text): text is string => text !== undefined)
+        .map((text) => placeholders(text).join());
+      return new Set(found).size > 1;
+    });
+    expect(mismatched).toEqual([]);
   });
 
   it('only contain string messages', () => {
-    for (const locale of [en, fr, uk]) {
+    for (const locale of Object.values(locales)) {
       expect(flatten(locale).length).toBeGreaterThan(0);
+      expect(flatten(locale).filter((key) => typeof textOf(locale, key) !== 'string')).toEqual([]);
     }
-    expect(typeof en.locale).toBe('string');
   });
 
   // Preserved: the French and Ukrainian files declare `locale: 'en'`.
@@ -40,71 +104,5 @@ describe('translation locales', () => {
     expect(en.locale).toBe('en');
     expect(fr.locale).toBe('en');
     expect(uk.locale).toBe('en');
-  });
-
-  it('en has 292 keys, fr 341 and uk 338', () => {
-    expect(enKeys.size).toBe(292);
-    expect(keysOf(fr).size).toBe(341);
-    expect(keysOf(uk).size).toBe(338);
-  });
-
-  const missingInBoth = [
-    'LoginPage.AlreadyHaveAcc',
-    'FAQ.TEXT2',
-    'FAQ.TEXT4',
-    'FAQ.TEXT5',
-    'FAQ.TEXT7',
-    'FAQ.TEXT8',
-    'FAQ.TEXT10',
-    'FAQ.TEXT11',
-    'FAQ.TEXT13',
-    'FAQ.TEXT14',
-  ];
-
-  it('fr lacks the same 10 keys that en has', () => {
-    expect(missingFrom(fr)).toEqual(missingInBoth);
-  });
-
-  it('uk lacks the same 10 keys that en has', () => {
-    expect(missingFrom(uk)).toEqual(missingInBoth);
-  });
-
-  it('fr has 59 keys that en lacks, uk has 56', () => {
-    expect(extraIn(fr)).toHaveLength(59);
-    expect(extraIn(uk)).toHaveLength(56);
-  });
-
-  it('the extra uk keys are all also extra in fr; fr adds three Mauritania login keys', () => {
-    const ukExtra = new Set(extraIn(uk));
-    expect(extraIn(fr).filter((key) => !ukExtra.has(key))).toEqual([
-      'LoginPage.LoginAndPassMauritanie',
-      'LoginPage.LoginAndPassMauritanieText',
-      'LoginPage.MdkEId',
-    ]);
-    expect([...ukExtra].every((key) => extraIn(fr).includes(key))).toBe(true);
-  });
-
-  it('the extras come from eight sections', () => {
-    const sections = new Set(extraIn(fr).map((key) => key.split('.')[0]));
-    expect([...sections].sort()).toEqual(
-      [
-        'DatePicker',
-        'Footer',
-        'FooterBusiness',
-        'Layout',
-        'LoginPage',
-        'Navigator',
-        'SignForm',
-        'TwoFactorAuthPage',
-      ].sort()
-    );
-  });
-
-  // Preserved: en spells it `AlreadyHaveAcc`, fr and uk `alreadyHaveAcc`.
-  it('spells the already-have-account key differently in en and fr/uk', () => {
-    expect(enKeys.has('LoginPage.AlreadyHaveAcc')).toBe(true);
-    expect(keysOf(fr).has('LoginPage.AlreadyHaveAcc')).toBe(false);
-    expect(keysOf(fr).has('LoginPage.alreadyHaveAcc')).toBe(true);
-    expect(keysOf(uk).has('LoginPage.alreadyHaveAcc')).toBe(true);
   });
 });

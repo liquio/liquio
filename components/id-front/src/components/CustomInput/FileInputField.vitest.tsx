@@ -55,7 +55,7 @@ describe('FileInputField', () => {
       const { input, container } = renderField();
       expect(input).toHaveAttribute('aria-label', 'browse');
       // DropFilesAriaLabel has no English string, so the key is shown.
-      expect(container.querySelector('.MuiPaper-root > div')).toHaveAttribute('aria-label', 'SignForm.DropFilesAriaLabel');
+      expect(container.querySelector('.MuiPaper-root > div')).toHaveAttribute('aria-label', 'Upload a file from your device or drag and drop it here');
     });
 
     it('is focusable and dashed by the paper class', () => {

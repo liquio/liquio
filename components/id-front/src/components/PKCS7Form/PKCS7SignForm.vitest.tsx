@@ -94,9 +94,9 @@ describe('PKCS7SignForm', () => {
 
     it('toggles the password visibility', () => {
       const { getByLabelText, passwordInput } = renderForm();
-      fireEvent.click(getByLabelText('toggle password visibility'));
+      fireEvent.click(getByLabelText('Show or hide password'));
       expect(passwordInput()).toHaveAttribute('type', 'text');
-      fireEvent.click(getByLabelText('toggle password visibility'));
+      fireEvent.click(getByLabelText('Show or hide password'));
       expect(passwordInput()).toHaveAttribute('type', 'password');
     });
 
