@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mergeConfig, defineConfig } from 'vitest/config';
+import { mergeConfig, defineConfig, configDefaults } from 'vitest/config';
 import viteConfig from './vite.config.mjs';
 
 const require = createRequire(import.meta.url);
@@ -19,6 +19,8 @@ export default mergeConfig(viteConfig, defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.vitest.{ts,tsx}', '../../packages/front-core/**/*.vitest.{ts,tsx}'],
+    // Cabinet-only element: admin-front does not install @fullcalendar/*
+    exclude: [...configDefaults.exclude, '../../packages/front-core/components/JsonSchema/elements/EventsCalendar/**'],
     setupFiles: ['./src/setupVitest.ts'],
     restoreMocks: true
   }
