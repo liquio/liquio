@@ -32,7 +32,7 @@
     "bpmn-js": "6.3.2",
     "classnames": "*",
     "clean-deep": "3.4.0",
-    "compressorjs": "1.2.1",
+    "compressorjs": "1.4.0",
     "dayjs": "*",
     "deepdash": "5.3.5",
     "detect-browser": "5.0.0",
