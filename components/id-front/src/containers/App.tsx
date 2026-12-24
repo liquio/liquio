@@ -9,7 +9,6 @@ import type { StyleRules, WithStyles } from '@mui/styles/withStyles';
 import Scrollbar from 'components/Scrollbar';
 import Preloader from 'components/Preloader';
 import setComponentsId from 'helpers/setComponentsId';
-import 'dayjs/locale/uk';
 import { getConfig } from 'helpers/configLoader';
 import type { RootState } from 'store/types';
 
