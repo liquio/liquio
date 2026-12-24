@@ -27,7 +27,7 @@ import {
 import { CallbackFn, NextFunction, Request, Response } from '../types';
 import { BaseService } from './base_service';
 
-const SMS_CODE_WORD = 'Код: ';
+const DEFAULT_CODE_SMS_TEMPLATE = 'Code: {{code}}';
 const DEFAULT_CACHE_TTL = 600; // 10 minutes.
 const DEFAULT_ACCESS_TOKEN_LIFETIME = 8 * 60 * 60; // 8 hours.
 const DEFAULT_REFRESH_TOKEN_LIFETIME = 16 * 60 * 60; // 16 hours.
@@ -593,7 +593,7 @@ export class AuthService extends BaseService {
     const { label: districtLabel } = district?.registerRecord ?? {};
     const streetFullName = street && [street.type, street.name].filter(Boolean).join(' ');
     const buildingFull = [building, korp].filter(Boolean).join('-');
-    const aptFull = apt && `кв. ${apt}`;
+    const aptFull = apt && `apt. ${apt}`;
 
     return [index, region?.name, districtLabel ?? district?.name, cityLabel ?? city?.name, streetFullName, buildingFull, aptFull]
       .filter(Boolean)
@@ -1094,7 +1094,8 @@ export class AuthService extends BaseService {
       return { sendBySms: { testUser: true } };
     }
 
-    return this.service('notify').sendSms(phoneNumber, SMS_CODE_WORD + code);
+    const { confirmCodeSmsTemplate = DEFAULT_CODE_SMS_TEMPLATE } = this.config;
+    return this.service('notify').sendSms(phoneNumber, confirmCodeSmsTemplate.replace(/\{\{code\}\}/g, String(code)));
   }
 
   /**

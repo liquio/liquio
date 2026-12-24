@@ -214,6 +214,10 @@ export function buildIdApiConfigSchema(env: string): z.ZodType<IdApiConfig> {
       accountExistsEmailHeader: str,
       accountExistsEmailText: str,
       confirmCodeEmailChangeHeader: str,
+      confirmCodeSmsTemplate: z
+        .string()
+        .refine((value) => value.includes('{{code}}'), 'must contain {{code}}')
+        .optional(),
       swagger: bool,
       customer: str,
       environment: str,

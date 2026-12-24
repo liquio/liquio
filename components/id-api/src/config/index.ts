@@ -286,6 +286,8 @@ export interface IdApiConfig {
   accountExistsEmailHeader?: string;
   accountExistsEmailText?: string;
   confirmCodeEmailChangeHeader?: string;
+  // Text of the confirmation code SMS, must contain `{{code}}`. Default `Code: {{code}}`.
+  confirmCodeSmsTemplate?: string;
   swagger?: boolean;
   customer?: string;
   environment?: string;

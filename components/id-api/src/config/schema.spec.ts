@@ -55,6 +55,13 @@ describe('buildIdApiConfigSchema', () => {
     expect(out.cors.other).toBe(true);
   });
 
+  it('requires {{code}} in the confirmation SMS template', () => {
+    expect(() => parse(base({ confirmCodeSmsTemplate: 'Код: {{code}}' }))).not.toThrow();
+    expect(issuesOf(base({ confirmCodeSmsTemplate: 'Code:' }))).toEqual([
+      expect.objectContaining({ path: 'confirmCodeSmsTemplate', message: 'must contain {{code}}' }),
+    ]);
+  });
+
   it('accepts numeric strings for numbers', () => {
     expect(() => parse(base({ port: '8080' }))).not.toThrow();
     expect(issuesOf(base({ port: 'abc' })).map((i) => i.path)).toContain('port');

@@ -496,3 +496,24 @@ describe('AuthService confirmation code input types (KS-22)', () => {
     await expect(auth.incrementConfirmCodeCounterAsync({ email: ['a@b.c'] })).rejects.toThrow('strings');
   });
 });
+
+describe('AuthService.addressToString', () => {
+  const format = (address: Record<string, any>) => new AuthService({} as any, {} as any, {} as any).addressToString(address);
+  const address = {
+    index: '79000',
+    region: { name: 'Region' },
+    district: { name: 'District' },
+    city: { name: 'City' },
+    street: { type: 'st.', name: 'Main' },
+    building: '2',
+    korp: '4',
+  };
+
+  it('writes the flat last as apt. <number>', () => {
+    expect(format({ ...address, apt: '3' })).toBe('79000, Region, District, City, st. Main, 2-4, apt. 3');
+  });
+
+  it('writes no flat prefix or trailing comma without a flat', () => {
+    expect(format(address)).toBe('79000, Region, District, City, st. Main, 2-4');
+  });
+});
