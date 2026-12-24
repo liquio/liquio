@@ -332,6 +332,18 @@ describe('pages/Register/RegisterForm', () => {
       editPhoneStep(utils);
       expect(utils.getByText(/phone stub/).textContent).not.toContain('error=undefined');
     });
+
+    it('shows the translated minLength message on the phone field', () => {
+      const utils = renderForm();
+      clickButton(utils, 'Confirm');
+      clickButton(utils, 'email next');
+      clickButton(utils, 'set bad phone');
+      clickButton(utils, 'phone next');
+      fireEvent.click(utils.getByRole('checkbox'));
+      clickButton(utils, 'Continue');
+      editPhoneStep(utils);
+      expect(utils.getByText(/phone stub/).textContent).toContain('Must contain 12 characters');
+    });
   });
 
   describe('date steps', () => {
