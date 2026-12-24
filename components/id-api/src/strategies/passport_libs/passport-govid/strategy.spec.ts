@@ -2,6 +2,7 @@ const mockSave = jest.fn();
 jest.mock('@liquio/back-core', () => ({ Log: { getInstance: () => ({ save: mockSave }) } }));
 jest.mock('axios');
 
+import { Constructed, Integer, ObjectIdentifier, OctetString, Sequence, Set as Asn1Set } from 'asn1js';
 import axios from 'axios';
 
 import { GovIdStrategy } from './strategy';
@@ -168,5 +169,47 @@ describe('GovID client IP', () => {
   it('falls back to the socket address, then to unknownIP', async () => {
     expect(await run({ ip: undefined })).toBe('10.0.0.1');
     expect(await run({ ip: undefined, socket: {} })).toBe('unknownIP');
+  });
+});
+
+describe('GovID PKCS#7 profile', () => {
+  const OID_DATA = '1.2.840.113549.1.7.1';
+  const OID_SIGNED_DATA = '1.2.840.113549.1.7.2';
+  const strategy = new GovIdStrategy({} as any, jest.fn());
+  const bytes = (value: string) => new Uint8Array(Buffer.from(value));
+  const explicit = (value: any) => new Constructed({ idBlock: { tagClass: 3, tagNumber: 0 }, value: [value] });
+  const signedData = (content: OctetString, contentType = OID_DATA) => {
+    const encapsulated = new Sequence({ value: [new ObjectIdentifier({ value: contentType }), explicit(content)] });
+    const body = new Sequence({ value: [new Integer({ value: 1 }), new Asn1Set(), encapsulated, new Asn1Set()] });
+    const contentInfo = new Sequence({ value: [new ObjectIdentifier({ value: OID_SIGNED_DATA }), explicit(body)] });
+    return new Uint8Array(contentInfo.toBER());
+  };
+
+  it('extracts the JSON payload of a signed-data blob', () => {
+    const der = signedData(new OctetString({ valueHex: bytes('{"lastname":"Тест","drfocode":"1234567890"}') }));
+    expect(strategy.extractJsonFromDer(der)).toEqual({ lastname: 'Тест', drfocode: '1234567890' });
+  });
+
+  it('joins a payload split into several octet strings', () => {
+    const content = new OctetString({
+      idBlock: { isConstructed: true },
+      value: [new OctetString({ valueHex: bytes('{"lastname":') }), new OctetString({ valueHex: bytes('"Test"}') })],
+    });
+    expect(strategy.extractJsonFromDer(signedData(content))).toEqual({ lastname: 'Test' });
+  });
+
+  it('rejects a payload that is not JSON', () => {
+    const der = signedData(new OctetString({ valueHex: bytes('not json') }));
+    expect(() => strategy.extractJsonFromDer(der)).toThrow('Failed to extract JSON payload from PKCS#7 data object.');
+  });
+
+  it('rejects a blob without a data object', () => {
+    const der = signedData(new OctetString({ valueHex: bytes('{}') }), '1.2.3');
+    expect(() => strategy.extractJsonFromDer(der)).toThrow('PKCS#7 data object not found.');
+  });
+
+  it('rejects ASN.1 that is not a ContentInfo', () => {
+    const der = new Uint8Array(new Sequence({ value: [new Integer({ value: 1 })] }).toBER());
+    expect(() => strategy.extractJsonFromDer(der)).toThrow();
   });
 });
