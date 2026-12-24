@@ -17,7 +17,7 @@ export default ({ t }: RegistrySchemaParams): JsonSchemaNode => ({
       checkValid: [
         {
           isValid: '(propertyData) => !!(propertyData && propertyData.length)',
-          errorText: "Обов'язкове поле",
+          errorText: t('RequiredField'),
         },
       ],
     },
@@ -31,7 +31,7 @@ export default ({ t }: RegistrySchemaParams): JsonSchemaNode => ({
       checkValid: [
         {
           isValid: '(propertyData) => !!(propertyData && propertyData.length)',
-          errorText: "Обов'язкове поле",
+          errorText: t('RequiredField'),
         },
       ],
     },
