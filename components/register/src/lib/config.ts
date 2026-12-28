@@ -107,7 +107,10 @@ export interface RegisterConfig {
     port: number;
     /** JSON body limit for ordinary routes. */
     maxBodySize: string;
-    /** JSON body limit for authenticated bulk/import routes; defaults to `maxBodySize`. */
+    /**
+     * JSON body limit for authenticated bulk/import routes and size limit of stream import uploads.
+     * Unset: `maxBodySize` for JSON bodies, no limit for stream import.
+     */
     maxBulkBodySize?: string;
     requestTimeout?: number;
     headersTimeout?: number;
