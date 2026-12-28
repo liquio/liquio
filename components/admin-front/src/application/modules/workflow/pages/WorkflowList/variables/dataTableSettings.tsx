@@ -154,6 +154,7 @@ export default ({
         chipLabel={t('WorkflowCodeSearch')}
         darkTheme={darkTheme}
         variant="outlined"
+        searchRegexOption={true}
         {...props}
       />
     ),
@@ -200,6 +201,7 @@ export default ({
         chipLabel={t('WorkflowCodeSearch')}
         darkTheme={darkTheme}
         variant="outlined"
+        searchRegexOption={true}
         {...props}
       />
     ),

@@ -58,7 +58,7 @@ export default ({ t }: { t: (key: string) => string }) => ({
         },
         isPersonal: {
           control: 'code.editor',
-          description: 'isPersonal',
+          description: t('IsPersonal'),
           mode: 'javascript',
           darkTheme: true,
           validate: true,

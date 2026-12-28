@@ -14,9 +14,24 @@ import { Theme } from '@mui/material/styles';
 
 import ConfirmDialogRaw from 'components/ConfirmDialog';
 import { SchemaForm, handleChangeAdapter, validateData } from 'components/JsonSchema';
-import schema from '../variables/unitUserSchema.json';
+import unitUserSchema from '../variables/unitUserSchema.json';
 
 const ConfirmDialog = ConfirmDialogRaw as unknown as React.ComponentType<Record<string, unknown>>;
+
+// The schema file holds `UserListPage` keys in place of labels and error texts
+const translateSchema = (t: (key: string) => string) => ({
+  ...unitUserSchema,
+  properties: Object.fromEntries(
+    Object.entries(unitUserSchema.properties).map(([name, property]) => [
+      name,
+      {
+        ...property,
+        description: t(property.description),
+        checkValid: property.checkValid.map((check) => ({ ...check, errorText: t(check.errorText) }))
+      }
+    ])
+  )
+});
 
 const styles = (theme: Theme) => ({
   dialogActions: {
@@ -54,6 +69,7 @@ const AddUnitUser = ({ t, actions, classes }: AddUnitUserProps) => {
   const [value, setValue] = React.useState<Record<string, unknown>>({});
   const [errors, setErrors] = React.useState<unknown[]>([]);
   const [error, setError] = React.useState<Error | null>(null);
+  const schema = React.useMemo(() => translateSchema(t), [t]);
 
   const handleSave = React.useCallback(async () => {
     const validationErrors = validateData(value, schema as never);
@@ -73,7 +89,7 @@ const AddUnitUser = ({ t, actions, classes }: AddUnitUserProps) => {
     actions.load();
     setOpen(false);
     setValue({});
-  }, [actions, value]);
+  }, [actions, schema, value]);
 
   const handleOpen = React.useCallback(() => setOpen(true), []);
   const handleClose = React.useCallback(() => setOpen(false), []);

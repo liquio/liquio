@@ -16,7 +16,8 @@ const WorkflowProcesses = {
   ShowAllPerformerUsers: 'Alles tonen',
   PerformerUsers: 'Gebruikers met toegang',
   Close: 'Sluiten',
-  Name: 'Status'
+  Name: 'Status',
+  Unnamed: 'Naamloos'
 };
 
 export default {
@@ -70,7 +71,7 @@ export default {
     DialogTitle: 'Taalsleutel toevoegen',
     Save: 'Toevoegen',
     Cancel: 'Annuleren',
-    langCode: 'Taalcode (bijv. ENG)',
+    langCode: 'Taalcode (bijv. en)',
     DeletePrompt: 'Vertaling verwijderen',
     DeletePromptDescription: 'Weet u zeker dat u de vertaling {{deleting}} wilt verwijderen?',
     LocalizationLanguageCode: 'Taalcode',
@@ -142,7 +143,8 @@ export default {
     Recommend: 'U kunt het sjabloon overschrijven of opslaan met een nieuwe ID.',
     Rewrite: 'Overschrijven',
     SaveWithNewId: 'Opslaan met nieuwe ID',
-    RequiredField: 'Vul alle velden in'
+    RequiredField: 'Vul alle velden in',
+    DeleteStatus: 'Sluiten'
   },
   Navigator: {
     StartLearning: 'Start leren',
@@ -227,7 +229,9 @@ export default {
     MonitoringElastic: 'Monitoring',
     EmptyTitle: 'Geen tags gevonden',
     EmptyDescription:
-      'Verfijn de zoekopdracht of neem contact op met de beheerder om de benodigde tag te maken'
+      'Verfijn de zoekopdracht of neem contact op met de beheerder om de benodigde tag te maken',
+    Profile: 'Profiel',
+    FileLibrary: 'Bestandsbibliotheek',
   },
   TaskListPage: {
     EmptyListTitleArchive: 'Taakarchief is leeg',
@@ -287,6 +291,7 @@ export default {
     noData: 'Geen gegevens'
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} van {{total}}',
     GoToWorkflows: 'Home',
     From: '{{page}} van {{total}}',
     TriggerError:
@@ -512,7 +517,20 @@ export default {
     unzrError: 'Het nummer moet 14 cijfers bevatten',
     unzrError1: 'Ongeldig nummer',
     unzrError2: 'Moet 13 cijfers en een koppelteken bevatten',
-    userDataEmailError: 'Dit domein kan niet worden gebruikt om overheidsdiensten te ontvangen'
+    userDataEmailError: 'Dit domein kan niet worden gebruikt om overheidsdiensten te ontvangen',
+    Number: 'Nummer',
+    month: 'Maand',
+    IsGenerated: 'Gegenereerd document',
+    NoData: 'Geen gegevens',
+    PdfPreviewFirstPage: 'Eerste pagina',
+    PdfPreviewPreviousPage: 'Vorige pagina',
+    PdfPreviewNextPage: 'Volgende pagina',
+    PdfPreviewLastPage: 'Laatste pagina',
+    TimerHours: 'Uren',
+    TimerMinutes: 'Minuten',
+    TimerSeconds: 'Seconden',
+    NoEncryptionCertificate:
+      'Geen versleutelingscertificaat gevonden. Neem contact op met uw certificeringsinstantie.'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Selecteer een dienst',
@@ -590,8 +608,8 @@ export default {
     FailCalculating: 'Er is een berekeningsfout opgetreden',
     FailFetchingUnit: 'Er is een fout opgetreden bij het ophalen van de eenheid',
     FailCreatingUnit: 'Er is een fout opgetreden bij het aanmaken van de eenheid',
-    ImportSuccess: 'Import van dienst succesvol voltooid',
-    ImportUnitsSuccess: 'Eenheden succesvol geïmporteerd',
+    ImportSuccess: 'Proces {{filesInfo}} succesvol geïmporteerd',
+    ImportUnitsSuccess: 'Eenheid {{filesInfo}} succesvol geïmporteerd',
     FailExportingUnits: 'Er is een fout opgetreden bij het exporteren van eenheden',
     FailImportingUnits: 'Er is een fout opgetreden bij het importeren van eenheden',
     FailCreatingWorkflow: 'Er is een fout opgetreden bij het aanmaken van het proces',
@@ -630,7 +648,7 @@ export default {
     FailRestoringWorkflowVersion:
       'Er is een fout opgetreden bij het herstellen van de procesversie',
     RestoringVersionSuccess: 'Procesversie succesvol hersteld',
-    NumberTemplateAlreadyExists: 'Dit sjabloon bestaat al',
+    NumberTemplateAlreadyExists: 'Nummersjabloon {{filesInfo}} bestaat al.',
     FailSettingRegistersAccess: 'Er is een fout opgetreden bij het aanmaken van toegangsrechten',
     FailGettingRegistersAccess: 'Er is een fout opgetreden bij het ophalen van toegangsrechten',
     FailPutingRegistersAccess: 'Er is een fout opgetreden bij het bijwerken van toegangsrechten',
@@ -750,7 +768,43 @@ export default {
     'WorkflowAdminPage.setPermissions_exists':
       'setPermissions is verplaatst naar een aparte configuratiesectie - "Uitvoerders en Ondertekenaars"',
     WrongWorkflowId: 'Onjuiste workflowId opgegeven',
-    phoneErrorText: 'Het opgegeven telefoonnummer is al geregistreerd'
+    phoneErrorText: 'Het opgegeven telefoonnummer is al geregistreerd',
+    PaymentProviderError: 'Fout van de betaalprovider: {{message}}',
+    FailSavingUnitMembersConflict:
+      'De eenheid is niet opgeslagen: iemand anders heeft de gebruikers gewijzigd. Controleer de gegevens en sla opnieuw op.',
+    'User names are not equal.':
+      'De naam in uw elektronische sleutel komt niet overeen met de naam in de lijst van ondertekenaars. Neem contact op met de initiator van de ondertekening om de fout te corrigeren',
+    'Signed name does not match required.':
+      'De naam in de elektronische sleutel komt niet overeen met de naam van de gebruiker',
+    FailDeletingEvent: 'Kan de gebeurtenis niet verwijderen',
+    FailFetchingWorkflowTags: 'Kan de procestags niet laden',
+    FailLoadingDocument: 'Kan het document niet laden',
+    FailGettingSignData: 'Kan de te ondertekenen gegevens niet ophalen',
+    FailSendSigningRejection:
+      'Kan de weigering om te ondertekenen niet verzenden',
+    FailSetTaskDueDate: 'Kan de einddatum van de taak niet instellen',
+    FailFetchingWorkflowStatuses: 'Kan de processtatussen niet laden',
+    FailFetchingWorkflowCategories: 'Kan de procescategorieën niet laden',
+    FailUpdatingWorkflowCategory: 'Kan de procescategorie niet bijwerken',
+    FailCreatingWorkflowCategory: 'Kan de procescategorie niet aanmaken',
+    FailFetchingWorkflow: 'Kan het processjabloon niet laden',
+    FailFetchingWorkflows: 'Kan de processjablonen niet laden',
+    ErrorGettingQRTemplates: 'Kan de QR-codesjablonen niet laden',
+    FailMarkInboxRead: 'Kan het inkomende document niet als gelezen markeren',
+    FailGettingMessages: 'Kan de berichten niet laden',
+    FailLoadingRegisterKeys: 'Kan de registersleutels niet laden',
+    FailLoadingRegisterKeyRecord: 'Kan de registerrecord niet laden',
+    FailRestoringRegisters: 'Kan de registerrecord niet herstellen',
+    FailClearExternalReaderCache:
+      'Kan de cache van de externe lezer niet wissen',
+    FailDeletingDraft: 'Kan het concept niet verwijderen',
+    FailLoadingWorkflowTemplate: 'Kan het processjabloon niet laden',
+    FailLoadingWorkflowCategories: 'Kan de procescategorieën niet laden',
+    FailLoadingWorkflowLogs: 'Kan het proceslogboek niet laden',
+    FailImportingData: 'Kan de gegevens niet importeren',
+    HandlingUserExists:
+      'Kan de taak niet overnemen: een andere gebruiker behandelt deze al',
+    FailToGetUserSettings: 'Kan de gebruikersinstellingen niet laden'
   },
   Geolocation: {
     ButtonTextDetermining: 'Bepalen... (klik om te annuleren)',
@@ -782,6 +836,8 @@ export default {
     waitAlert: 'Verifiëren... even geduld.'
   },
   Elements: {
+    ControlNotConfigured: '{{name}} is niet geconfigureerd',
+    OpenPopup: 'Openen',
     ControlRenderError: 'Dit veld kon niet worden weergegeven.',
     Mode: 'Modus',
     Mocks: 'Mocks',
@@ -1033,7 +1089,12 @@ export default {
     SaveWarningTitle: 'Waarschuwing',
     SaveWarningMessage:
       'Het gebruik van h1- en h2-koppen is verboden. Gebruik in plaats daarvan koppen van niveau h3 - h6',
-    ClearRow: 'Rij verwijderen'
+    ClearRow: 'Rij verwijderen',
+    Back: 'Terug',
+    selectAll: 'Alles selecteren',
+    selectRow: 'Rij selecteren',
+    SearchBy: 'Zoeken op',
+    Registry: 'Register'
   },
   TasksListSearch: {
     TasksListSearch: 'Zoeken op taken',
@@ -1060,7 +1121,7 @@ export default {
     Filters: 'Filters',
     Status: 'Status',
     ClearAll: 'Alles wissen',
-    FiltersNumber: 'Aantal filters'
+    FiltersNumber: 'Aantal filters: {{number}}'
   },
   SignForm: {
     sign: 'Handtekening',
@@ -1192,7 +1253,9 @@ export default {
     name: 'NAAM',
     id: 'Identificatie',
     ipn: 'BSN',
-    actions: 'Acties'
+    actions: 'Acties',
+    AddFolder: 'Map',
+    UploadFiles: 'Uploaden',
   },
   DataList: {
     Back: 'Vorige pagina',
@@ -1285,7 +1348,10 @@ export default {
     EditRecord: 'Bewerken',
     Done: 'Klaar',
     InvalidTimeRange:
-      'De datum mag niet eerder zijn dan 1 week vanaf de huidige datum en niet later dan de huidige datum'
+      'De datum mag niet eerder zijn dan 1 week vanaf de huidige datum en niet later dan de huidige datum',
+    Registry: 'Register',
+    RestoreDate: 'Datum',
+    RestoreTime: 'Tijd'
   },
   MimeType: {
     OR: ' of ',
@@ -1315,7 +1381,7 @@ export default {
   },
   EJV: {
     CheckValid: 'Veld controleren',
-    SchemaNotFound: 'Schema "{{ref}" niet gevonden',
+    SchemaNotFound: 'Schema "{{ref}}" niet gevonden',
     ShouldIncludeLessThan: [
       'Mag maximaal één element bevatten',
       'Mag niet meer dan {{n}} elementen bevatten'
@@ -1486,7 +1552,9 @@ export default {
     Loading: 'Laden...',
     DecryptMessage: 'Ontsleutelen',
     DecryptionDialogTitle: 'Bericht ontsleutelen',
-    Messages: 'Binnenkomende berichten'
+    Messages: 'Binnenkomende berichten',
+    UnknownToken: 'Onbekende token: {{name}}',
+    UnknownWidget: 'Onbekende widget: {{name}}'
   },
   UserProfile: {
     ChangePassword: 'Wachtwoord wijzigen',
@@ -1537,7 +1605,8 @@ export default {
     PhoneInputLabelWithoutSMS: 'Telefoonnummer',
     SavePhone: 'Telefoon opslaan',
     PhoneAlreadyExists: 'Dit telefoonnummer is al in gebruik',
-    TextWaitForCode: 'Wacht op de e-mail en voer de code in het veld hieronder in:',
+    TextWaitForCode:
+      'Wacht op de e-mail die naar {{email}} is verzonden en voer de code in het veld hieronder in:',
     TextWaitForSMSCode: 'Wacht op de sms en voer de code in het veld hieronder in:',
     SendMail: 'E-mail verzenden',
     ValidationFalse: 'Codevalidatie mislukt',
@@ -1645,6 +1714,7 @@ export default {
     BackToInbox: 'Terug'
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'Executiedocument bekijken',
     FileName: 'Document',
     FileDate: 'Datum',
     Download: 'Downloaden',
@@ -1663,7 +1733,8 @@ export default {
     fileSize: 'Grootte',
     bytes: 'byte',
     DownloadFileP7S: 'P7S downloaden',
-    download: 'Acties'
+    download: 'Acties',
+    Unnamed: 'Naamloos'
   },
   SignerListComponent: {
     EmptySignerList: 'De lijst met ondertekenaars is leeg'
@@ -1676,7 +1747,9 @@ export default {
     ImportFromFile: 'Importeren uit bestand',
     Upload: 'Uploaden',
     Import: 'Importeren',
-    Export: 'Exporteren'
+    Export: 'Exporteren',
+    ImportDescription: 'Instellingen uit een bestand laden',
+    ExportDescription: 'Instellingen in een bestand opslaan'
   },
   PageTitles: {
     InboxTitle: 'Bestelde diensten',
@@ -1792,7 +1865,8 @@ export default {
     Cancel: 'Annuleren',
     Delete: 'Verwijderen',
     WorkflowNamePlaceholder: 'Zoeken op tagnaam',
-    SearchByTagName: 'Tagnaam'
+    SearchByTagName: 'Tagnaam',
+    TagPreview: 'Tekst van de tag'
   },
   ElasticSettings: {
     FirstPage: 'Eerste',
@@ -1851,7 +1925,9 @@ export default {
     CreatedDate: 'Aanmaakdatum',
     UpdatedDate: 'Updatedatum',
     FromUpdatedAt: 'Vanaf Updatedatum',
-    ToUpdatedAt: 'Tot Updatedatum'
+    ToUpdatedAt: 'Tot Updatedatum',
+    maxDateMessage: 'De datum ligt na de laatst toegestane datum',
+    invalidDateMessage: 'Ongeldige datumnotatie'
   },
   DebugTools: {
     AuthTools: 'Autorisatie',
@@ -1889,7 +1965,9 @@ export default {
     MockInitError: 'Mocks zijn niet geconfigureerd',
     SelectedMockSingle: 'Momenteel geselecteerde mock: {{mock}}',
     SelectedMocks: 'Momenteel geselecteerde mocks: {{mocks}}',
-    NoSelectedMocks: 'Momenteel zijn er geen mocks geselecteerd'
+    NoSelectedMocks: 'Momenteel zijn er geen mocks geselecteerd',
+    CheckValidFunctionTitle: 'Functie',
+    Rebuild: 'Opnieuw opbouwen'
   },
   UnitsListPage: {
     Journal: 'Rolwijzigingen',
@@ -1903,8 +1981,9 @@ export default {
     ImportUnits: 'Importeren',
     ExportUnits: 'Exporteren',
     OverwriteUnitsConfirmation: 'Eenheden met deze ID bestaan al',
-    OverwriteUnitsConfirmationText: 'Weet u zeker dat u bestaande eenheden wilt overschrijven?',
-    OverwriteUnitsConfirmationOne: 'Eenheid met deze ID bestaat al',
+    OverwriteUnitsConfirmationText:
+      'Weet u zeker dat u de bestaande eenheden {{filesInfo}} wilt overschrijven?',
+    OverwriteUnitsConfirmationOne: 'Eenheid {{filesInfo}} bestaat al.',
     OverwriteUnitsConfirmationTextOne:
       'Weet u zeker dat u de bestaande eenheid wilt overschrijven?',
     CreatedAt: 'Aanmaakdatum',
@@ -1924,7 +2003,7 @@ export default {
     BasedOn: 'Basiseenheid',
     name: 'Naam van eenheid',
     ExportUsers: 'Gebruikers exporteren',
-    LoadingCount: 'Aantal laden',
+    LoadingCount: '{{count}} van {{total}} eenheden geladen',
     DownloadProcess: 'Proces downloaden',
     PIB: 'Volledige naam',
     UserId: 'Gebruikers-ID',
@@ -1980,7 +2059,8 @@ export default {
     Trash: 'Prullenbak',
     Tasks: 'Taken',
     Workflow: 'Diensten',
-    OrderedServices: 'Bestelde diensten'
+    OrderedServices: 'Bestelde diensten',
+    AllowTokens: 'Tokens'
   },
   WorkflowCategoryListPage: {
     CreateCategory: 'Aanmaken',
@@ -2335,7 +2415,8 @@ export default {
     Reindex: 'Opnieuw indexeren',
     restartFromPointDescription:
       'Om vanaf een punt opnieuw te starten, moet u processen filteren op één sjabloon',
-    taskTemplateId: 'Taak: {{value}}'
+    taskTemplateId: 'Taak: {{value}}',
+    JournalPageTitle: 'Proceslogboek'
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Rolwijzigingen',
@@ -2415,7 +2496,18 @@ export default {
     EmptyFilters: 'Selecteer filters om het rapport te genereren',
     Ok: 'OK',
     FromShort: 'Van',
-    ToShort: 'Tot'
+    ToShort: 'Tot',
+    ReportTitle: 'Logboek van gebruikersacties',
+    ReportDate: 'Datum',
+    ReportFilters: 'Filters',
+    ReportCount: 'Aantal records',
+    ReportAction: 'Actie',
+    ReportActionTime: 'Datum en tijd',
+    ReportUserName: 'Gebruikersnaam',
+    ReportUserId: 'Gebruikers-ID',
+    ReportDocumentId: 'Identificator',
+    ReportIp: 'IP-adres',
+    ReportPage: '{{page}} van {{pages}}'
   },
   SelectFilterHandler: {
     doing: 'In uitvoering',
@@ -2569,7 +2661,14 @@ export default {
     DismatchRnokpp: 'De ingevoerde ITN komt niet overeen met de ITN van de gebruiker',
     EmptyRnokpp: 'ITN moet worden ingevoerd',
     ...WorkflowProcesses,
-    error: 'Gebruikers niet gevonden'
+    error: 'Gebruikers niet gevonden',
+    AddUserIpn:
+      'Fiscaal nummer, serie en nummer van het paspoort of nummer van de identiteitskaart',
+    AddUserInvalidValue: 'Ongeldige waarde',
+    AddUserOnlyCyrillic:
+      'Alleen Oekraïense letters, koppeltekens en spaties zijn toegestaan',
+    AddUserNeedsLetters: 'Moet letters bevatten',
+    '...WorkflowProcesses': '...Workflowprocessen',
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Servicestatussen',
@@ -2801,7 +2900,82 @@ export default {
     signerListDescription: 'Beschrijving ondertekenaarslijst',
     deleteField: 'Veld verwijderen',
     properties: 'Eigenschappen',
-    readOnlyMessage: 'Ai-Builder draait in beschermde modus.'
+    readOnlyMessage: 'Ai-Builder draait in beschermde modus.',
+    NewPage: 'Nieuwe pagina',
+    AddNewPage: 'Nieuwe pagina toevoegen',
+    AddNewPageHint: 'Klik om een nieuwe pagina toe te voegen',
+    AddPage: 'Pagina toevoegen',
+    UntitledPage: 'Naamloze pagina',
+    HiddenMark: 'Verborgen',
+    ReadOnlyMark: 'Alleen-lezen',
+    NoFormControl: 'Geen formulierelement gevonden voor component: {{component}}',
+    GenerateTechSpec: 'Technische specificatie genereren op basis van het JSON-schema',
+    EditorSettingControlHints: 'Hints voor besturingselementen inschakelen',
+    EditorSettingOptions: 'Editoropties monaco-editor.options',
+    EditorSettingTheme: 'Kleurenthema',
+    EditorSettingSelectOnLineNumbers: 'Klikken op een regelnummer selecteert de hele regel',
+    EditorSettingMinimap: 'Instellingen van de minimap',
+    EditorSettingMinimapEnabled: 'Minimap tonen',
+    EditorSettingMinimapScale: 'Schaal van de minimap',
+    EditorSettingMinimapSlider: 'Wanneer de schuifregelaar van de minimap wordt getoond',
+    EditorSettingScrollBeyondLastLine: 'Voorbij de laatste regel scrollen toestaan',
+    EditorSettingAutomaticLayout: 'Grootte van de editor automatisch aanpassen',
+    EditorSettingLineNumbers: 'Regelnummers tonen',
+    EditorSettingWhitespace: 'Witruimte in de code tonen',
+    EditorSettingControlCharacters: 'Besturingstekens tonen',
+    EditorSettingIndentGuides: 'Inspringhulplijnen tonen',
+    EditorSettingLineHighlight: 'Huidige regel markeren',
+    EditorSettingLineHighlightOnlyWhenFocus: 'Huidige regel alleen markeren als de editor de focus heeft',
+    EditorSettingFinalNewline: 'Nummer van de lege laatste regel tonen',
+    EditorSettingValidationDecorations: 'Fouten in de code tonen',
+    EditorSettingSelectionHighlight: 'Overeenkomsten met de selectie markeren',
+    EditorSettingActiveIndentGuide: 'Actieve inspringhulplijn markeren',
+    EditorSettingActiveLine: 'Actieve regel markeren',
+    EditorSettingCursorBlinking: 'Cursoranimatie',
+    EditorSettingCursorStyle: 'Cursorstijl',
+    EditorSettingCursorWidth: 'Cursorbreedte in pixels',
+    EditorSettingRoundedSelection: 'Hoeken van de selectie afronden',
+    EditorSettingTabSize: 'Tabgrootte in spaties',
+    EditorSettingWordWrap: 'Lange regels laten teruglopen',
+    EditorSettingAutoClosingBrackets: 'Sluithaakjes automatisch toevoegen',
+    EditorSettingAutoClosingQuotes: 'Sluitende aanhalingstekens automatisch toevoegen',
+    EditorSettingFormatOnType: 'Automatisch opmaken tijdens het typen',
+    EditorSettingFormatOnPaste: 'Geplakte code automatisch opmaken',
+    EditorSettingTrimAutoWhitespace: 'Overbodige automatisch toegevoegde witruimte verwijderen',
+    EditorSettingQuickSuggestions: 'Suggesties tonen tijdens het typen',
+    EditorSettingSuggestOnTriggerCharacters: 'Suggesties tonen bij triggertekens (zoals .)',
+    EditorSettingHover: 'Hints tonen bij aanwijzen met de muis',
+    EditorSettingParameterHints: 'Hints voor functieparameters tonen',
+    EditorSettingInlineSuggest: 'Inline-suggesties direct in de tekst',
+    EditorSettingFolding: 'In- en uitklappen van codeblokken toestaan',
+    EditorSettingStickyScroll: 'Blokkoppen vastzetten tijdens het scrollen',
+    EditorSettingFontSize: 'Lettergrootte in pixels',
+    EditorSettingLineHeight: 'Regelhoogte in pixels',
+    EditorOptionOn: 'Aan',
+    EditorOptionOff: 'Uit',
+    EditorOptionAll: 'Alle',
+    EditorOptionAlways: 'Altijd',
+    EditorOptionNever: 'Nooit',
+    EditorOptionOnMouseOver: 'Bij aanwijzen',
+    EditorOptionOnMouseDown: 'Bij ingedrukte muisknop',
+    EditorOptionRelative: 'Relatief',
+    EditorOptionInterval: 'Interval',
+    EditorOptionBoundary: 'Bij grenzen',
+    EditorOptionGutter: 'Kantlijn',
+    EditorOptionLine: 'Regel',
+    EditorOptionEditable: 'Indien bewerkbaar',
+    EditorOptionBlink: 'Knipperen',
+    EditorOptionSmooth: 'Vloeiend',
+    EditorOptionPhase: 'Fase',
+    EditorOptionExpand: 'Uitvouwen',
+    EditorOptionSolid: 'Vast',
+    EditorOptionBlock: 'Blok',
+    EditorOptionLineCursor: 'Streep',
+    EditorOptionUnderline: 'Onderstreping',
+    EditorOptionColumn: 'Bij kolom',
+    EditorOptionBounded: 'Begrensd',
+    EditorOptionLanguageDefined: 'Bepaald door de taal',
+    EditorOptionBeforeWhitespace: 'Vóór witruimte'
   },
   UserIdsFilterHandler: {
     Search: 'Zoeken',
@@ -3035,7 +3209,9 @@ export default {
     FailedStatus: 'Mislukt',
     InProgressStatus: 'In uitvoering',
     UnitMember: 'Eenheden met toegang',
-    Access: 'Toegang'
+    Access: 'Toegang',
+    HtmlTemplate: 'HTML-sjabloon',
+    NoReportData: 'Het rapport bevat geen gegevens'
   },
   DiiaSignForm: {
     DiiaSignFormTitle: 'Diia-app handtekening',
@@ -3051,7 +3227,7 @@ export default {
     DiiaSignFormSuccess: 'Handtekening succesvol toegepast',
     SignDataError: 'Fout',
     Processing: 'Handtekening wordt verwerkt, even geduld...',
-    DiiaSignDocuments: 'Documenten ondertekenen via Diia',
+    DiiaSignDocuments: 'Documenten {{taskName}} ondertekenen via Diia',
     RenewQR: 'QR-code vernieuwen',
     SigningDataError: 'Fout',
     OpenQrButton: 'Open applicatieactie voor ondertekening',
@@ -3106,7 +3282,8 @@ export default {
     name: 'Naam',
     description: 'Beschrijving',
     state: 'Status',
-    Search: 'Mock zoeken'
+    Search: 'Mock zoeken',
+    Users: 'Gebruikers'
   },
   MetricsPage: {
     MetricsPageTitle: 'Statistieken',
@@ -3429,7 +3606,9 @@ export default {
     After: 'Na',
     Update: 'Bijwerken',
     EditorSettings: 'Editor-instellingen',
-    TaskTemplateJsonSchema: 'JSON-schema van taaksjabloon'
+    TaskTemplateJsonSchema: 'JSON-schema van taaksjabloon',
+    DocumentTemplate: 'Documentsjabloon',
+    IsPersonal: 'Persoonlijk'
   },
   BpmnAi: {
     Regenerate: 'Opnieuw genereren',
@@ -3467,7 +3646,9 @@ export default {
       'Controleer de gegenereerde code. Gebruik de knop Invoegen om de code op de cursorpositie te plaatsen of de knop Overslaan om naar het volgende BSP-deel te gaan.',
     EmptyStateBottomText:
       'Wanneer alle stappen zijn voltooid, hebt u de eerste versie van uw bedrijfsproces klaar!',
-    TerminateBuilder: 'Beëindigen'
+    TerminateBuilder: 'Beëindigen',
+    Assistant: 'Assistent',
+    Builder: 'Builder'
   },
   ChangePassword: {
     SamePassword: 'Het nieuwe wachtwoord moet verschillen van het oude',
@@ -3779,5 +3960,77 @@ export default {
     helper: 'Tip',
     details: 'Meer over gerechtvaardigd belang',
     block: 'Informatieblok: Bevestiging van gerechtvaardigd belang'
+  },
+  DebugLogs: {
+    DebugLogs: 'Debug en logging',
+    DebugLogsResult: 'Het log verschijnt in de ontwikkelaarsconsole'
+  },
+  FileLibrary: {
+    FileLibrary: 'Bestandsbibliotheek',
+    Root: 'Hoofdmap',
+    AddFolder: 'Map',
+    UploadFiles: 'Uploaden',
+    UploadingFiles: 'Bestanden uploaden',
+    PreparingUpload: 'Upload voorbereiden',
+    UploadProgress: '{{completed}} van {{total}} bestanden geüpload',
+    Folder: 'Map',
+    Name: 'Naam',
+    Type: 'Type',
+    Access: 'Toegang',
+    Actions: 'Acties',
+    Public: 'Openbaar',
+    Private: 'Privé',
+    file: 'Bestand',
+    folder: 'Map',
+    Download: 'Downloaden',
+    Delete: 'Verwijderen',
+    DeleteSelected: 'Selectie verwijderen',
+    DeletePrompt: 'Item verwijderen',
+    DeleteItemDescription: 'Weet u zeker dat u dit item wilt verwijderen?',
+    DeleteSelectedDescription:
+      'Weet u zeker dat u de {{count}} geselecteerde items wilt verwijderen?',
+    PublicLink: 'Openbare link',
+    Link: 'Link',
+    CopiedToClipboard: 'Gekopieerd naar het klembord',
+    Open: 'Openen',
+    Copy: 'Kopiëren',
+    Close: 'Sluiten',
+    Cancel: 'Annuleren',
+    Create: 'Aanmaken',
+    Save: 'Opslaan',
+    Subject: 'Begunstigde',
+    User: 'Gebruiker',
+    Unit: 'Eenheid',
+    UserId: 'Gebruikers-ID',
+    UnitId: 'Eenheid-ID',
+    SearchUser: 'Gebruiker',
+    SearchUnit: 'Eenheid',
+    Permission: 'Recht',
+    Read: 'Lezen',
+    Write: 'Schrijven',
+    Manage: 'Beheren',
+    AddGrant: 'Recht toevoegen',
+  },
+  Address: {
+    RegionOrCapitalCities: 'Oblast, stad Kyiv of Sevastopol',
+    RegionOrKyiv: 'Oblast of stad Kyiv',
+    CityOrDistrict: 'Stad of district',
+    SettlementOrDistrict: 'Plaats of district',
+    Village: 'Dorp of nederzetting',
+    VillageOrCityDistrict: 'Dorp, nederzetting of stadsdeel',
+    CurrentNameHint: 'De naam moet actueel zijn (houd rekening met naamswijzigingen)',
+    StreetType: 'Soort straat',
+    StreetName: 'Straatnaam',
+    StreetNameCharacters: 'Mag alleen Oekraïense letters, cijfers, koppeltekens, spaties en aanhalingstekens bevatten',
+    StreetNameLetters: 'Moet letters bevatten',
+    Building: 'Huisnummer',
+    Block: 'Bouwdeel',
+    PrivateHouse: 'eengezinswoning',
+    ApartmentNumber: 'Appartementnummer',
+    PostalCode: 'Postcode',
+    FindPostalCode: 'Uw postcode vinden',
+    PostalCodeLength: 'Moet 5 cijfers bevatten',
+    MaxLength: 'Mag niet meer dan 10 tekens bevatten',
+    RepeatedDashOrSpace: 'Mag niet meer dan één koppelteken of spatie achter elkaar bevatten'
   }
 };

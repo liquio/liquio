@@ -2,7 +2,10 @@ interface SchemaParams {
   required?: unknown;
 }
 
-export default ({ required }: SchemaParams): Record<string, unknown> => ({
+export default (
+  { required }: SchemaParams,
+  t: (key: string) => string,
+): Record<string, unknown> => ({
   type: 'object',
   properties: {
     ATU: {
@@ -14,19 +17,19 @@ export default ({ required }: SchemaParams): Record<string, unknown> => ({
       properties: {
         region: {
           keyId: 408,
-          description: 'Область, м. Київ або м. Севастополь',
+          description: t('RegionOrCapitalCities'),
         },
         district: {
           keyId: 410,
-          description: 'Місто або район',
+          description: t('CityOrDistrict'),
           sample:
-            "<div style='background: #FFF4D7; padding: 10px 15px 10px 15px'>Назва має бути актуальною (враховуючи перейменування)</div>",
+            `<div style='background: #FFF4D7; padding: 10px 15px 10px 15px'>${t('CurrentNameHint')}</div>`,
         },
         city: {
           keyId: 411,
-          description: 'Село, селище, район міста',
+          description: t('VillageOrCityDistrict'),
           sample:
-            "<div style='background: #FFF4D7; padding: 10px 15px 10px 15px'>Назва має бути актуальною (враховуючи перейменування)</div>",
+            `<div style='background: #FFF4D7; padding: 10px 15px 10px 15px'>${t('CurrentNameHint')}</div>`,
         },
       },
       checkRequired: '(value, step, document, parent) => parent.required',
@@ -39,18 +42,18 @@ export default ({ required }: SchemaParams): Record<string, unknown> => ({
     },
     building: {
       type: 'string',
-      description: 'Будинок',
+      description: t('Building'),
       cleanWhenHidden: true,
       checkValid: [
         {
           isValid:
             '(value, step, document, parent) => value && value.length <= 10',
-          errorText: 'Може містити не більше, ніж 10 символів',
+          errorText: t('MaxLength'),
         },
         {
           isValid:
             '(value, step, document, parent) => value && !/[-]{2,}/.test(value) && !/[ ]{2,}/.test(value) ',
-          errorText: 'Не може містити більше одного дефісу чи пробілу підряд',
+          errorText: t('RepeatedDashOrSpace'),
         },
       ],
       checkRequired:
@@ -59,18 +62,18 @@ export default ({ required }: SchemaParams): Record<string, unknown> => ({
     },
     korpus: {
       type: 'string',
-      description: 'Корпус',
+      description: t('Block'),
       cleanWhenHidden: true,
       checkValid: [
         {
           isValid:
             '(value, step, document, parent) => value && value.length <= 10',
-          errorText: 'Може містити не більше, ніж 10 символів',
+          errorText: t('MaxLength'),
         },
         {
           isValid:
             '(value, step, document, parent) => value && !/[-]{2,}/.test(value) && !/[ ]{2,}/.test(value) ',
-          errorText: 'Не може містити більше одного дефісу чи пробілу підряд',
+          errorText: t('RepeatedDashOrSpace'),
         },
       ],
       checkHidden:
@@ -87,25 +90,25 @@ export default ({ required }: SchemaParams): Record<string, unknown> => ({
       items: [
         {
           id: 'приватний будинок',
-          title: 'приватний будинок',
+          title: t('PrivateHouse'),
         },
       ],
       checkHidden: '(value, step, document, parent) => parent.hidden',
     },
     apt: {
       type: 'string',
-      description: 'Номер квартири',
+      description: t('ApartmentNumber'),
       cleanWhenHidden: true,
       checkValid: [
         {
           isValid:
             '(value, step, document, parent) => value && value.length <= 10',
-          errorText: 'Може містити не більше, ніж 10 символів',
+          errorText: t('MaxLength'),
         },
         {
           isValid:
             '(value, step, document, parent) => value && !/[-]{2,}/.test(value) && !/[ ]{2,}/.test(value) ',
-          errorText: 'Не може містити більше одного дефісу чи пробілу підряд',
+          errorText: t('RepeatedDashOrSpace'),
         },
       ],
       checkRequired:
@@ -115,15 +118,15 @@ export default ({ required }: SchemaParams): Record<string, unknown> => ({
     },
     index: {
       type: 'string',
-      description: 'Індекс',
+      description: t('PostalCode'),
       mask: '99999',
       cleanWhenHidden: true,
       sample:
-        "<div style='display: inline-flex; background: #FFF4D7; padding: 10px 15px 10px 15px'><a href='https://index.ukrposhta.ua/find-post-index' target='_blank' style='color:#000000;'>Дізнатись свій індекс</a></div></div>",
+        `<div style='display: inline-flex; background: #FFF4D7; padding: 10px 15px 10px 15px'><a href='https://index.ukrposhta.ua/find-post-index' target='_blank' style='color:#000000;'>${t('FindPostalCode')}</a></div></div>`,
       checkValid: [
         {
           isValid: '(value, step, document) => value && value.length === 5',
-          errorText: 'Має містити 5 цифр',
+          errorText: t('PostalCodeLength'),
         },
       ],
       checkHidden: '(value, step, document, parent) => parent.hidden',

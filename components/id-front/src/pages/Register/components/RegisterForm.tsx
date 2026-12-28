@@ -17,7 +17,7 @@ import StepLabel from '@mui/material/StepLabel';
 import StepContent from '@mui/material/StepContent';
 import { fourteenYearsAgo, today } from 'helpers/humanDateFormat';
 import normalizeErrors from 'helpers/normalizeErrors';
-import type { ValidationError } from 'helpers/normalizeErrors';
+import toLegacyErrors from 'helpers/toLegacyErrors';
 import CustomDatePicker from 'components/CustomInput/CustomDatePicker';
 import style from 'assets/jss';
 import { legalSchema, personSchema } from 'variables/validateSchemas';
@@ -139,7 +139,7 @@ const RegisterForm = (rawProps: RegisterFormProps) => {
 
       validator(values);
 
-      const errors = normalizeErrors((validator.errors || []) as ValidationError[], t);
+      const errors = normalizeErrors(toLegacyErrors(validator.errors), t);
 
       if (!SHOW_PHONE) delete errors.phone;
       if (EMAIL_OPTIONAL) delete errors.email;

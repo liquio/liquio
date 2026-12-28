@@ -37,7 +37,7 @@ class Settings extends React.Component<SettingsProps> {
             <Typography variant="h5" component="h3">
               {t('Import')}
             </Typography>
-            <Typography component="p">Import description.</Typography>
+            <Typography component="p">{t('ImportDescription')}</Typography>
             <Button variant="contained" color="primary" className={classes.button}>
               {t('ImportFromFile')}
             </Button>
@@ -49,7 +49,7 @@ class Settings extends React.Component<SettingsProps> {
             <Typography variant="h5" component="h3">
               {t('Export')}
             </Typography>
-            <Typography component="p">Export description.</Typography>
+            <Typography component="p">{t('ExportDescription')}</Typography>
             <Button variant="contained" color="primary" className={classes.button}>
               {t('Upload')}
             </Button>

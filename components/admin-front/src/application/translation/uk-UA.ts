@@ -38,6 +38,7 @@ export default {
     UploadFiles: 'Завантажити',
   },
   FileLibrary: {
+    ...ua.FileLibrary,
     FileLibrary: 'Бібліотека файлів',
     Root: 'Корінь',
     AddFolder: 'Папка',
@@ -83,6 +84,7 @@ export default {
     AddGrant: 'Додати право',
   },
   DebugLogs: {
+    ...ua.DebugLogs,
     DebugLogsResult: '☝ Процес логування відбувається в консолі розробника',
     DebugLogs: 'Дебаг та логування',
   },
@@ -110,6 +112,7 @@ export default {
     AcceptBtn: 'Так, видалити',
   },
   KibanaReports: {
+    ...ua.KibanaReports,
     KibanaReports: 'Kibana',
     ReportTemplates: 'Дашборди',
     CreateNew: 'Створити',
@@ -129,6 +132,7 @@ export default {
       'Ви дійсно хочете видалити дашборд? Відновити його вже не буде можливості.',
   },
   WorkflowAdminPage: {
+    ...ua.WorkflowAdminPage,
     EventType: 'Тип події',
     EventSchema: 'Схема події',
     EditForm: 'Форма',
@@ -312,6 +316,7 @@ export default {
     Update: 'оновлення'
   },
   ElasticSettings: {
+    ...ua.ElasticSettings,
     FirstPage: 'Перша',
     LastPage: 'Остання',
     Backward: 'Назад',
@@ -372,6 +377,7 @@ export default {
     ToUpdatedAt: 'До дати оновлення',
   },
   StatisticsPage: {
+    ...ua.StatisticsPage,
     StatisticsPageTitle: 'Статистика процесів',
     Apply: 'Застосувати',
     pending: 'Дочекайтесь, будь ласка, виконання попереднього запиту',
@@ -414,6 +420,7 @@ export default {
       'deadline винесено в окремий пункт для налаштування - "Дедлайн"',
   },
   WorkflowDynamicsPage: {
+    ...ua.WorkflowDynamicsPage,
     WorkflowDynamicsPageTitle: 'Динаміка процесів',
     '1 day': 'День',
     '1 month': 'Місяць',
@@ -434,6 +441,7 @@ export default {
     InvalidDate: 'Невірна дата',
   },
   BpmnAi: {
+    ...ua.BpmnAi,
     Regenerate: 'Перегенерувати',
     Copy: 'Скопіювати',
     Copied: 'Скопійовано',
@@ -473,6 +481,7 @@ export default {
     TerminateBuilder: 'Завершити',
   },
   TranslationsPage: {
+    ...ua.TranslationsPage,
     TranslatesLabel: 'Переклади',
     TranslationsPageTitle: 'Переклади',
     Key: 'Ключ',

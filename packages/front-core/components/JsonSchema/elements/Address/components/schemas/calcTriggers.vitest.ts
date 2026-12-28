@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { calcTriggers } from './separatedRegister';
 import { calcTriggersMulti } from './separatedRegisterMulti';
 
+const clearing = (pairs: [string, string | string[]][]) =>
+  pairs.map(([source, target]) => ({ source, target, calculate: '() => undefined' }));
+
 describe('Address calcTriggers (separatedRegister)', () => {
   it('clears both indexes when isPrivateHouse changes, in a step', () => {
     expect(calcTriggers({ stepName: 's.addr' })[0]).toEqual({
@@ -12,28 +15,32 @@ describe('Address calcTriggers (separatedRegister)', () => {
   });
 
   it('returns the step trigger set with ATU, region, district and city clears', () => {
-    expect(calcTriggers({ stepName: 's' }).map(({ source, target }) => [source, target])).toEqual([
-      ['s.isPrivateHouse', ['s.apt.index', 's.building.index']],
-      ['s.ATU', 's.street'],
-      ['s.region', 's.district'],
-      ['s.region', 's.city'],
-      ['s.region', 's.street'],
-      ['s.district', 's.city'],
-      ['s.district', 's.street'],
-      ['s.city', 's.street']
-    ]);
+    expect(calcTriggers({ stepName: 's' })).toStrictEqual(
+      clearing([
+        ['s.isPrivateHouse', ['s.apt.index', 's.building.index']],
+        ['s.ATU', 's.street'],
+        ['s.region', 's.district'],
+        ['s.region', 's.city'],
+        ['s.region', 's.street'],
+        ['s.district', 's.city'],
+        ['s.district', 's.street'],
+        ['s.city', 's.street']
+      ])
+    );
   });
 
   it('returns the array/popup trigger set without the ATU clear', () => {
-    expect(calcTriggers({ stepName: 's', isArray: true }).map(({ source, target }) => [source, target])).toEqual([
-      ['s.isPrivateHouse', ['s.apt.index', 's.building.index']],
-      ['s.region', 's.district'],
-      ['s.region', 's.city'],
-      ['s.region', 's.street'],
-      ['s.district', 's.city'],
-      ['s.district', 's.street'],
-      ['s.city', 's.street']
-    ]);
+    expect(calcTriggers({ stepName: 's', isArray: true })).toStrictEqual(
+      clearing([
+        ['s.isPrivateHouse', ['s.apt.index', 's.building.index']],
+        ['s.region', 's.district'],
+        ['s.region', 's.city'],
+        ['s.region', 's.street'],
+        ['s.district', 's.city'],
+        ['s.district', 's.street'],
+        ['s.city', 's.street']
+      ])
+    );
   });
 
   it('returns the same set for a popup as for an array', () => {
@@ -77,5 +84,13 @@ describe('Address calcTriggersMulti (separatedRegisterMulti)', () => {
       ['s.homeDistrict', 's.homeStreet', '() => undefined'],
       ['s.homeCity', 's.homeStreet', '() => undefined']
     ]);
+  });
+
+  it('returns the same set for a popup as for an array', () => {
+    const params = { stepName: 's', addressName: 'home' };
+
+    expect(calcTriggersMulti({ ...params, isPopup: true })).toStrictEqual(
+      calcTriggersMulti({ ...params, isArray: true })
+    );
   });
 });

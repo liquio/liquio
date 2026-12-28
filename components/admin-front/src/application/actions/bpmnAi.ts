@@ -2,10 +2,11 @@ import * as api from 'services/api';
 import { addError } from 'actions/error';
 import { getQueryLangParam } from 'actions/auth';
 import { getConfig } from 'core/helpers/configLoader';
+import readLanguageCode from 'helpers/readLanguageCode';
 
 type Dispatch = (action: unknown) => unknown;
 
-const DEFAULT_LANGUAGE = 'ua';
+const DEFAULT_LANGUAGE = 'en';
 
 const BPMN_AI_PROXY_ROUTE = 'bpmn-ai-proxy';
 
@@ -23,22 +24,11 @@ const SEND_SCHEMA_TO_GENERATE_TECH_SPECS = 'AI_SEND_SCHEMA_TO_GENERATE_TECH_SPEC
 const SET_EXTERNAL_COMMAND = 'AI_SET_EXTERNAL_COMMAND';
 
 function customHeaders() {
-  const config = getConfig();
-
-  let currentLanguage = getQueryLangParam() || config?.defaultLanguage || DEFAULT_LANGUAGE;
-
-  switch (currentLanguage) {
-    case 'eng':
-      currentLanguage = 'en';
-      break;
-    case 'uk-UA':
-    case 'uk':
-      currentLanguage = DEFAULT_LANGUAGE;
-      break;
-  }
+  const language = getQueryLangParam() || readLanguageCode(getConfig()?.defaultLanguage) || DEFAULT_LANGUAGE;
 
   return {
-    'x-custom-lang': currentLanguage
+    // The AI service calls Ukrainian `ua`
+    'x-custom-lang': language === 'uk' ? 'ua' : language
   };
 }
 

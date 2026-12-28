@@ -1,5 +1,6 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
+import { useTranslate } from 'react-translate';
 import _ from 'lodash/fp';
 import objectPath from 'object-path';
 import { jsonSchemaInjection } from 'actions/documentTemplate';
@@ -82,6 +83,8 @@ const SeparatedRegister = ({
 }: SeparatedRegisterProps) => {
   const { inject = null } = schema;
   const dispatch = useDispatch();
+  // Not an effect dependency: a language change reloads the page
+  const t = useTranslate('Address');
 
   React.useEffect(() => {
     try {
@@ -102,7 +105,7 @@ const SeparatedRegister = ({
             indexHidden,
             hiddenFunction: (schema as { checkHidden?: unknown })?.checkHidden,
             requiredFunction: (schema as { checkRequired?: unknown })?.checkRequired,
-          })
+          }, t)
         : defaultSchema({
             stepName: newStep,
             withNamedObjects,
@@ -114,7 +117,7 @@ const SeparatedRegister = ({
             indexHidden,
             hiddenFunction: (schema as { checkHidden?: unknown })?.checkHidden,
             requiredFunction: (schema as { checkRequired?: unknown })?.checkRequired,
-          });
+          }, t);
 
       const evaluatedCalcTriggers = multiAddress
         ? calcTriggersMulti({

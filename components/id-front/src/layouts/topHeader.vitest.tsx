@@ -51,8 +51,7 @@ describe('layouts/topHeader', () => {
     const { container } = renderLayout({ isGreeting: true });
     const link = container.querySelector('#id-top-header-link-logo');
     expect(link).toHaveAttribute('href', '/');
-    // `Layout.LOGO` is missing from the English translations (Batch C drift), so the key shows.
-    expect(link).toHaveAttribute('aria-label', 'Layout.LOGO');
+    expect(link).toHaveAttribute('aria-label', 'Go to home page');
   });
 
   it('applies the greeting classes to the body and the wrapper', () => {
@@ -87,8 +86,7 @@ describe('layouts/topHeader', () => {
   it('opens and closes the video dialog when the theme enables useVideoHelp', () => {
     flags.useVideoHelp = true;
     const { getByRole, queryByRole, container } = renderLayout();
-    // `Layout.VIDEO_HELP` is missing from the English translations too.
-    const button = getByRole('button', { name: /Layout\.VIDEO_HELP/ });
+    const button = getByRole('button', { name: /Video help/ });
     expect(queryByRole('dialog')).toBeNull();
     fireEvent.click(button);
     expect(getByRole('dialog')).toBeInTheDocument();

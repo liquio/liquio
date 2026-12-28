@@ -115,13 +115,15 @@ export const getPaymentInfo = (id: string | number, body: unknown) => (dispatch:
       dispatch(addError(new Error(exists.length ? message : 'FailGettingPaymentInfo')));
     } else if (isJson(message)) {
       const messageJson = JSON.parse(message);
-      const { fieldErrors, error_message } = messageJson;
+      const { fieldErrors } = messageJson;
       const string = (fieldErrors || []).map(({ errorMessage }: { errorMessage: string }) => errorMessage).join('\n');
       const undefinedMessage = messageJson.errorMessage || JSON.stringify(messageJson);
-      const fullMessage = string
-        ? `Помилка провайдера оплати: ${messageJson.errorMessage} - ${string} `
-        : `Помилка провайдера оплати: ${undefinedMessage}`;
-      dispatch(addError(new Error(fullMessage || error_message)));
+      const providerMessage = string ? `${messageJson.errorMessage} - ${string}` : undefinedMessage;
+      dispatch(
+        addError(
+          Object.assign(new Error('PaymentProviderError'), { data: { message: providerMessage } })
+        )
+      );
     }
     Sentry.captureException(error);
   });

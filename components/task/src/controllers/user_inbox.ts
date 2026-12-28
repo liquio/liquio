@@ -2,10 +2,26 @@ import { matchedData } from 'express-validator';
 
 import { Controller } from './controller';
 import { UserInboxModel } from '../models/user_inbox';
+import { UserInboxEntity } from '../entities/user_inbox';
 import { DownloadToken } from '../lib/download_token';
 import { StorageService } from '../services/storage';
 import { Eds } from '../lib/eds';
 import { getLog, getModels } from '../lib/context';
+
+interface InboxAttachment {
+  link: string;
+  hasP7sSignature?: boolean;
+  downloadToken?: string;
+}
+
+interface InboxListItem extends UserInboxEntity {
+  fileType?: string;
+  signature?: unknown;
+  hasP7sSignature?: boolean;
+  downloadToken?: string;
+  generatedAttachments?: InboxAttachment[];
+  metaToSave?: Record<string, unknown>;
+}
 
 /**
  * User inbox controller.
@@ -67,102 +83,7 @@ export class UserInboxController extends Controller {
 
     try {
       if (Array.isArray(userInboxesEntities.data)) {
-        // Check if all meta info exists.
-        const checkAllMetaInfoExists = (v) =>
-          !!(v.meta.fileType && v.meta.generatedAttachments && v.meta.generatedAttachments.every((a) => !!a.link) && v.meta.fileId); // Add more checks in future if new calculated fields used.
-
-        // Create meta to save if need it.
-        userInboxesEntities.data.forEach((v) => {
-          if (!checkAllMetaInfoExists(v)) {
-            v.metaToSave = {};
-          }
-        });
-
-        let documents;
-        try {
-          const documentsPromises = userInboxesEntities.data.map((v) =>
-            checkAllMetaInfoExists(v) ? null : getModels().document.findById(v.documentId),
-          );
-          documents = (await Promise.all(documentsPromises)).filter(Boolean);
-
-          // Add field fileType to userInboxesEntities.data
-          userInboxesEntities.data.forEach((v) => {
-            v.fileType = checkAllMetaInfoExists(v) ? v.meta.fileType : documents.find((d) => d.id === v.documentId).fileType;
-          });
-        } catch (error) {
-          getLog().save('get-file-type-error', { error: (error && error.message) || error }, 'warn');
-        }
-
-        const documentSignaturesPromises = userInboxesEntities.data.map((v) =>
-          checkAllMetaInfoExists(v) ? null : (getModels().documentSignature.getByDocumentId as any)(v.documentId),
-        );
-        const documentSignatures = (await Promise.all(documentSignaturesPromises)).filter(Boolean);
-
-        const documentAttachmentsPromises = userInboxesEntities.data.map((v) =>
-          checkAllMetaInfoExists(v) ? null : getModels().documentAttachment.getByDocumentId(v.documentId),
-        );
-        const documentAttachments = (await Promise.all(documentAttachmentsPromises)).filter(Boolean);
-        const generatedAttachments = documentAttachments.map((v) => v.filter((a) => a.isGenerated));
-
-        const fileIds = documents.map((v) => v.fileId);
-        for (let i = 0; i < generatedAttachments.length; i++) {
-          const links = generatedAttachments[i].map((v) => v.link);
-          fileIds.push(...links);
-        }
-
-        const p7sMeta = fileIds.length > 0 ? await this.storageService.provider.getP7sMetadata(fileIds) : [];
-
-        // Add signature info.
-        for (let i = 0; i < userInboxesEntities.data.length; i++) {
-          if (checkAllMetaInfoExists(userInboxesEntities.data[i])) {
-            userInboxesEntities.data[i].signature = userInboxesEntities.data[i].meta.signature;
-          } else {
-            let signatureInfo;
-            try {
-              const docSignature = documentSignatures.find((el) => el[0] && el[0].documentId === userInboxesEntities.data[i].documentId);
-              const signaturesInfoParse = docSignature && docSignature[0] && docSignature[0].signature ? JSON.parse(docSignature[0].signature) : [];
-              const signature = signaturesInfoParse && signaturesInfoParse[0];
-              signatureInfo = signature && (await this.eds.getSignatureInfo(signature));
-            } catch (error) {
-              getLog().save('user-inbox-get-signature-info-error', { error: (error && error.message) || error }, 'warn');
-            }
-            userInboxesEntities.data[i].signature = signatureInfo;
-          }
-
-          userInboxesEntities.data[i].hasP7sSignature =
-            userInboxesEntities.data[i].meta.hasP7sSignature ?? p7sMeta.some((v) => v.file_id === documents[i].fileId);
-
-          userInboxesEntities.data[i].downloadToken = this.downloadToken.generate(
-            userInboxesEntities.data[i].meta.fileId || documents.find((d) => d.id === userInboxesEntities.data[i].documentId).fileId,
-            userId,
-          );
-
-          userInboxesEntities.data[i].generatedAttachments =
-            userInboxesEntities.data[i].meta.generatedAttachments ||
-            generatedAttachments.find((v) => v && v[0]?.documentId === userInboxesEntities.data[i].documentId) ||
-            [];
-
-          for (const generatedAttachment of userInboxesEntities.data[i].generatedAttachments) {
-            if (typeof generatedAttachment.hasP7sSignature === 'undefined') {
-              generatedAttachment.hasP7sSignature = p7sMeta.some((v) => v.file_id === generatedAttachment.link);
-            }
-            generatedAttachment.downloadToken = this.downloadToken.generate(generatedAttachment.link, userId);
-          }
-
-          // Update meta if need it.
-          if (userInboxesEntities.data[i].metaToSave) {
-            userInboxesEntities.data[i].metaToSave.hasP7sSignature = userInboxesEntities.data[i].hasP7sSignature;
-            userInboxesEntities.data[i].metaToSave.signature = userInboxesEntities.data[i].signature;
-            userInboxesEntities.data[i].metaToSave.fileType = userInboxesEntities.data[i].fileType;
-            userInboxesEntities.data[i].metaToSave.fileId = documents.find((d) => d.id === userInboxesEntities.data[i].documentId).fileId;
-            userInboxesEntities.data[i].metaToSave.generatedAttachments = (userInboxesEntities.data[i].generatedAttachments || []).map((a) => ({
-              ...a,
-              downloadToken: undefined,
-            }));
-
-            this.userInboxModel.setMeta(userInboxesEntities.data[i].id, userInboxesEntities.data[i].metaToSave, { silent: true });
-          }
-        }
+        await this.addFileInfo(userInboxesEntities.data, userId);
       }
     } catch (error) {
       getLog().save('user-inbox-controller|get-all|prepare-error', { error: error?.toString(), stack: error.stack }, 'error');
@@ -170,6 +91,93 @@ export class UserInboxController extends Controller {
     }
 
     this.responseData(res, userInboxesEntities, true);
+  }
+
+  /**
+   * Adds file info to the inboxes of the list. Everything is matched by document or file ID:
+   * cached inboxes skip the lookups, so positions in the page don't line up with their results.
+   */
+  private async addFileInfo(inboxes: InboxListItem[], userId: string): Promise<void> {
+    const files = (await Promise.all(inboxes.map((inbox) => this.findInboxFile(inbox)))).filter(Boolean);
+
+    const unflaggedFileIds: string[] = [];
+    for (const { inbox, fileId } of files) {
+      if (inbox.meta.hasP7sSignature == null) {
+        unflaggedFileIds.push(fileId);
+      }
+      unflaggedFileIds.push(...inbox.generatedAttachments.filter((a) => a.hasP7sSignature === undefined).map((a) => a.link));
+    }
+    const p7sFileIds = await this.getP7sFileIds(unflaggedFileIds.filter(Boolean));
+
+    for (const { inbox, fileId, isCached } of files) {
+      inbox.signature = isCached ? inbox.meta.signature : await this.getSignatureInfo(inbox.documentId);
+      inbox.hasP7sSignature = inbox.meta.hasP7sSignature ?? p7sFileIds.has(fileId);
+      inbox.downloadToken = this.downloadToken.generate(fileId, userId);
+      for (const attachment of inbox.generatedAttachments) {
+        attachment.hasP7sSignature ??= p7sFileIds.has(attachment.link);
+        attachment.downloadToken = this.downloadToken.generate(attachment.link, userId);
+      }
+
+      if (!isCached) {
+        this.saveMeta(inbox, fileId);
+      }
+    }
+  }
+
+  /**
+   * Finds the file of an inbox and its generated attachments. Resolves to nothing for an inbox whose document
+   * is missing or has no file: it stays in the list, without file info and without caching.
+   */
+  private async findInboxFile(inbox: InboxListItem): Promise<{ inbox: InboxListItem; fileId: string; isCached: boolean } | undefined> {
+    const { meta } = inbox;
+    // Add more checks in future if new calculated fields used.
+    const isCached = !!(meta.fileType && meta.generatedAttachments?.every((a) => !!a.link) && meta.fileId);
+    const document = isCached ? undefined : await getModels().document.findById(inbox.documentId);
+
+    if (!isCached && !document?.fileId) {
+      inbox.hasP7sSignature = false;
+      inbox.generatedAttachments = [];
+      return;
+    }
+
+    inbox.fileType = isCached ? meta.fileType : document.fileType;
+    inbox.generatedAttachments =
+      meta.generatedAttachments || (await getModels().documentAttachment.getByDocumentId(inbox.documentId)).filter((a) => a.isGenerated);
+
+    return { inbox, fileId: isCached ? meta.fileId : document.fileId, isCached };
+  }
+
+  private async getSignatureInfo(documentId: string): Promise<unknown> {
+    const [documentSignature] = await getModels().documentSignature.getByDocumentId(documentId);
+
+    try {
+      const [signature] = documentSignature?.signature ? JSON.parse(documentSignature.signature) || [] : [];
+      return signature && (await this.eds.getSignatureInfo(signature));
+    } catch (error) {
+      getLog().save('user-inbox-get-signature-info-error', { error: (error && error.message) || error }, 'warn');
+    }
+  }
+
+  private async getP7sFileIds(fileIds: string[]): Promise<Set<string>> {
+    const p7sMeta = fileIds.length > 0 ? await this.storageService.provider.getP7sMetadata(fileIds) : [];
+    return new Set(p7sMeta.map((v) => v.file_id));
+  }
+
+  /**
+   * Caches the calculated file info in the background: the list is complete without it.
+   */
+  private saveMeta(inbox: InboxListItem, fileId: string): void {
+    inbox.metaToSave = {
+      hasP7sSignature: inbox.hasP7sSignature,
+      signature: inbox.signature,
+      fileType: inbox.fileType,
+      fileId,
+      generatedAttachments: inbox.generatedAttachments.map((a) => ({ ...a, downloadToken: undefined })),
+    };
+
+    this.userInboxModel.setMeta(inbox.id, inbox.metaToSave, { silent: true }).catch((error: Error) => {
+      getLog().save('user-inbox-set-meta-error', { id: inbox.id, error: error?.message }, 'warn');
+    });
   }
 
   /**

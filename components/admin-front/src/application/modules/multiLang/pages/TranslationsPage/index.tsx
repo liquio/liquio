@@ -175,6 +175,7 @@ const TranslationsPage = ({ loading: loadingProp, location, title }: Translation
           darkTheme: true,
           variant: 'outlined',
           description: t('langCode'),
+          pattern: '^[A-Za-z]{2}$',
           noMargin: true
         }
       },
@@ -245,7 +246,7 @@ const TranslationsPage = ({ loading: loadingProp, location, title }: Translation
     try {
       await dispatch(
         createLanguage({
-          code: langCode?.langCode,
+          code: (langCode.langCode as string).toLowerCase(),
           name: {},
           isActive: true
         }) as never

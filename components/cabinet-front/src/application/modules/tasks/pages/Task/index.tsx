@@ -330,13 +330,20 @@ class TaskPage extends ModulePage<TaskPageProps> {
     return result;
   };
 
+  // `t` returns `TaskPage.<message>` for a message it has no text for
+  translateKnown = (message: string, fallback: string): string => {
+    const translation = this.props.t(message);
+
+    return translation === `TaskPage.${message}` ? fallback : translation;
+  };
+
   componentGetTitle = (): string => {
     const { error } = this.state;
     const { t, taskScreens } = this.props;
     const { template, stepId, taskId } = propsToData(this.props) as TaskPageData;
 
     if (error) {
-      return isCyrillic(error.message) ? error.message : t(error.message);
+      return this.translateKnown(error.message, error.message);
     }
 
     if (!template || !template.jsonSchema.properties) {
@@ -645,8 +652,7 @@ class TaskPage extends ModulePage<TaskPageProps> {
     this.checkDraftExpiredDate(task as TaskEntity);
 
     if (task instanceof Error) {
-      const translatedMessage = t(task.message);
-      const message = isCyrillic(translatedMessage) ? translatedMessage : t('ErrorLoadingTasks');
+      const message = this.translateKnown(task.message, t('ErrorLoadingTasks'));
 
       this.setState({ error: new Error(message) });
       return;

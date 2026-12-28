@@ -347,7 +347,7 @@ const PdfDocument = ({ file, customToolbar = null, open = true, withPrint = fals
               {renderDocument()}
               {isMobile && (numPages as number) > 1 && (
                 <div className={classes.pageNumber}>
-                  {currentPageOnScroll} з {numPages}
+                  {t('PdfPreviewPageOfTotal', { page: currentPageOnScroll, total: numPages as number })}
                 </div>
               )}
             </div>

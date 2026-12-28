@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import _ from 'lodash/fp';
 
+import de from './de-DE';
 import en from './en-GB';
 import fr from './fr-FR';
+import nl from './nl-NL';
 import uk from './uk-UA';
 
 type Module = typeof import('./index');
@@ -119,6 +121,8 @@ describe('translations/index', () => {
       ['uk', uk, 'uk'],
       ['ua', uk, 'uk'],
       ['fr', fr, 'fr'],
+      ['de', de, 'de'],
+      ['nl', nl, 'nl'],
     ])('returns the texts of the language "%s"', async (cookie, texts, language) => {
       const { default: getTranslations, getLanguage } = await load({ cookie });
       expect(getTranslations('liquio')).toEqual(_.merge(en, texts));
@@ -131,7 +135,16 @@ describe('translations/index', () => {
       expect(getLanguage()).toBe('uk');
     });
 
-    it.each(['en-GB', 'de', 'xx', '', undefined])('returns English for the language "%s"', async (cookie) => {
+    it.each([
+      ['de-DE', de, 'de'],
+      ['nl-NL', nl, 'nl'],
+    ])('returns the texts for a configured "%s"', async (configLang, texts, language) => {
+      const { default: getTranslations, getLanguage } = await load({ configLang });
+      expect(getTranslations()).toEqual(_.merge(en, texts));
+      expect(getLanguage()).toBe(language);
+    });
+
+    it.each(['en-GB', 'es', 'xx', '', undefined])('returns English for the language "%s"', async (cookie) => {
       const { default: getTranslations, getLanguage } = await load({ cookie });
       expect(getTranslations()).toEqual(en);
       expect(getLanguage()).toBe('en');
@@ -151,10 +164,10 @@ describe('translations/index', () => {
     });
 
     it('does not mutate the locale objects', async () => {
-      const before = JSON.stringify([en, uk, fr]);
+      const before = JSON.stringify([en, uk, fr, de, nl]);
       const { default: getTranslations } = await load({ cookie: 'uk' });
       getTranslations('bpmn');
-      expect(JSON.stringify([en, uk, fr])).toBe(before);
+      expect(JSON.stringify([en, uk, fr, de, nl])).toBe(before);
     });
 
     it('lets the query string choose the language end to end', async () => {

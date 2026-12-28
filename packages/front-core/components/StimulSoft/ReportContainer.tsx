@@ -5,6 +5,7 @@ import scriptLoader, { cssLoader } from 'helpers/scriptLoader';
 import Preloader from 'components/Preloader';
 import uk from 'components/StimulSoft/localization/uk.xml';
 import { getConfig } from 'helpers/configLoader';
+import { getAppLanguage } from 'helpers/localization';
 
 const useStyles = makeStyles(() => ({
   root: {
@@ -44,12 +45,17 @@ const ReportContainer = ({ init }: ReportContainerProps) => {
         await scriptLoader('/js/stimulsoft/stimulsoft.viewer.js');
         await scriptLoader('/js/stimulsoft/stimulsoft.designer.js');
 
-        window.Stimulsoft.Base.Localization.StiLocalization.addLocalizationFile(
-          uk,
-          false,
-          'uk',
-        );
-        window.Stimulsoft.Base.Localization.StiLocalization.cultureName = 'uk';
+        // Only the Ukrainian file is shipped; every other language gets the built-in English.
+        const isUkrainian = getAppLanguage(config?.defaultLanguage) === 'uk';
+
+        if (isUkrainian) {
+          window.Stimulsoft.Base.Localization.StiLocalization.addLocalizationFile(
+            uk,
+            false,
+            'uk',
+          );
+        }
+        window.Stimulsoft.Base.Localization.StiLocalization.cultureName = isUkrainian ? 'uk' : 'en';
         window.Stimulsoft.Base.StiLicense.Key = (
           config?.reports as { stimulsoftLicenseKey?: string } | undefined
         )?.stimulsoftLicenseKey;

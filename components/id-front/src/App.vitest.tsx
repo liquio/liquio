@@ -8,8 +8,10 @@ import { legacy_createStore as createStore } from 'redux';
 
 import reducers from 'reducers';
 import App from './App';
+import de from 'variables/translations/de-DE';
 import en from 'variables/translations/en-GB';
 import fr from 'variables/translations/fr-FR';
+import nl from 'variables/translations/nl-NL';
 import uk from 'variables/translations/uk-UA';
 import { deleteCookieForTests } from './testHelpers/cookies';
 
@@ -98,6 +100,10 @@ describe('App', () => {
     ['uk', 'uk', uk],
     ['ua', 'uk', uk],
     ['fr', 'fr', fr],
+    ['de', 'de', de],
+    ['de-DE', 'de', de],
+    ['nl', 'nl', nl],
+    ['nl-NL', 'nl', nl],
   ])('renders translated texts for "%s"', async (defaultLanguage, language, texts) => {
     mockedConfig.mockReturnValue({ application: {}, APP_TITLE: 'Liquio', defaultLanguage });
     const Page = translate('App')(({ t }: { t: Translate }) => <p>{t('PageNotFound')}</p>);
@@ -143,13 +149,22 @@ describe('App', () => {
       expect(await renderCalendar({ defaultLanguage: 'fr' })).toMatch(/mars 2020/i);
     });
 
+    it.each([
+      ['de', /März 2020/],
+      ['de-DE', /März 2020/],
+      ['nl', /maart 2020/],
+      ['nl-NL', /maart 2020/],
+    ])('renders the month in the language of "%s"', async (defaultLanguage, month) => {
+      expect(await renderCalendar({ defaultLanguage })).toMatch(month);
+    });
+
     it('follows the language cookie over the configured default', async () => {
       document.cookie = 'lang=uk';
       expect(await renderCalendar({ defaultLanguage: 'en' })).toMatch(/березень 2020/i);
     });
 
     it('renders English for a language without texts', async () => {
-      expect(await renderCalendar({ defaultLanguage: 'de' })).toContain('March 2020');
+      expect(await renderCalendar({ defaultLanguage: 'es' })).toContain('March 2020');
     });
   });
 });

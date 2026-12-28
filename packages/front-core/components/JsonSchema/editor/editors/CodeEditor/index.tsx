@@ -20,7 +20,7 @@ import saveAs from 'file-saver';
 import { makeStyles } from '@mui/styles';
 
 import { UserSettingsButton } from 'components/UserSettings';
-import editorSettingsSchema from 'components/Editor/variables/editorSettingsSchema.json';
+import getEditorSettingsSchema from 'components/Editor/variables/getEditorSettingsSchema';
 import SettingsIcon from '@mui/icons-material/Settings';
 
 import classNames from 'classnames';
@@ -69,6 +69,7 @@ export const CodeEditor = ({
 }: CodeEditorProps) => {
   const classes = useStyles();
   const dispatch = useDispatch();
+  const t = useTranslate('JsonSchemaEditor');
 
   const [bpmnAiOpen, setBpmnAiOpen] = useState(false);
   const [updateLayout, setUpdateLayout] = useState(false);
@@ -113,7 +114,7 @@ export const CodeEditor = ({
     if (!editor.getAction('generateTechSpecByJSONSchema')) {
       editor.addAction({
         id: 'generateTechSpecByJSONSchema',
-        label: 'Generate tech-specification by JSON-schema',
+        label: t('GenerateTechSpec'),
         contextMenuGroupId: 'navigation',
         contextMenuOrder: 1.6,
         run: async () => {
@@ -275,7 +276,7 @@ CodeEditor.Settings = () => {
       part="editor"
       title={t('EditorSettings')}
       icon={<SettingsIcon />}
-      schema={editorSettingsSchema || {}}
+      schema={getEditorSettingsSchema(t)}
       defaults={{
         controlHintsEnabled: true
       }}

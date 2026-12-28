@@ -1,6 +1,7 @@
 /* eslint-disable react/jsx-props-no-spreading */
 import React, { Fragment } from 'react';
 import objectPath from 'object-path';
+import { useTranslate } from 'react-translate';
 import { ButtonBase, Typography } from '@mui/material';
 import withStyles, { WithStyles } from '@mui/styles/withStyles';
 import FieldName from 'components/JsonSchema/elements/Popup/components/FieldName';
@@ -83,6 +84,27 @@ interface PopupState {
   open?: boolean;
 }
 
+interface AddItemButtonProps {
+  text?: string;
+  classes: Record<keyof typeof styles, string>;
+  onClick: () => void;
+}
+
+// Separate component, because `Popup` has no translator of its own.
+const AddItemButton = ({ text, classes, onClick }: AddItemButtonProps) => {
+  const t = useTranslate('Elements');
+  const label = text ?? t('OpenPopup');
+
+  return (
+    <ButtonBase className={classes.button} onClick={onClick} aria-label={label}>
+      <AddCircleOutlineIcon className={classes.icnBtn} />
+      <Typography variant="caption" className={classes.text}>
+        {label}
+      </Typography>
+    </ButtonBase>
+  );
+};
+
 class Popup extends React.Component<PopupProps, PopupState> {
   static defaultProps = {
     value: {},
@@ -110,7 +132,6 @@ class Popup extends React.Component<PopupProps, PopupState> {
     handleDeleteItem: null,
     popupDeleteArrayItem: false,
     isAddButton: false,
-    addItemText: 'Open',
     handleDeleteCallBack: null,
   };
 
@@ -393,16 +414,7 @@ class Popup extends React.Component<PopupProps, PopupState> {
         noMargin={noMargin}
       >
         {isAddButton ? (
-          <ButtonBase
-            className={classes.button}
-            onClick={this.handleClickOpen}
-            aria-label={addItemText}
-          >
-            <AddCircleOutlineIcon className={classes.icnBtn} />
-            <Typography variant="caption" className={classes.text}>
-              {addItemText}
-            </Typography>
-          </ButtonBase>
+          <AddItemButton text={addItemText} classes={classes} onClick={this.handleClickOpen} />
         ) : (
           <Wrapper
             {...(this.props as unknown as Record<string, unknown>)}

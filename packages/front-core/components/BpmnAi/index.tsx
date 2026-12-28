@@ -1889,7 +1889,7 @@ const BpmnAi = ({
           classes={{ root: classes.tabsRoot, indicator: classes.tabsIndicator }}
         >
           <Tab
-            label="Assistant"
+            label={t('Assistant')}
             disabled={loading}
             icon={
               <AssistantIcon
@@ -1904,7 +1904,7 @@ const BpmnAi = ({
             value={1}
           />
           <Tab
-            label="Builder"
+            label={t('Builder')}
             disabled={loading}
             icon={
               <BuilderIcon

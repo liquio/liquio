@@ -451,6 +451,48 @@ describe('User inbox', () => {
       expect(second.body.data[0].fileType).toBe('application/pdf');
     });
 
+    const sentInbox = async (fileId: string) => {
+      const task = await finishedTask({ workflowCreator: true }, fileId);
+      await inboxBusiness().sendToInboxesIfNeedIt(task);
+      await ctx.app.waitFor(async () => (await ctx.app.model('userInbox').count({ where: { document_id: task.documentId } })) === 1);
+      return task;
+    };
+
+    const storedMeta = async (documentId: string) => (await ctx.app.model('userInbox').findOne({ where: { document_id: documentId } })).meta;
+
+    it('matches P7S info to an uncached inbox that follows a cached one', async () => {
+      // The list is newest first, so the cached inbox is created last.
+      const uncached = await sentInbox('uncached-file');
+      const cached = await sentInbox('cached-file');
+      const meta = { fileId: 'cached-file', fileType: 'application/pdf', hasP7sSignature: false, generatedAttachments: [] };
+      await ctx.app.model('userInbox').update({ meta }, { where: { document_id: cached.documentId } });
+      const storage = (getBusinesses() as any).document.files.host.storageService.provider;
+      jest
+        .spyOn(storage, 'getP7sMetadata')
+        .mockImplementation(async (fileIds: string[]) => fileIds.filter((id) => id === 'uncached-file').map((id) => ({ file_id: id })));
+
+      const response = await as()('get', '/user-inboxes').query({ page: 1, count: 2 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.map((v) => [v.documentId, v.hasP7sSignature])).toEqual([
+        [cached.documentId, false],
+        [uncached.documentId, true],
+      ]);
+      await ctx.app.waitFor(async () => (await storedMeta(uncached.documentId)).hasP7sSignature === true);
+    });
+
+    it('lists an inbox whose document has no file without file info', async () => {
+      const task = await sentInbox('removed-file');
+      await ctx.app.model('document').update({ file_id: null }, { where: { id: task.documentId } });
+
+      const response = await as()('get', '/user-inboxes').query({ page: 1, count: 1 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data[0]).toMatchObject({ documentId: task.documentId, hasP7sSignature: false, generatedAttachments: [] });
+      expect(response.body.data[0]).not.toHaveProperty('downloadToken');
+      expect(await storedMeta(task.documentId)).toEqual({});
+    });
+
     it('counts unread inboxes and marks them as read for the owner only', async () => {
       const task = await finishedTask({ workflowCreator: true });
       await inboxBusiness().sendToInboxesIfNeedIt(task);

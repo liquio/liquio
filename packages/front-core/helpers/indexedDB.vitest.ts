@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+let failRequests = false;
+
 function installFakeIndexedDB() {
   const stores = new Map<string, Map<string, unknown>>();
 
@@ -7,6 +9,7 @@ function installFakeIndexedDB() {
     const request: Record<string, unknown> = { result: undefined, onsuccess: null, onerror: null };
     queueMicrotask(() => {
       try {
+        if (failRequests) throw new Error('request failed');
         request.result = run();
         (request.onsuccess as (() => void) | null)?.();
       } catch {
@@ -44,6 +47,7 @@ function installFakeIndexedDB() {
 beforeEach(installFakeIndexedDB);
 
 afterEach(() => {
+  failRequests = false;
   delete (globalThis as { indexedDB?: unknown }).indexedDB;
 });
 
@@ -54,5 +58,14 @@ describe('IndexedDBStorage', () => {
     expect(await storage.getItem('a')).toBe(1);
     await storage.removeItem('a');
     expect(await storage.getItem('a')).toBeNull();
+  });
+
+  it('rejects a failed write and read with an English message', async () => {
+    const { default: storage } = await import('helpers/indexedDB');
+    await storage.init();
+    failRequests = true;
+
+    await expect(storage.setItem('a', 1)).rejects.toBe('Failed to save data');
+    await expect(storage.getItem('a')).rejects.toBe('Failed to read data');
   });
 });

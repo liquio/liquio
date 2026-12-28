@@ -5,17 +5,19 @@ import setCookie from 'helpers/setCookie';
 import deleteCookie from 'helpers/deleteCookie';
 import { getConfig } from 'helpers/configLoader';
 import readLanguageCode from './readLanguageCode';
+import de from './de-DE';
 import en from './en-GB';
 import fr from './fr-FR';
+import nl from './nl-NL';
 import uk from './uk-UA';
 import type { Translations } from './types';
 
-export type Language = 'en' | 'uk' | 'fr';
+export type Language = 'en' | 'uk' | 'fr' | 'de' | 'nl';
 
-const translations: Record<Language, Translations> = { en, uk, fr };
+const translations: Record<Language, Translations> = { en, uk, fr, de, nl };
 
 // Every other code gets English.
-const languages: Record<string, Language | undefined> = { en: 'en', uk: 'uk', ua: 'uk', fr: 'fr' };
+const languages: Record<string, Language | undefined> = { en: 'en', uk: 'uk', ua: 'uk', fr: 'fr', de: 'de', nl: 'nl' };
 
 const deleteLangCookie = (): void => {
   deleteCookie('lang');

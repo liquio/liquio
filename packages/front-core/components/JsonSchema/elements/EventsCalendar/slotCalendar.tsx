@@ -1010,7 +1010,7 @@ const SlotCalendar = ({
         </div>
 
         <div className={classes.activeHeadline}>
-          <span className={classes.activeHeadlineDay}>{moment(activeDay, 'DD.MM.YYYY').format('D MMMM YYYY р.,')}</span> {moment(activeDay, 'DD.MM.YYYY').format('dddd')}
+          <span className={classes.activeHeadlineDay}>{moment(activeDay, 'DD.MM.YYYY').format(moment.locale() === 'uk' ? 'D MMMM YYYY р.,' : 'D MMMM YYYY,')}</span> {moment(activeDay, 'DD.MM.YYYY').format('dddd')}
         </div>
       </>
       <div className={classes.slotsContainer}>

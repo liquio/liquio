@@ -3,6 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { makeStyles } from '@mui/styles';
 import classNames from 'classnames';
+import { useTranslate } from 'react-translate';
 import formElements from 'components/JsonSchema/elements';
 import getFormElementName from 'components/JsonSchema/helpers/getFormElementName';
 import type { EditorSchema } from '../hooks/useSchema';
@@ -32,6 +33,7 @@ interface SortableFieldProps {
 }
 
 export const SortableField = ({ id, value, index, isSelected = false, onClick = () => {}, onChange, schema = {}, setSchema, currentPage }: SortableFieldProps) => {
+  const t = useTranslate('JsonSchemaEditor');
   const classes = useStyles();
   const legacyClasses = classes as unknown as Record<string, string>;
   const [isEditing, setIsEditing] = useState(false);
@@ -74,14 +76,14 @@ export const SortableField = ({ id, value, index, isSelected = false, onClick = 
           </div>
         </> : <span {...listeners} style={{ flex: 1, outline: 'none', cursor: 'pointer' }} onDoubleClick={() => setIsEditing(true)}>{id}</span>}
         <div className={classes.labels}>
-          {value.hidden ? <span className={legacyClasses.label} style={{ color: 'red' }}>Hidden</span> : null}
-          {value.readOnly ? <span className={legacyClasses.label} style={{ color: 'orange' }}>Read Only</span> : null}
+          {value.hidden ? <span className={legacyClasses.label} style={{ color: 'red' }}>{t('HiddenMark')}</span> : null}
+          {value.readOnly ? <span className={legacyClasses.label} style={{ color: 'orange' }}>{t('ReadOnlyMark')}</span> : null}
           <span className={legacyClasses.label}>{componentName}</span>
           <svg className={classNames(classes.deleteIcon, legacyClasses.label)} onClick={(event) => { event.stopPropagation(); deleteField(); }} xmlns="http://www.w3.org/2000/svg" height="18" viewBox="0 0 24 24" width="18"><path d="M0 0h24v24H0z" fill="none" /><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-4.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z" /></svg>
         </div>
       </div>
       <div id="formControlContainer" className={legacyClasses.formControlContainer}>
-        {FormControl ? <FormControl {...value} schema={value} rootDocument={{ data: {} }} steps={[]} /> : <div style={{ color: '#f00', fontSize: '12px' }}>No form control found for component: {componentName}</div>}
+        {FormControl ? <FormControl {...value} schema={value} rootDocument={{ data: {} }} steps={[]} /> : <div style={{ color: '#f00', fontSize: '12px' }}>{t('NoFormControl', { component: componentName || '' })}</div>}
       </div>
     </div>
   );

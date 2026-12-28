@@ -17,13 +17,25 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import ukLocale from '@fullcalendar/core/locales/uk';
+// The type shim for apps without FullCalendar declares only `uk`.
+// @ts-ignore
+import deLocale from '@fullcalendar/core/locales/de';
+// @ts-ignore
+import frLocale from '@fullcalendar/core/locales/fr';
+// @ts-ignore
+import nlLocale from '@fullcalendar/core/locales/nl';
 import ElementContainer from 'components/JsonSchema/components/ElementContainer';
 import * as registryActions from 'application/actions/registry';
 import { ChangeEvent } from 'components/JsonSchema';
 import processList from 'services/processList';
 import evaluate from 'helpers/evaluate';
+import { getAppLanguage } from 'helpers/localization';
+import { getConfig } from 'helpers/configLoader';
 import eventStyleTypes from './eventStyleTypes';
 import CheckIcon from '@mui/icons-material/Check';
+
+// English is built into FullCalendar.
+const calendarLocales = [ukLocale, deLocale, frLocale, nlLocale];
 
 type Dispatch = (action: unknown) => unknown;
 const requestRegisterKeyRecords = (registryActions as unknown as Record<string, (...args: unknown[]) => (dispatch: Dispatch) => Promise<unknown>>).requestRegisterKeyRecords;
@@ -307,8 +319,8 @@ const EventCalendar = ({
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         themeSystem={'standard'}
         initialView={'dayGridMonth'}
-        locales={ukLocale}
-        locale={'uk'}
+        locales={calendarLocales}
+        locale={getAppLanguage(getConfig()?.defaultLanguage)}
         editable={false}
         dayMaxEvents={true}
         selectable={true}

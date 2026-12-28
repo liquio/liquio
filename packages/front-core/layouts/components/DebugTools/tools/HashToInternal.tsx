@@ -68,7 +68,7 @@ const HashToInternal = ({ t }: HashToInternalProps) => {
         onClick={handleClick}
         disabled={!signedHash || !data}
       >
-        Перебрати
+        {t('Rebuild')}
       </Button>
       <TextField
         variant="outlined"

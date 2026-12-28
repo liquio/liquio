@@ -189,10 +189,10 @@ class PKCS7SignForm extends React.Component<PKCS7SignFormProps, PKCS7SignFormSta
     // Validate inputs. (Not reachable from the UI: the Continue button is disabled without a file or a password.)
     const errors: PKCS7SignFormErrors = {};
     if (!keyFile) {
-      errors.key = t('SelectKey') || 'Please select a P12 file';
+      errors.key = t('SelectKey');
     }
     if (!password) {
-      errors.password = t('FillPassword') || 'Please enter password';
+      errors.password = t('FillPassword');
     }
 
     if (Object.keys(errors).length > 0) {
@@ -257,7 +257,7 @@ class PKCS7SignForm extends React.Component<PKCS7SignFormProps, PKCS7SignFormSta
               t={t}
               // `id`, `label` and `margin` are not props of FileInputField, which ignores them. They are still
               // passed (spread, to get past the excess-property check) so that nothing changes at runtime.
-              {...({ id: setId('file'), label: t('Key') || 'P12 Certificate File', margin: 'normal' } as object)}
+              {...({ id: setId('file'), label: t('Key'), margin: 'normal' } as object)}
               // A boolean: FileInputField only renders `error.message`, so no message shows (only the red state).
               error={!!errors.key}
               value={keyFile}
@@ -286,7 +286,7 @@ class PKCS7SignForm extends React.Component<PKCS7SignFormProps, PKCS7SignFormSta
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton aria-label="toggle password visibility" onClick={this.toggleShowPassword} disabled={busy}>
+                    <IconButton aria-label={t('togglePasswordVisibility')} onClick={this.toggleShowPassword} disabled={busy}>
                       {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
                     </IconButton>
                   </InputAdornment>
@@ -311,7 +311,7 @@ class PKCS7SignForm extends React.Component<PKCS7SignFormProps, PKCS7SignFormSta
             disabled={busy || !keyFile || !password}
             startIcon={busy && <CircularProgress size={20} />}
           >
-            {busy ? t('Signing') || 'Signing...' : t('Sign') || 'Sign'}
+            {busy ? t('Signing') : t('Sign')}
           </Button>
         </DialogActions>
       </>

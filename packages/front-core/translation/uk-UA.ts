@@ -17,6 +17,7 @@ const WorkflowProcesses = {
   PerformerUsers: 'Мають доступ',
   Close: 'Закрити',
   Name: 'Статус',
+  Unnamed: 'Без назви',
 };
 
 export default {
@@ -144,6 +145,7 @@ export default {
     MonitoringElastic: 'Моніторинг',
     EmptyTitle: 'Тегів не знайдено',
     EmptyDescription: 'Уточніть пошук або зверніться до адміністратора для створення необхідного тегу',
+    Profile: 'Профіль',
   },
   TranslationsPage: {
     TranslatesLabel: 'Переклади',
@@ -156,7 +158,7 @@ export default {
     DialogTitle: 'Додати мовний ключ',
     Save: 'Додати',
     Cancel: 'Скасувати',
-    langCode: 'Код мови (напр. EN)',
+    langCode: 'Код мови (напр. en)',
     DeletePrompt: 'Видалити переклад',
     DeletePromptDescription:
       'Ви дійсно бажаєте видалити переклад {{deleting}}?',
@@ -234,6 +236,7 @@ export default {
     noData: 'Немає даних',
   },
   TaskPage: {
+    PdfPreviewPageOfTotal: '{{page}} з {{total}}',
     DeleteDraft:
       'Внесені дані втратили актуальність, ви маєте створити запис заново',
     DeleteDraftTimer:
@@ -474,7 +477,20 @@ export default {
       'Може містити літери українського алфавіту, цифри та знаки пунктуації',
     PdfPagesStatus: 'Сторінка {{page}} з {{total}}',
     SkipPdfContent: 'Пропустити попередній PDF-вміст',
-    BackToStartOfPdf: 'Повернутися на початок PDF-вмісту'
+    BackToStartOfPdf: 'Повернутися на початок PDF-вмісту',
+    Number: 'Номер',
+    month: 'Місяць',
+    IsGenerated: 'Згенерований документ',
+    NoData: 'Немає даних',
+    PdfPreviewFirstPage: 'Перша сторінка',
+    PdfPreviewPreviousPage: 'Попередня сторінка',
+    PdfPreviewNextPage: 'Наступна сторінка',
+    PdfPreviewLastPage: 'Остання сторінка',
+    TimerHours: 'Години',
+    TimerMinutes: 'Хвилини',
+    TimerSeconds: 'Секунди',
+    NoEncryptionCertificate:
+      'Сертифікат шифрування відстуній. Зверніться до вашого АЦСК'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Виберіть послугу',
@@ -733,7 +749,42 @@ export default {
       'setPermissions було перенесено в окремий розділ налаштування - "Виконавці та підписанти"',
     'value too long for type character varying(5)':
       'Значення занадто довге. Максимальна довжина: 5 символів',
-    'This key has been locked.': 'Цей ключ заблоковано для редагування'
+    'This key has been locked.': 'Цей ключ заблоковано для редагування',
+    PaymentProviderError: 'Помилка провайдера оплати: {{message}}',
+    FailSavingUnitMembersConflict:
+      'Конфлікт в полі "користувачі". Можливо хтось редагувавав разом з вами. Перевірте введені дані.',
+    'User names are not equal.':
+      'ПІБ, вказане у вашому електронному ключі, не збігається з ПІБ у списку підписантів. Зверніться, будь ласка, до ініціатора підписання для виправлення помилки.',
+    'Signed name does not match required.':
+      'ПІБ, вказане в електронному ключі, не збігається з ПІБ користувача.',
+    FailDeletingEvent: 'Не вдалося видалити подію',
+    FailFetchingWorkflowTags: 'Не вдалося отримати теги процесів',
+    FailLoadingDocument: 'Не вдалося завантажити документ',
+    FailGettingSignData: 'Не вдалося отримати дані для підпису',
+    FailSendSigningRejection: 'Не вдалося надіслати відмову від підписання',
+    FailSetTaskDueDate: 'Не вдалося встановити термін виконання задачі',
+    FailFetchingWorkflowStatuses: 'Не вдалося отримати статуси процесів',
+    FailFetchingWorkflowCategories: 'Не вдалося отримати категорії процесів',
+    FailUpdatingWorkflowCategory: 'Не вдалося оновити категорію процесів',
+    FailCreatingWorkflowCategory: 'Не вдалося створити категорію процесів',
+    FailFetchingWorkflow: 'Не вдалося отримати шаблон процесу',
+    FailFetchingWorkflows: 'Не вдалося отримати шаблони процесів',
+    ErrorGettingQRTemplates: 'Не вдалося отримати шаблони QR-кодів',
+    FailMarkInboxRead: 'Не вдалося позначити вхідний документ прочитаним',
+    FailGettingMessages: 'Не вдалося отримати повідомлення',
+    FailLoadingRegisterKeys: 'Не вдалося отримати ключі реєстру',
+    FailLoadingRegisterKeyRecord: 'Не вдалося отримати запис реєстру',
+    FailRestoringRegisters: 'Не вдалося відновити запис реєстру',
+    FailClearExternalReaderCache:
+      'Не вдалося очистити кеш зовнішнього зчитувача',
+    FailDeletingDraft: 'Не вдалося видалити чернетку',
+    FailLoadingWorkflowTemplate: 'Не вдалося отримати шаблон процесу',
+    FailLoadingWorkflowCategories: 'Не вдалося отримати категорії процесів',
+    FailLoadingWorkflowLogs: 'Не вдалося отримати журнал процесу',
+    FailImportingData: 'Не вдалося імпортувати дані',
+    HandlingUserExists:
+      'Не вдалося взяти задачу в роботу: її вже опрацьовує інший користувач',
+    FailToGetUserSettings: 'Не вдалося отримати налаштування користувача'
   },
   Geolocation: {
     ButtonTextDefault: 'Визначити моє розташування',
@@ -765,6 +816,8 @@ export default {
     waitAlert: 'Будь ласка, зачекайте...',
   },
   Elements: {
+    ControlNotConfigured: '{{name}} не налаштований',
+    OpenPopup: 'Відкрити',
     ControlRenderError: 'Не вдалося відобразити це поле.',
     Mode: 'Режим',
     Mocks: 'Тестові дані (моки)',
@@ -1019,6 +1072,11 @@ export default {
     SaveWarningTitle: 'Попередження',
     SaveWarningMessage: 'Використання заголовків h1 та h2 заборонено. Натомість скористайтесь заголовками рівнів h3 - h6',
     ClearRow: 'Видалити рядок',
+    Back: 'Назад',
+    selectAll: 'Обрати все',
+    selectRow: 'Обрати рядок',
+    SearchBy: 'Шукати за',
+    Registry: 'Реєстр',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Часткові дані з ДМС',
@@ -1349,6 +1407,9 @@ export default {
     Done: 'Готово',
     InvalidTimeRange:
       'Дата не може бути раніше 1 тижня від поточної і більша за поточну',
+    Registry: 'Реєстр',
+    RestoreDate: 'Дата',
+    RestoreTime: 'Час',
   },
   MimeType: {
     OR: ' або ',
@@ -1380,7 +1441,7 @@ export default {
   },
   EJV: {
     CheckValid: 'Перевірте поле',
-    SchemaNotFound: 'Не знайдена схема "{{ref}"',
+    SchemaNotFound: 'Не знайдена схема "{{ref}}"',
     ShouldIncludeLessThan: [
       'Повинно мати не більше одного елемента',
       'Повинно мати не більше {{n}} елементів',
@@ -1556,6 +1617,8 @@ export default {
     DecryptMessage: 'Розшифрувати',
     DecryptionDialogTitle: 'Розшифрувати поовідомлення',
     Messages: 'Вхідні повідомлення',
+    UnknownToken: 'Невідомий токен: {{name}}',
+    UnknownWidget: 'Невідомий віджет: {{name}}',
   },
   UserProfile: {
     ChangePassword: 'Змінити пароль',
@@ -1719,6 +1782,7 @@ export default {
     BackToInbox: 'Назад',
   },
   FileDataTable: {
+    PreviewEnforcementDocument: 'Переглянути виконавчий документ',
     FileName: 'Документ',
     FileDate: 'Дата',
     Download: 'Завантажити',
@@ -1738,6 +1802,7 @@ export default {
     bytes: 'байт',
     DownloadFileP7S: 'Завантажити P7S',
     download: 'Дії',
+    Unnamed: 'Без назви',
   },
   SignerListComponent: {
     EmptySignerList: 'Список підписантів пустий',
@@ -1751,6 +1816,8 @@ export default {
     Upload: 'Завантажити',
     Import: 'Імпорт',
     Export: 'Експорт',
+    ImportDescription: 'Завантажити налаштування з файлу',
+    ExportDescription: 'Зберегти налаштування у файл',
   },
   PageTitles: {
     InboxTitle: 'Замовлені послуги',
@@ -1873,6 +1940,7 @@ export default {
     Save: 'Зберегти',
     Cancel: 'Закрити',
     Delete: 'Видалити',
+    TagPreview: 'Текст тегу',
   },
   DebugTools: {
     MockInitError: 'Моки не налаштовані',
@@ -1911,6 +1979,8 @@ export default {
     SelectedMockSingle: 'Поточний вибраний мок: {{mock}}',
     SelectedMocks: 'Поточні вибрані моки: {{mocks}}',
     NoSelectedMocks: 'Наразі жоден мок не вибрано',
+    CheckValidFunctionTitle: 'Функція',
+    Rebuild: 'Перебрати',
   },
   UnitsListPage: {
     Journal: 'Зміни ролей',
@@ -2003,6 +2073,7 @@ export default {
     Tasks: 'Задачі',
     Workflow: 'Послуги',
     OrderedServices: 'Замовлені послуги',
+    AllowTokens: 'Токени',
   },
   ElasticSettings: {
     FirstPage: 'Перша',
@@ -2062,6 +2133,8 @@ export default {
     UpdatedDate: 'Дата оновлення',
     FromUpdatedAt: 'Від дати оновлення',
     ToUpdatedAt: 'До дати оновлення',
+    maxDateMessage: 'Дата пізніша за максимально допустиму',
+    invalidDateMessage: 'Некоректний формат дати',
   },
   WorkflowCategoryListPage: {
     CreateCategory: 'Створити',
@@ -2425,6 +2498,7 @@ export default {
     UpdatedDateTo: 'Дата оновлення до',
     ExportToPdf: 'Експортувати в PDF',
     ExportToXlsx: 'Експортувати в XLSX',
+    JournalPageTitle: 'Журнал процесу',
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Зміни ролей',
@@ -2505,6 +2579,17 @@ export default {
     Ok: 'Добре',
     FromShort: 'З',
     ToShort: 'По',
+    ReportTitle: 'Журнал дій користувачів',
+    ReportDate: 'дата',
+    ReportFilters: 'Параметри відбору',
+    ReportCount: 'Кількість записів',
+    ReportAction: 'Дія',
+    ReportActionTime: 'Дата та час дії',
+    ReportUserName: 'ПІБ користувача',
+    ReportUserId: 'ID користувача',
+    ReportDocumentId: 'Ідентифікатор',
+    ReportIp: 'IP-адреса',
+    ReportPage: '{{page}} з {{pages}}',
   },
   SelectFilterHandler: {
     doing: 'В процесі',
@@ -2654,6 +2739,11 @@ export default {
     '...WorkflowProcesses': '...Процеси workflow',
     ...WorkflowProcesses,
     error: 'Користувачів не знайдено',
+    AddUserIpn: 'РНОКПП або серія та номер паспорта або номер ID-картки',
+    AddUserInvalidValue: 'Некоректне значення',
+    AddUserOnlyCyrillic:
+      'Не може містити латинські букви та символи, окрім дефісу та пробілу',
+    AddUserNeedsLetters: 'Має містити букви',
   },
   HealthCheckListPage: {
     HealthCheckListPage: 'Статуси сервісів',
@@ -2883,6 +2973,81 @@ export default {
     deleteField: 'Видалити поле',
     properties: 'Властивості',
     readOnlyMessage: 'Ai-Builder працює в захищеному режимі',
+    NewPage: 'Нова сторінка',
+    AddNewPage: 'Додати нову сторінку',
+    AddNewPageHint: 'Натисніть, щоб додати нову сторінку',
+    AddPage: 'Додати сторінку',
+    UntitledPage: 'Сторінка без назви',
+    HiddenMark: 'Приховано',
+    ReadOnlyMark: 'Лише читання',
+    NoFormControl: 'Не знайдено елемент форми для компонента: {{component}}',
+    GenerateTechSpec: 'Згенерувати технічну специфікацію за JSON-схемою',
+    EditorSettingControlHints: 'Увімкнути підказки для контролів',
+    EditorSettingOptions: 'Опції редактора monaco-editor.options',
+    EditorSettingTheme: 'Тема оформлення',
+    EditorSettingSelectOnLineNumbers: 'Клік по номеру рядка виділяє весь рядок',
+    EditorSettingMinimap: 'Налаштування міні-карти',
+    EditorSettingMinimapEnabled: 'Увімкнути/вимкнути міні-карту',
+    EditorSettingMinimapScale: 'Масштаб міні-карти',
+    EditorSettingMinimapSlider: 'Показувати повзунок міні-карти',
+    EditorSettingScrollBeyondLastLine: 'Заборонити прокручування нижче останнього рядка',
+    EditorSettingAutomaticLayout: 'Автоматично підлаштовувати розмір редактора',
+    EditorSettingLineNumbers: 'Відображати номери рядків',
+    EditorSettingWhitespace: 'Відображати пробіли в коді',
+    EditorSettingControlCharacters: 'Відображати контрольні символи',
+    EditorSettingIndentGuides: 'Відображати відступи',
+    EditorSettingLineHighlight: 'Відображати виділення рядка',
+    EditorSettingLineHighlightOnlyWhenFocus: 'Вимкнути виділення рядка при втраті фокусу',
+    EditorSettingFinalNewline: 'Вимкнути відображення нового рядка в кінці файлу',
+    EditorSettingValidationDecorations: 'Відображати помилки в коді',
+    EditorSettingSelectionHighlight: 'Вимкнути виділення однакових символів',
+    EditorSettingActiveIndentGuide: 'Вимкнути виділення активного відступу',
+    EditorSettingActiveLine: 'Вимкнути виділення активного рядка',
+    EditorSettingCursorBlinking: 'Тип курсора',
+    EditorSettingCursorStyle: 'Стиль курсора',
+    EditorSettingCursorWidth: 'Ширина курсора в пікселях',
+    EditorSettingRoundedSelection: 'Вимкнути округлення виділеного тексту',
+    EditorSettingTabSize: 'Розмір табуляції в пробілах',
+    EditorSettingWordWrap: 'Увімкнути перенесення довгих рядків',
+    EditorSettingAutoClosingBrackets: 'Автоматично додавати закриваючі дужки',
+    EditorSettingAutoClosingQuotes: 'Автоматично додавати закриваючі лапки',
+    EditorSettingFormatOnType: 'Автоматичне форматування під час введення',
+    EditorSettingFormatOnPaste: 'Автоматичне форматування при вставці коду',
+    EditorSettingTrimAutoWhitespace: 'Видаляти зайві автододані пробіли',
+    EditorSettingQuickSuggestions: 'Показувати підказки під час введення',
+    EditorSettingSuggestOnTriggerCharacters: 'Активувати підказки при введенні символів (. тощо)',
+    EditorSettingHover: 'Відображати підказки при наведенні миші',
+    EditorSettingParameterHints: 'Показувати підказки до параметрів функцій',
+    EditorSettingInlineSuggest: 'Інлайнові підказки прямо в тексті',
+    EditorSettingFolding: 'Дозволяти згортати/розгортати блоки коду',
+    EditorSettingStickyScroll: 'Вимкнути «прилипаючі» заголовки при прокрутці',
+    EditorSettingFontSize: 'Розмір шрифту в пікселях',
+    EditorSettingLineHeight: 'Висота рядка в пікселях',
+    EditorOptionOn: 'Увімкнено',
+    EditorOptionOff: 'Вимкнено',
+    EditorOptionAll: 'Усі',
+    EditorOptionAlways: 'Завжди',
+    EditorOptionNever: 'Ніколи',
+    EditorOptionOnMouseOver: 'При наведенні',
+    EditorOptionOnMouseDown: 'При натисканні',
+    EditorOptionRelative: 'Відносно',
+    EditorOptionInterval: 'Інтервал',
+    EditorOptionBoundary: 'На межах',
+    EditorOptionGutter: 'Ліва панель',
+    EditorOptionLine: 'Рядок',
+    EditorOptionEditable: 'Редаговане',
+    EditorOptionBlink: 'Блимаючий',
+    EditorOptionSmooth: 'Плавний',
+    EditorOptionPhase: 'Фазовий',
+    EditorOptionExpand: 'Розширений',
+    EditorOptionSolid: 'Твердий',
+    EditorOptionBlock: 'Блок',
+    EditorOptionLineCursor: 'Лінія',
+    EditorOptionUnderline: 'Підкреслення',
+    EditorOptionColumn: 'Стовпець',
+    EditorOptionBounded: 'Обмежений',
+    EditorOptionLanguageDefined: 'Визначено мовою',
+    EditorOptionBeforeWhitespace: 'Перед пробілом',
   },
   UserIdsFilterHandler: {
     Search: 'Пошук',
@@ -3108,6 +3273,8 @@ export default {
     InProgressStatus: 'В процесі',
     UnitMember: 'Підрозділи що мають доступ',
     Access: 'Доступ',
+    HtmlTemplate: 'HTML-шаблон',
+    NoReportData: 'Звіт не містить даних',
   },
   DiiaSignForm: {
     DiiaSignFormTitle: 'Підпис у застосунку Дія',
@@ -3181,6 +3348,7 @@ export default {
     Search: 'Пошук моку',
     method: 'Метод',
     mock: 'Мок',
+    Users: 'Користувачі',
   },
   MessageTemplatesList: {
     MessageTemplatesList: 'Шаблони повідомлень',
@@ -3215,6 +3383,7 @@ export default {
     Rewrite: 'Перезаписати',
     SaveWithNewId: 'Зберегти з новим id',
     RequiredField: 'Заповніть всі поля',
+    DeleteStatus: 'Закрити',
   },
   QrTemplatesList: {
     QrTemplatesList: 'Шаблони QR витягів',
@@ -3693,6 +3862,8 @@ export default {
     EditorSettings: 'Налаштування редактора',
     СreatedByIpn: 'Встановлення власника процесу за РНОКПП',
     JournalView: 'Переглянути журнал',
+    DocumentTemplate: 'Шаблон документа',
+    IsPersonal: 'Персональний',
   },
   BpmnAi: {
     Regenerate: 'Згенерувати повторно',
@@ -3731,6 +3902,8 @@ export default {
     EmptyStateBottomText:
       'Після завершення всіх кроків ви отримаєте початкову версію вашого бізнес-процесу!',
     TerminateBuilder: 'Завершити',
+    Assistant: 'Асистент',
+    Builder: 'Конструктор',
   },
   ChangePassword: {
     SamePassword: 'Новий пароль не може бути таким же, як старий',
@@ -3767,36 +3940,46 @@ export default {
     CopyKey: 'Скопіювати ключ'
   },
   StripeKYC: {
-    Description: 'Better experience on your phone',
-    Sample: "For a smooth experience, you’ll complete the process on your mobile device. This process usually takes just a few minutes. Follow the instructions carefully, and you'll be verified in no time!",
-    helperText: 'Use this link on your mobile device to proceed to verification',
-    Start: 'Proceed to Stripe',
-    CopyLink: 'Copy Link',
-    GetQr: 'Generate QR',
-    Disclaimer: 'Do not share this link with others, as it will grant them access to your verification process!',
-    LinkText: 'Link to verification',
-    Copy: 'Copy',
-    QrTitle: 'Scan this QR code with your smartphone camera to proceed to verification.',
-    QRDescription: 'Do not share this QR code with others, as it will grant them access to your verification process!',
-    SuccessTitle: 'You’re Verified!',
-    SuccessDescription: 'Your identity has been successfully verified. You can now proceed with accessing our services.',
-    Proceed: 'Proceed',
-    ErrorTitle: 'Something went wrong...',
-    ErrorDescription: 'Do not worry, most of the time it’s just a technical error happened on the way.',
-    NextSteps: 'Next steps:',
-    RetryVerification: 'Retry Verification',
-    VerificationUnsuccessful: 'Verification Unsuccessful',
-    VerificationUnsuccessfulDescription: 'We received a response from Stripe, but unfortunately, your identity could not be verified.',
-    PossibleReasons: 'Possible reasons:',
-    DocumentsNotAccepted: 'Your documents were not accepted.',
-    IdentityDetailsNotMatch: 'Your identity details didn’t match.',
-    VerificationIncomplete: 'The verification process was incomplete.',
-    TryAgain: 'Try again with a different document.',
-    EnsureDetails: 'Ensure all details match exactly as in your official records.',
-    ContactSupport: 'Contact support for further assistance.',
-    Restart: 'Restart process',
-    VerificationInProgress: 'Verification in process...',
-    VerificationInProgressDescription: 'It looks like you haven’t finished the verification process yet. Please return to Stripe and complete the required steps to proceed. If you encounter any issues or need to restart, you can cancel the current verification and start over.',
+    Description: 'Зручніше на телефоні',
+    Sample:
+      'Для зручності ви пройдете перевірку на мобільному пристрої. Зазвичай це займає лише кілька хвилин. Уважно дотримуйтеся інструкцій, і вас швидко перевірять!',
+    helperText:
+      'Відкрийте це посилання на мобільному пристрої, щоб перейти до перевірки',
+    Start: 'Перейти до Stripe',
+    CopyLink: 'Копіювати посилання',
+    GetQr: 'Створити QR-код',
+    Disclaimer:
+      'Не передавайте це посилання іншим: воно надасть їм доступ до вашої перевірки!',
+    LinkText: 'Посилання на перевірку',
+    Copy: 'Копіювати',
+    QrTitle:
+      'Відскануйте цей QR-код камерою смартфона, щоб перейти до перевірки.',
+    QRDescription:
+      'Не передавайте цей QR-код іншим: він надасть їм доступ до вашої перевірки!',
+    SuccessTitle: 'Вас перевірено!',
+    SuccessDescription:
+      'Вашу особу успішно підтверджено. Тепер ви можете користуватися нашими послугами.',
+    Proceed: 'Продовжити',
+    ErrorTitle: 'Щось пішло не так...',
+    ErrorDescription:
+      'Не хвилюйтеся, здебільшого це лише технічна помилка, що сталася під час обробки.',
+    NextSteps: 'Наступні кроки:',
+    RetryVerification: 'Повторити перевірку',
+    VerificationUnsuccessful: 'Перевірка не пройдена',
+    VerificationUnsuccessfulDescription:
+      'Ми отримали відповідь від Stripe, але, на жаль, вашу особу не вдалося підтвердити.',
+    PossibleReasons: 'Можливі причини:',
+    DocumentsNotAccepted: 'Ваші документи не прийнято.',
+    IdentityDetailsNotMatch: 'Ваші персональні дані не збігаються.',
+    VerificationIncomplete: 'Процес перевірки не завершено.',
+    TryAgain: 'Спробуйте ще раз з іншим документом.',
+    EnsureDetails:
+      'Переконайтеся, що всі дані точно збігаються з вашими офіційними документами.',
+    ContactSupport: 'Зверніться до служби підтримки по подальшу допомогу.',
+    Restart: 'Почати спочатку',
+    VerificationInProgress: 'Триває перевірка...',
+    VerificationInProgressDescription:
+      'Схоже, ви ще не завершили перевірку. Поверніться до Stripe і виконайте потрібні кроки, щоб продовжити. Якщо виникнуть труднощі або треба почати знову, ви можете скасувати поточну перевірку й почати спочатку.',
   },
   Dropbox: {
     StartDropbox: 'Почати підпис',
@@ -3833,5 +4016,34 @@ export default {
     helper: 'Підказка',
     details: 'Детальніше про законний інтерес',
     block: 'Інформаційний блок: Підтвердження законного інтересу'
+  },
+  DebugLogs: {
+    DebugLogs: 'Дебаг і логування',
+    DebugLogsResult: 'Процес логування відбувається в консолі розробника'
+  },
+  FileLibrary: {
+    FileLibrary: 'Бібліотека файлів'
+  },
+  Address: {
+    RegionOrCapitalCities: 'Область, м. Київ або м. Севастополь',
+    RegionOrKyiv: 'Область або м. Київ',
+    CityOrDistrict: 'Місто або район',
+    SettlementOrDistrict: 'Населений пункт або район',
+    Village: 'Село, селище',
+    VillageOrCityDistrict: 'Село, селище, район міста',
+    CurrentNameHint: 'Назва має бути актуальною (враховуючи перейменування)',
+    StreetType: 'Тип вулиці',
+    StreetName: 'Назва вулиці',
+    StreetNameCharacters: 'Може містити тільки українські літери, цифри, дефіс, пробіл та лапки',
+    StreetNameLetters: 'Має містити букви',
+    Building: 'Будинок',
+    Block: 'Корпус',
+    PrivateHouse: 'приватний будинок',
+    ApartmentNumber: 'Номер квартири',
+    PostalCode: 'Індекс',
+    FindPostalCode: 'Дізнатись свій індекс',
+    PostalCodeLength: 'Має містити 5 цифр',
+    MaxLength: 'Може містити не більше, ніж 10 символів',
+    RepeatedDashOrSpace: 'Не може містити більше одного дефісу чи пробілу підряд'
   }
 };

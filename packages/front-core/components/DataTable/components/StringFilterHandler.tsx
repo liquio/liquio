@@ -43,8 +43,13 @@ interface StringFilterHandlerState {
   searchRegex: boolean;
 }
 
+type StringFilterHandlerProps = FilterHandlerProps & {
+  // Shows the "search by regular expression" checkbox.
+  searchRegexOption?: boolean;
+};
+
 class StringFilterHandler extends FilterHandler {
-  static defaultProps: Partial<FilterHandlerProps> = {
+  static defaultProps: Partial<StringFilterHandlerProps> = {
     ...FilterHandler.defaultProps,
     name: '',
     value: '',
@@ -52,7 +57,8 @@ class StringFilterHandler extends FilterHandler {
     filterValue: null,
     onChange: () => null,
     chipLabel: null,
-    replaceSpaces: false
+    replaceSpaces: false,
+    searchRegexOption: false
   };
 
   constructor(props: FilterHandlerProps) {
@@ -110,11 +116,10 @@ class StringFilterHandler extends FilterHandler {
   };
 
   renderHandler = () => {
-    const { classes, type, darkTheme, variant, name, t } = this.props as FilterHandlerProps & {
+    const { classes, type, darkTheme, variant, searchRegexOption, t } = this.props as StringFilterHandlerProps & {
       classes: Record<string, string>;
     };
     const { value, searchRegex } = this.state as unknown as StringFilterHandlerState;
-    const showCheckBox = name === 'Код процесу';
 
     const InputProps = {
       endAdornment: (
@@ -136,7 +141,7 @@ class StringFilterHandler extends FilterHandler {
         className={classNames({
           [classes.root]: true,
           [classes.darkThemeRoot]: !!darkTheme,
-          [classes.withCheckBox]: showCheckBox
+          [classes.withCheckBox]: !!searchRegexOption
         })}
       >
         <TextField
@@ -151,7 +156,7 @@ class StringFilterHandler extends FilterHandler {
           variant={variant as never}
           InputProps={!darkTheme ? InputProps : undefined}
         />
-        {showCheckBox ? (
+        {searchRegexOption ? (
           <div className={classes.checkboxContainer}>
             <Checkbox
               checked={searchRegex}

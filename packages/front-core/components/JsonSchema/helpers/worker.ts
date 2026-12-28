@@ -2,11 +2,11 @@
 /* eslint-disable no-unused-vars */
 /* eslint-disable no-eval */
 
-import Ajv from 'ajv';
 import evaluate from 'helpers/evaluate';
 import EvaluateError from 'helpers/evaluate/EvaluateError';
 import getProcessedFromPayment from 'helpers/getProcessedFromPayment';
 
+import createAjv, { toLegacyErrors, toLegacySchema } from './createAjv';
 import normalizeErrors from './normalizeErrors';
 import propertiesEach from './propertiesEach';
 import objectPath from 'object-path';
@@ -38,16 +38,18 @@ const onMessage = async function ({
 }: {
   data: WorkerCommand;
 }): Promise<void> {
-  const ajv = new Ajv({ ownProperties: true, allErrors: true });
+  const ajv = createAjv();
 
   const pageData = removeEmptyFields(pageDataOrigin);
 
-  ajv.addKeyword('contactConfirmation', {
+  ajv.addKeyword({
+    keyword: 'contactConfirmation',
     validate: (keywordSchema: unknown, data: Record<string, unknown> = {}) => !keywordSchema || !!data.confirmed,
     errors: false,
   });
 
-  ajv.addKeyword('allVisibleRequired', {
+  ajv.addKeyword({
+    keyword: 'allVisibleRequired',
     validate: (keywordSchema: unknown, data: Record<string, unknown> = {}) => {
       if (!keywordSchema) {
         return true;
@@ -74,7 +76,7 @@ const onMessage = async function ({
     errors: false,
   });
 
-  const validator = ajv.compile(schema as object);
+  const validator = ajv.compile(toLegacySchema(schema) as object);
 
   validator(pageData || {});
 
@@ -379,7 +381,7 @@ const onMessage = async function ({
   workerSelf.postMessage({
     commandId,
     result: normalizeErrors(
-      checkFunctionErrors.concat((validator.errors || []) as unknown as Record<string, unknown>[]).filter(Boolean),
+      checkFunctionErrors.concat(toLegacyErrors(validator.errors) as unknown as Record<string, unknown>[]).filter(Boolean),
     ),
   });
 };
