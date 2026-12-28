@@ -95,7 +95,7 @@
     "jszip": "3.8.0",
     "jwt-decode": "4.0.0",
     "leaflet": "1.9.4",
-    "list-to-tree": "2.2.3",
+    "list-to-tree": "2.2.5",
     "lodash": "4.17.21",
     "material-ui-phone-number": "^3.0.0",
     "mgr-pdf-viewer-react": "1.0.3",
