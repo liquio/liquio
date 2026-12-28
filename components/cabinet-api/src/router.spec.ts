@@ -430,6 +430,22 @@ describe('Router jsonErrorHandler logging', () => {
     expect(JSON.stringify(payload)).not.toContain('secret');
     expect(res.status).toHaveBeenCalledWith(401);
   });
+
+  it('keeps the message and stack of any other parser error in the log and the answer', () => {
+    const save = jest.fn();
+    setAppContext({ log: { save } });
+    const router: any = Object.create(Router.prototype);
+    const err = Object.assign(new Error('request entity too large'), { status: 413, expose: true, type: 'entity.too.large' });
+    const res: any = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+
+    router.jsonErrorHandler(err, {}, res, jest.fn());
+
+    expect(save.mock.calls).toStrictEqual([
+      ['proxy-error', { name: 'Error', message: 'request entity too large', status: 413, stack: err.stack, traceId: 'trace' }],
+    ]);
+    expect(res.status).toHaveBeenCalledWith(413);
+    expect(res.json).toHaveBeenCalledWith({ error: { message: 'request entity too large' }, traceId: 'trace' });
+  });
 });
 
 describe('Router request logging', () => {
