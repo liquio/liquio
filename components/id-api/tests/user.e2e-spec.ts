@@ -280,17 +280,43 @@ describe('AuthController', () => {
       }
     });
 
-    it('should not leak parser details when the global error handler answers', async () => {
+    it.each([
+      ['an unquoted value', '{"secret": oops'],
+      ['a bare word', 'topsecretvalue'],
+      ['a long body', `{"first": "${'a'.repeat(120)}", "card": topsecretvalue, "last": "${'b'.repeat(120)}"}`],
+    ])('should not leak a malformed JSON body with %s', async (_name, body) => {
+      TestApp.clearLogs();
+
       const res = await app
         .request()
         .post('/user/info/id')
         .set('Authorization', `Basic ${adminToken}`)
         .set('Content-Type', 'application/json')
-        .send('{"id": [')
+        .send(body)
         .expect(400);
 
-      expect(res.text).not.toMatch(/Unexpected|JSON|position|token/i);
-      expect(res.body).toEqual({ error: 'Bad Request', ...(res.body.traceId && { traceId: res.body.traceId }) });
+      const traceId = res.headers['x-trace-id'];
+      expect(traceId).toEqual(expect.any(String));
+      expect(res.body).toStrictEqual({ error: 'Invalid JSON body', traceId });
+      expect(TestApp.logs.filter(({ level }) => level === 'error')).toStrictEqual([
+        { type: 'error', data: { message: 'Invalid JSON body', status: 400, traceId }, level: 'error' },
+      ]);
+
+      const leak = /secret|oops|card|aaaa|bbbb|Unexpected token|is not valid JSON/i;
+      expect(res.text).not.toMatch(leak);
+      expect(JSON.stringify(TestApp.logs)).not.toMatch(leak);
+    });
+
+    it('should keep the 413 answer for a body over the limit', async () => {
+      const res = await app
+        .request()
+        .post('/user/info/id')
+        .set('Authorization', `Basic ${adminToken}`)
+        .set('Content-Type', 'application/json')
+        .send(`"${'a'.repeat(50 * 1024 * 1024)}"`)
+        .expect(413);
+
+      expect(res.body).toStrictEqual({ error: 'Payload Too Large', traceId: res.headers['x-trace-id'] });
     });
 
     it('should fail to get user info by a wrong id', async () => {

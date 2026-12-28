@@ -1,7 +1,10 @@
 import express from 'express';
 import supertest from 'supertest';
 
+jest.mock('@liquio/back-core', () => ({ getTraceId: () => 'store-trace' }));
+
 import { createBodyParserMiddleware, isBulkRoute } from './body_parser';
+import { resetAppContext, setAppContext } from './context';
 
 const TOKEN = 'Basic dGVzdDp0ZXN0';
 
@@ -43,6 +46,71 @@ describe('createBodyParserMiddleware (RG-25)', () => {
   it('still enforces the bulk limit for authenticated callers', async () => {
     const response = await supertest(makeApp()).post('/records/bulk').set('Authorization', TOKEN).send(payload(20000));
     expect(response.status).toBe(413);
+  });
+
+  describe('malformed JSON', () => {
+    const save = jest.fn();
+
+    beforeEach(() => {
+      save.mockReset();
+      setAppContext({ log: { save } });
+    });
+
+    afterEach(() => resetAppContext());
+
+    const makeTracedApp = () => {
+      const app = express();
+      app.use((req: express.Request & { traceId?: string }, _res, next) => {
+        req.traceId = 'trace-1';
+        next();
+      });
+      app.use(makeApp());
+      return app;
+    };
+
+    const send = (path: string, body: string, app = makeTracedApp()) =>
+      supertest(app).post(path).set('Authorization', TOKEN).set('Content-Type', 'application/json').send(body);
+
+    it.each([
+      ['/records', '{"secret": oops'],
+      ['/records', 'topsecretvalue'],
+      ['/records/bulk', `{"a":"${'x'.repeat(100)}","b": topsecretvalue,"c":"${'y'.repeat(100)}"}`],
+    ])('answers generically and logs one safe entry (%s)', async (path, body) => {
+      const response = await send(path, body);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error: { message: 'Invalid JSON body', code: 400 } });
+      expect(save.mock.calls).toStrictEqual([['error', { message: 'Invalid JSON body', status: 400, traceId: 'trace-1' }, 'error']]);
+      expect(JSON.stringify(save.mock.calls)).not.toMatch(/oops|secret|xxx|Unexpected token|is not valid JSON/);
+    });
+
+    it('takes the trace id from the async storage when the request has none', async () => {
+      await send('/records', 'topsecretvalue', makeApp());
+
+      expect(save).toHaveBeenCalledWith('error', { message: 'Invalid JSON body', status: 400, traceId: 'store-trace' }, 'error');
+    });
+
+    it('rejects a bulk request without a token with 401 and logs nothing', async () => {
+      const response = await supertest(makeTracedApp()).post('/records/bulk').set('Content-Type', 'application/json').send('topsecretvalue');
+
+      expect(response.status).toBe(401);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('keeps the 413 answer and logs nothing for an oversized body', async () => {
+      const response = await send('/records', JSON.stringify(payload(5000)));
+
+      expect(response.status).toBe(413);
+      expect(response.body).toEqual({ error: { message: 'request entity too large', code: 413 } });
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('still parses a valid body', async () => {
+      const response = await send('/records', JSON.stringify(payload(10)));
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ size: JSON.stringify(payload(10)).length });
+    });
   });
 
   it('matches only the bulk routes', () => {

@@ -14,7 +14,7 @@ export function configureApp(app: INestApplication, logger: LoggerService): Exte
   const appConfig: ExternalReaderConfig['server'] = configService.get('server');
   app.enableCors();
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
-  app.useGlobalFilters(new GlobalExceptionFilter());
+  app.useGlobalFilters(new GlobalExceptionFilter(logger));
   app.useGlobalInterceptors(new LoggingInterceptor(logger));
   app.useGlobalInterceptors(new ErrorsInterceptor(logger));
   app.useGlobalInterceptors(new TransformInterceptor());

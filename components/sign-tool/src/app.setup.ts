@@ -21,7 +21,7 @@ export function configureApp(app: INestApplication, logger: LoggerService, opts:
   }
 
   // Set the payload size limit (falls back to a safe default when not configured)
-  applyBodyLimit(app, config.acceptedBodySize);
+  applyBodyLimit(app, config.acceptedBodySize, logger);
 
   app.useGlobalPipes(createValidationPipe());
 
