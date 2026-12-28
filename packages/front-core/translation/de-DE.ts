@@ -1218,6 +1218,11 @@ export default {
     Registry: 'Register',
     noData: 'Keine Daten',
     DisplayOptionsInARow: 'Optionen in einer Zeile anzeigen',
+    LinkTooltipEnterLink: 'Link eingeben:',
+    LinkTooltipSave: 'Speichern',
+    LinkTooltipVisitUrl: 'URL aufrufen:',
+    LinkTooltipEdit: 'Bearbeiten',
+    LinkTooltipRemove: 'Entfernen',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Teilweise Daten des Migrationsdienstes',

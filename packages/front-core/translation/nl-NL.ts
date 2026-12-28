@@ -1094,7 +1094,12 @@ export default {
     selectAll: 'Alles selecteren',
     selectRow: 'Rij selecteren',
     SearchBy: 'Zoeken op',
-    Registry: 'Register'
+    Registry: 'Register',
+    LinkTooltipEnterLink: 'Link invoeren:',
+    LinkTooltipSave: 'Opslaan',
+    LinkTooltipVisitUrl: 'URL openen:',
+    LinkTooltipEdit: 'Bewerken',
+    LinkTooltipRemove: 'Verwijderen'
   },
   TasksListSearch: {
     TasksListSearch: 'Zoeken op taken',

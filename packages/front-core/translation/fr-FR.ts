@@ -1141,6 +1141,11 @@ export default {
     selectRow: 'Sélectionner la ligne',
     SearchBy: 'Rechercher par',
     Registry: 'Registre',
+    LinkTooltipEnterLink: 'Saisir le lien :',
+    LinkTooltipSave: 'Enregistrer',
+    LinkTooltipVisitUrl: "Ouvrir l'URL :",
+    LinkTooltipEdit: 'Modifier',
+    LinkTooltipRemove: 'Supprimer',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Données partielles du DMS',

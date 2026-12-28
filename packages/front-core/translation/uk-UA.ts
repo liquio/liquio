@@ -1077,6 +1077,11 @@ export default {
     selectRow: 'Обрати рядок',
     SearchBy: 'Шукати за',
     Registry: 'Реєстр',
+    LinkTooltipEnterLink: 'Вкажіть посилання:',
+    LinkTooltipSave: 'Зберегти',
+    LinkTooltipVisitUrl: 'Відкрити URL:',
+    LinkTooltipEdit: 'Редагувати',
+    LinkTooltipRemove: 'Видалити',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Часткові дані з ДМС',

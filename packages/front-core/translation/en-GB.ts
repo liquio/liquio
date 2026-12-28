@@ -1135,6 +1135,11 @@ export default {
     selectRow: 'Select row',
     SearchBy: 'Search by',
     Registry: 'Registry',
+    LinkTooltipEnterLink: 'Enter link:',
+    LinkTooltipSave: 'Save',
+    LinkTooltipVisitUrl: 'Visit URL:',
+    LinkTooltipEdit: 'Edit',
+    LinkTooltipRemove: 'Remove',
   },
   TasksListSearch: {
     TasksListSearch: 'Search by tasks',
