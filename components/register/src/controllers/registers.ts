@@ -14,6 +14,18 @@ import { RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/regi
 // Constants.
 const DB_ERROR_KEYS_EXIST = 'violates foreign key constraint "keys_register_id_fkey" on table "keys"';
 
+/** Resolves when the response can take more data, or is closed: a closed response never emits `drain`. */
+const waitForDrain = (res: Response): Promise<void> =>
+  new Promise((resolve) => {
+    const done = () => {
+      res.off('drain', done);
+      res.off('close', done);
+      resolve();
+    };
+    res.on('drain', done);
+    res.on('close', done);
+  });
+
 /**
  * Registers controller.
  */
@@ -674,29 +686,31 @@ export default class RegistersController extends Controller {
 
     register.keys = { data: registerKeysData, count: registerKeysCount };
 
-    res.write(JSON.stringify(register) + REGISTER_SEPARATOR);
+    // Waits while the client is behind. Tells whether it is still there.
+    const send = async (chunk: string): Promise<boolean> => {
+      if (!res.destroyed && !res.write(chunk)) await waitForDrain(res);
+      return !res.destroyed;
+    };
 
     // The status is sent: a failure can only be shown by closing the connection without the end mark.
     try {
+      if (!(await send(JSON.stringify(register) + REGISTER_SEPARATOR))) return;
+
       let recordsCount = 0;
       for (const key of withData ? register.keys.data : []) {
         const { id = undefined } = key;
         if (!id) continue;
 
-        const recordsModelResponse = await this.recordModel.getAll({
-          offset: 0,
-          limit: null,
-          filter: {
-            register_id: registerId,
-            key_id: parseInt(id),
-          },
-        });
-        let exportRecords = recordsModelResponse?.data;
-        if (!exportAccess.full) exportRecords = projectRecordsForExport(exportRecords, key, exportAccess.tokens);
-        for (const record of exportRecords ?? []) {
-          res.write(RECORD_SEPARATOR + JSON.stringify(record));
-          recordsCount++;
+        for await (const page of this.recordModel.iteratePages({ registerId: Number(registerId), keyId: parseInt(id) })) {
+          const exportRecords = exportAccess.full ? page : projectRecordsForExport(page, key, exportAccess.tokens);
+          for (const record of exportRecords) {
+            if (!(await send(RECORD_SEPARATOR + JSON.stringify(record)))) return;
+            recordsCount++;
+          }
+          // Also reached when nothing of the page is visible: the next page is not read for a client that has left.
+          if (res.destroyed) return;
         }
+        if (res.destroyed) return;
       }
       res.end(formatEndMark(recordsCount));
     } catch (error) {

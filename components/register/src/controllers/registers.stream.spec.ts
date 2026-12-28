@@ -1,11 +1,11 @@
 import http from 'node:http';
-import { AddressInfo } from 'node:net';
+import net, { AddressInfo } from 'node:net';
 
 import express from 'express';
 
 import RegistersController from './registers';
 import { Request, Response } from '../router';
-import { END_SEPARATOR, RECORD_SEPARATOR, REGISTER_SEPARATOR } from '../lib/register_stream_format';
+import { END_SEPARATOR, RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/register_stream_format';
 import { projectRecordsForExport } from '../lib/export_access';
 
 jest.mock('express-validator', () => ({
@@ -19,11 +19,18 @@ jest.mock('../lib/export_access', () => ({
 // The database answers on a later turn of the event loop, so the bytes written before it are already sent.
 const later = <T>(value: () => T) => new Promise<T>((resolve, reject) => setImmediate(() => Promise.resolve().then(value).then(resolve, reject)));
 
-type RecordsQuery = { filter: { key_id: number } };
+type RecordsQuery = { registerId: number; keyId: number };
+type Page = { id: string; data?: string }[];
+
+/** A source of pages that reads `count` pages of a key, one for each request of the consumer. */
+const pagesOf = (count: number, read: (keyId: number, index: number) => Page) =>
+  async function* ({ keyId }: RecordsQuery) {
+    for (let index = 0; index < count; index++) yield await later(() => read(keyId, index));
+  };
 
 const setup = (trusted: boolean) => {
   const save = jest.fn();
-  const getRecords = jest.fn(({ filter }: RecordsQuery) => later(() => ({ data: [{ id: `r-${filter.key_id}` }] })));
+  const iteratePages = jest.fn(pagesOf(1, (keyId) => [{ id: `r-${keyId}` }]));
   const controller: RegistersController = Object.create(RegistersController.prototype);
   Object.assign(controller, {
     config: { auth: { trustedCallers: trusted ? ['reader'] : [] } },
@@ -38,38 +45,86 @@ const setup = (trusted: boolean) => {
         meta: { count: 2 },
       }),
     },
-    recordModel: { getAll: getRecords },
+    recordModel: { iteratePages },
   });
-  return { controller, getRecords, save };
+  return { controller, iteratePages, save };
 };
 
-/** Calls the export over HTTP and tells whether the answer was complete. */
-const download = async (controller: RegistersController): Promise<{ body: string; complete: boolean }> => {
+/** Serves the export over HTTP. `handled` settles with the handler; `written` counts the record chunks. */
+const serve = (controller: RegistersController) => {
+  const written = jest.fn();
+  let finish: (result: Promise<unknown>) => void;
+  const handled = new Promise<unknown>((resolve) => (finish = resolve));
+  let closed: () => void;
+  const connectionClosed = new Promise<void>((resolve) => (closed = resolve));
+
   const app = express();
   app.get('/', (req: Request, res: Response) => {
     Object.assign(req, { auth: { user: 'reader' } });
     Object.defineProperty(req, 'query', { value: { with_data: true } });
     Object.assign(req.params, { id: 1 });
-    return controller.streamExport(req, res);
+    const write = res.write.bind(res);
+    jest.spyOn(res, 'write').mockImplementation((chunk: string) => {
+      if (chunk.startsWith(RECORD_SEPARATOR)) written();
+      return write(chunk);
+    });
+    res.on('close', () => closed());
+    finish(Promise.resolve(controller.streamExport(req, res)));
   });
   const server = app.listen(0);
+  const { port } = server.address() as AddressInfo;
+  return { server, port, handled, connectionClosed, written };
+};
+
+const readAll = (res: http.IncomingMessage): Promise<{ body: string; complete: boolean }> =>
+  new Promise((resolve) => {
+    let body = '';
+    res.setEncoding('utf8');
+    res.on('data', (chunk) => (body += chunk));
+    res.on('error', () => undefined);
+    res.on('close', () => resolve({ body, complete: res.complete }));
+  });
+
+/** Calls the export over a plain socket: unlike the HTTP client, it reads nothing until asked to. */
+const connectUnread = (port: number) => {
+  const client = net.connect(port, '127.0.0.1');
+  client.write('GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n');
+  return client;
+};
+
+/** The raw answer, chunked framing included. */
+const readRaw = (client: net.Socket): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    client.on('data', (chunk: Buffer) => chunks.push(chunk));
+    client.on('end', () => resolve(Buffer.concat(chunks).toString()));
+    client.on('error', reject);
+  });
+
+/** Calls the export over HTTP and tells whether the answer was complete. */
+const download = async (controller: RegistersController): Promise<{ body: string; complete: boolean }> => {
+  const { server, port } = serve(controller);
   try {
     return await new Promise((resolve, reject) => {
-      const { port } = server.address() as AddressInfo;
-      http
-        .get(`http://127.0.0.1:${port}/`, { agent: false }, (res) => {
-          let body = '';
-          res.setEncoding('utf8');
-          res.on('data', (chunk) => (body += chunk));
-          res.on('error', () => undefined);
-          res.on('close', () => resolve({ body, complete: res.complete }));
-        })
-        .on('error', reject);
+      http.get(`http://127.0.0.1:${port}/`, { agent: false }, (res) => resolve(readAll(res))).on('error', reject);
     });
   } finally {
     server.close();
   }
 };
+
+/** Waits until the export stops writing records. */
+const stalled = async (written: jest.Mock) => {
+  let seen: number;
+  do {
+    seen = written.mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  } while (!seen || seen !== written.mock.calls.length);
+};
+
+// Far more than the socket buffers hold, so that a client that does not read blocks the export.
+const LARGE_PAGES = 40;
+const LARGE_DATA = 'x'.repeat(1024 * 1024);
 
 describe('RegistersController.streamExport', () => {
   const unhandled = jest.fn();
@@ -90,13 +145,103 @@ describe('RegistersController.streamExport', () => {
 
   it('closes the connection without the end mark when reading records of the second key fails', async () => {
     const context = setup(true);
-    context.getRecords.mockImplementation(({ filter }) =>
-      later(() => {
-        if (filter.key_id === 20) throw new Error('db is down');
-        return { data: [{ id: 'r-10' }] };
+    context.iteratePages.mockImplementation(
+      pagesOf(1, (keyId) => {
+        if (keyId === 20) throw new Error('db is down');
+        return [{ id: 'r-10' }];
       }),
     );
     await expectCutOff(context, 'db is down');
+  });
+
+  it('closes the connection without the end mark when reading the second page of a key fails', async () => {
+    const context = setup(true);
+    context.iteratePages.mockImplementation(
+      pagesOf(2, (keyId, index) => {
+        if (index === 1) throw new Error('db is down');
+        return [{ id: `r-${keyId}` }];
+      }),
+    );
+    await expectCutOff(context, 'db is down');
+  });
+
+  const setupLargeExport = () => {
+    const context = setup(true);
+    const readPage = jest.fn((keyId: number, index: number) => [{ id: `r-${keyId}-${index}`, data: LARGE_DATA }]);
+    context.iteratePages.mockImplementation(pagesOf(LARGE_PAGES, readPage));
+    return { ...context, readPage };
+  };
+
+  it('reads no further pages while the client does not read, then completes the file', async () => {
+    const { controller, readPage } = setupLargeExport();
+    const { server, port, written } = serve(controller);
+    try {
+      const client = connectUnread(port);
+      await stalled(written);
+      expect(readPage.mock.calls.length).toBeLessThan(2 * LARGE_PAGES);
+      expect(written.mock.calls.length).toBe(readPage.mock.calls.length);
+
+      const answer = await readRaw(client);
+      expect(readPage).toHaveBeenCalledTimes(2 * LARGE_PAGES);
+      // The end mark, then the last chunk of a complete answer.
+      expect(answer.endsWith(`${formatEndMark(2 * LARGE_PAGES)}\r\n0\r\n\r\n`)).toBe(true);
+    } finally {
+      server.close();
+    }
+  }, 30000);
+
+  it('stops when the client disconnects while the export waits for it', async () => {
+    const { controller, readPage, save } = setupLargeExport();
+    const { server, port, written, handled } = serve(controller);
+    try {
+      const client = connectUnread(port);
+      await stalled(written);
+      const pagesRead = readPage.mock.calls.length;
+
+      client.destroy();
+      await handled;
+      expect(readPage).toHaveBeenCalledTimes(pagesRead);
+      expect(written).toHaveBeenCalledTimes(pagesRead);
+      expect(save).not.toHaveBeenCalled();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      server.close();
+    }
+  }, 30000);
+
+  it.each([
+    ['records to write', [{ id: 'late' }]],
+    ['no visible records', []],
+  ])('stops when the client disconnects while a page with %s is being read', async (_name, latePage: Page) => {
+    const context = setup(true);
+    let requested: () => void;
+    const secondRequested = new Promise<void>((resolve) => (requested = resolve));
+    let release: (page: Page) => void;
+    const secondPage = new Promise<Page>((resolve) => (release = resolve));
+    const thirdPage = jest.fn();
+    context.iteratePages.mockImplementation(async function* () {
+      yield [{ id: 'first' }];
+      requested();
+      yield await secondPage;
+      thirdPage();
+    });
+    const { server, port, written, handled, connectionClosed } = serve(context.controller);
+    try {
+      const client = connectUnread(port);
+      await secondRequested;
+      client.destroy();
+      await connectionClosed;
+      release(latePage);
+      await handled;
+
+      expect(thirdPage).not.toHaveBeenCalled();
+      expect(context.iteratePages).toHaveBeenCalledTimes(1);
+      expect(written).toHaveBeenCalledTimes(1);
+      expect(context.save).not.toHaveBeenCalled();
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      server.close();
+    }
   });
 
   it('closes the connection without the end mark when the projection of records fails', async () => {
