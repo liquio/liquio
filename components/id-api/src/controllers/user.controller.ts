@@ -20,6 +20,9 @@ import { ProfileScopeError } from '../services/user.service';
 import { Express, NextFunction, Request, Response, Router } from '../types';
 import { BaseController } from './base_controller';
 
+const DEFAULT_RESET_PASSWORD_SUBJECT = 'Password reset request';
+const DEFAULT_RESET_PASSWORD_BODY = 'Follow the link to reset your password: {{link}}';
+
 const DEFAULT_LIMIT = 10;
 const PREPARE_USER_PROVIDER = 'eds';
 const HASHING_SALT_ROUNDS = 10;
@@ -875,7 +878,7 @@ export class UserController extends BaseController {
         expiresIn,
       });
 
-      let { confirmCodeEmailTemplate = '{{code}}', confirmCodeEmailChangeHeader = 'Підтвердження електронної пошти' } = this.config;
+      let { confirmCodeEmailTemplate = '{{code}}', confirmCodeEmailChangeHeader = 'Email Confirmation' } = this.config;
 
       const confirmCodeEmailText = confirmCodeEmailTemplate.replace('{{code}}', randomCode);
       if (!testCodeObj) {
@@ -1421,8 +1424,8 @@ export class UserController extends BaseController {
 
       if (token) {
         const {
-          resetPasswordSubject = 'Запит на скидання паролю',
-          resetPasswordBody = 'Перейдіть за посиланням для скидання паролю: {{link}}',
+          resetPasswordSubject = DEFAULT_RESET_PASSWORD_SUBJECT,
+          resetPasswordBody = DEFAULT_RESET_PASSWORD_BODY,
           resetPasswordUrl,
         } = this.config.auth_providers.local;
         const link = `${resetPasswordUrl}?${new URLSearchParams({ token, email: user.email }).toString()}`;
@@ -1665,8 +1668,8 @@ export class UserController extends BaseController {
 
       if (localService) {
         const {
-          resetPasswordSubject = 'Запит на скидання паролю',
-          resetPasswordBody = 'Перейдіть за посиланням для скидання паролю: {{link}}',
+          resetPasswordSubject = DEFAULT_RESET_PASSWORD_SUBJECT,
+          resetPasswordBody = DEFAULT_RESET_PASSWORD_BODY,
           resetPasswordUrl,
           resetPasswordTokenExpiration = 3600,
         } = config;

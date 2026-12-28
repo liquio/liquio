@@ -1939,19 +1939,19 @@ export default {
     choseValue: 'Liste des rapports',
     ForExample: 'Par exemple : {{filter}}',
     Cancel: 'Fermer',
-    'Оновлення dueDate івента на "через 10 хвилин"':
+    'Set the event due date to "in 10 minutes"':
       'Mettre à jour la dueDate de l’événement à "dans 10 minutes"',
-    'Отримання списку процесів з помилками, приклад на будівельних':
+    'List of processes with errors (construction processes as an example)':
       'Obtenir une liste de processus avec erreurs, exemple sur la construction',
-    'Список процесів, які пройшли івент, але без результату, за період':
+    'Processes that passed an event without a result, for a period':
       'Liste des processus ayant passé l’événement mais sans résultat, pour la période',
-    'Закоммічені процеси за весь період':
+    'Committed processes for all time':
       'Processus commités pour toute la période',
-    'Закоммічені процеси за певний період':
+    'Committed processes for a period':
       'Processus commités pour une période donnée',
-    'Список процессов ФОП, без статуса':
+    'Sole proprietor processes without a status':
       'Liste des processus FOP, sans statut',
-    'Динаміка процесів': 'Dynamique des processus',
+    'Process dynamics': 'Dynamique des processus',
   },
   WorkflowDynamicsPage: {
     WorkflowDynamicsPageTitle: 'Dynamique des processus',

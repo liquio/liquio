@@ -85,7 +85,7 @@ export async function certResultSetStatus(
   const { content: certDocumentBuffer } = certDocumentSignatureInfo;
   const certDocument = Buffer.from(certDocumentBuffer.toString(), 'base64');
 
-  const originalFileName = 'Витяг з реєстру територіальної громади.pdf';
+  const originalFileName = 'Extract from the territorial community register.pdf';
   const contentLength = certDocument.length;
 
   const readableStream = new Readable();

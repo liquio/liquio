@@ -254,7 +254,7 @@ export class SignUpController extends BaseController {
     // A registered account gets the same public answer as an unknown one, but no code is stored or sent.
     if (!user || user?.status === 'import') {
       let randomCode = testCodeObj ? testCodeObj.confirmationCode : this.service('auth').generatePinCode();
-      let { confirmCodeEmailTemplate = '{{code}}', confirmCodeEmailHeader = 'Підтвердження реєстрації' } = this.config;
+      let { confirmCodeEmailTemplate = '{{code}}', confirmCodeEmailHeader = 'Registration Confirmation' } = this.config;
       const confirmCodeEmailText = confirmCodeEmailTemplate.replace('{{code}}', randomCode);
 
       try {
@@ -277,8 +277,8 @@ export class SignUpController extends BaseController {
 
       // Tell the owner of the address, out of band, that the account exists (no code). Same rate limit as a code send.
       const {
-        accountExistsEmailHeader = 'Обліковий запис уже існує',
-        accountExistsEmailText = 'Для цієї електронної пошти вже існує обліковий запис. Увійдіть або, якщо ви забули пароль, скористайтеся відновленням пароля.',
+        accountExistsEmailHeader = 'Account already exists',
+        accountExistsEmailText = 'An account already exists for this email address. Log in, or reset your password if you have forgotten it.',
       } = this.config;
       try {
         await this.service('notify').sendMail(email, accountExistsEmailText, accountExistsEmailHeader);
