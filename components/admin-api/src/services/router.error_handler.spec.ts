@@ -72,6 +72,31 @@ describe('Router errorHandler client response', () => {
     expect(JSON.parse(body).error.message).toBe('request entity too large');
   });
 
+  it('answers and logs the JSON parser error without any of its text', async () => {
+    const error = Object.assign(new SyntaxError('Unexpected token in "hunter2"'), {
+      status: 400,
+      expose: true,
+      type: 'entity.parse.failed',
+      body: 'hunter2',
+    });
+
+    const { status, body, save } = await serve(error);
+
+    expect(status).toBe(400);
+    expect(JSON.parse(body)).toStrictEqual({ error: { message: 'Invalid JSON body', code: 400 }, traceId: 'trace' });
+    expect(save.mock.calls).toStrictEqual([['http-error', { message: 'Invalid JSON body', status: 400, traceId: 'trace' }]]);
+  });
+
+  it('keeps the message and stack of any other parser error in the log and the answer', async () => {
+    const error = Object.assign(new Error('request entity too large'), { status: 413, expose: true, type: 'entity.too.large' });
+
+    const { status, body, save } = await serve(error);
+
+    expect(status).toBe(413);
+    expect(JSON.parse(body).error.message).toBe('request entity too large');
+    expect(save.mock.calls).toStrictEqual([['http-error', { message: error.message, stack: error.stack, status: 413, traceId: 'trace' }]]);
+  });
+
   it('falls back to 500 for an invalid status', async () => {
     expect((await serve(Object.assign(new Error('x'), { status: 'nope' }))).status).toBe(500);
   });
