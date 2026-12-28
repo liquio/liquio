@@ -9,7 +9,7 @@ import { TASK_FIXTURES, DOCUMENT_FIXTURES, WORKFLOW_FIXTURES } from './fixtures'
 import { expectAuthRequired } from './helpers/auth_guard';
 import { TestApp } from './test-app';
 import { HttpRequest } from '../src/lib/http_request';
-import { getConfig, getModels } from '../src/lib/context';
+import { getConfig, getLog, getModels } from '../src/lib/context';
 import { routes } from '../src/services/router/routes';
 
 const ctx = TestApp.use();
@@ -44,6 +44,52 @@ describe('CustomInterface Controller', () => {
           expect(response.body).toHaveProperty('data');
         });
     });
+  });
+});
+
+describe('Malformed JSON body', () => {
+  const PARSER_TEXT = /Unexpected token|is not valid JSON/;
+  const BODY_FRAGMENTS = /secret|oops|opsec|topsec|xxxxx|yyyyy/;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    ['an unquoted value', '{"secret": oops'],
+    ['a bare word', 'topsecretvalue'],
+    ['a long body', `{"a":"${'x'.repeat(120)}","b": topsecretvalue,"c":"${'y'.repeat(120)}"}`],
+  ])('answers and logs %s without any part of the body', async (_name, body) => {
+    const output: unknown[] = [];
+    for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
+      jest.spyOn(console, method).mockImplementation((...args) => void output.push(args));
+    }
+    for (const stream of [process.stdout, process.stderr]) {
+      jest.spyOn(stream, 'write').mockImplementation((chunk) => !!output.push(String(chunk)));
+    }
+    const logs = (getLog() as any).getLogs() as unknown[][];
+    const logsBefore = logs.length;
+
+    const response = await ctx.app.request().post('/test/ping').set('Content-Type', 'application/json').send(body);
+    const entries = logs.slice(logsBefore);
+    jest.restoreAllMocks();
+
+    expect(response.status).toBe(400);
+    const { traceId } = response.body;
+    expect(traceId).toEqual(expect.any(String));
+    expect(response.body).toEqual({ error: { message: 'Invalid JSON body', code: 400 }, traceId });
+    expect(response.headers['x-trace-id']).toBe(traceId);
+    expect(response.text).not.toMatch(PARSER_TEXT);
+    expect(response.text).not.toMatch(BODY_FRAGMENTS);
+
+    expect(entries.filter(([type]) => type === 'http-response|unhandled-error')).toStrictEqual([
+      ['http-response|unhandled-error', { message: 'Invalid JSON body', status: 400, traceId }, 'error'],
+    ]);
+    const logged = JSON.stringify([entries, output], (_key, value) =>
+      value instanceof Error ? { ...value, message: value.message, stack: value.stack } : value,
+    );
+    expect(logged).not.toMatch(PARSER_TEXT);
+    expect(logged).not.toMatch(BODY_FRAGMENTS);
   });
 });
 
