@@ -203,15 +203,20 @@ export default defineConfig({
   ],
   resolve: {
     preserveSymlinks: true,
-    alias: {
+    alias: [
+      // `moment/locale/*` register in `moment.js`; the bundler would give the app `dist/moment.js`, a second copy.
+      { find: /^moment$/, replacement: resolvePath('node_modules/moment/moment.js') },
       // The UMD bundle embeds React 17 internals; compile the published source
       // against this application's React and MUI versions instead.
-      'material-ui-phone-number': resolvePath('node_modules/material-ui-phone-number/src/components/index.jsx'),
-      'ace-builds/webpack-resolver': resolvePath('src/ace-vite-resolver.js'),
-      'core/theme': resolvePath('src/superstructure/core/theme.ts'),
-      core: resolvePath('../../packages/front-core'),
-      'pdfjs-dist/build/pdf': resolvePath('node_modules/pdfjs-dist/build/pdf.mjs')
-    }
+      {
+        find: 'material-ui-phone-number',
+        replacement: resolvePath('node_modules/material-ui-phone-number/src/components/index.jsx')
+      },
+      { find: 'ace-builds/webpack-resolver', replacement: resolvePath('src/ace-vite-resolver.js') },
+      { find: 'core/theme', replacement: resolvePath('src/superstructure/core/theme.ts') },
+      { find: 'core', replacement: resolvePath('../../packages/front-core') },
+      { find: 'pdfjs-dist/build/pdf', replacement: resolvePath('node_modules/pdfjs-dist/build/pdf.mjs') }
+    ]
   },
   define: {
     'process.env.PUBLIC_URL': JSON.stringify('')
