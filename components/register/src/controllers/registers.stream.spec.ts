@@ -1,5 +1,8 @@
+import fs from 'node:fs';
 import http from 'node:http';
-import net, { AddressInfo } from 'node:net';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
 
 import express from 'express';
 
@@ -50,6 +53,11 @@ const setup = (trusted: boolean) => {
   return { controller, iteratePages, save };
 };
 
+// The client and the export are joined by a Unix socket: a local proxy that intercepts loopback TCP takes in the whole answer, so a client
+// that does not read would not hold the export back.
+let socketDir: string;
+let socketCount = 0;
+
 /** Serves the export over HTTP. `handled` settles with the handler; `written` counts the record chunks. */
 const serve = (controller: RegistersController) => {
   const written = jest.fn();
@@ -71,9 +79,9 @@ const serve = (controller: RegistersController) => {
     res.on('close', () => closed());
     finish(Promise.resolve(controller.streamExport(req, res)));
   });
-  const server = app.listen(0);
-  const { port } = server.address() as AddressInfo;
-  return { server, port, handled, connectionClosed, written };
+  const socketPath = path.join(socketDir, `${++socketCount}.sock`);
+  const server = app.listen(socketPath);
+  return { server, socketPath, handled, connectionClosed, written };
 };
 
 const readAll = (res: http.IncomingMessage): Promise<{ body: string; complete: boolean }> =>
@@ -86,8 +94,8 @@ const readAll = (res: http.IncomingMessage): Promise<{ body: string; complete: b
   });
 
 /** Calls the export over a plain socket: unlike the HTTP client, it reads nothing until asked to. */
-const connectUnread = (port: number) => {
-  const client = net.connect(port, '127.0.0.1');
+const connectUnread = (socketPath: string) => {
+  const client = net.connect(socketPath);
   client.write('GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n');
   return client;
 };
@@ -103,10 +111,10 @@ const readRaw = (client: net.Socket): Promise<string> =>
 
 /** Calls the export over HTTP and tells whether the answer was complete. */
 const download = async (controller: RegistersController): Promise<{ body: string; complete: boolean }> => {
-  const { server, port } = serve(controller);
+  const { server, socketPath } = serve(controller);
   try {
     return await new Promise((resolve, reject) => {
-      http.get(`http://127.0.0.1:${port}/`, { agent: false }, (res) => resolve(readAll(res))).on('error', reject);
+      http.get({ socketPath, path: '/', agent: false }, (res) => resolve(readAll(res))).on('error', reject);
     });
   } finally {
     server.close();
@@ -129,8 +137,14 @@ const LARGE_DATA = 'x'.repeat(1024 * 1024);
 describe('RegistersController.streamExport', () => {
   const unhandled = jest.fn();
 
-  beforeAll(() => process.on('unhandledRejection', unhandled));
-  afterAll(() => process.off('unhandledRejection', unhandled));
+  beforeAll(() => {
+    socketDir = fs.mkdtempSync(path.join(os.tmpdir(), 'register-stream-'));
+    process.on('unhandledRejection', unhandled);
+  });
+  afterAll(() => {
+    process.off('unhandledRejection', unhandled);
+    fs.rmSync(socketDir, { recursive: true, force: true });
+  });
   beforeEach(() => jest.clearAllMocks());
 
   const expectCutOff = async ({ controller, save }: ReturnType<typeof setup>, message: string) => {
@@ -174,9 +188,9 @@ describe('RegistersController.streamExport', () => {
 
   it('reads no further pages while the client does not read, then completes the file', async () => {
     const { controller, readPage } = setupLargeExport();
-    const { server, port, written } = serve(controller);
+    const { server, socketPath, written } = serve(controller);
     try {
-      const client = connectUnread(port);
+      const client = connectUnread(socketPath);
       await stalled(written);
       expect(readPage.mock.calls.length).toBeLessThan(2 * LARGE_PAGES);
       expect(written.mock.calls.length).toBe(readPage.mock.calls.length);
@@ -192,11 +206,13 @@ describe('RegistersController.streamExport', () => {
 
   it('stops when the client disconnects while the export waits for it', async () => {
     const { controller, readPage, save } = setupLargeExport();
-    const { server, port, written, handled } = serve(controller);
+    const { server, socketPath, written, handled } = serve(controller);
     try {
-      const client = connectUnread(port);
+      const client = connectUnread(socketPath);
       await stalled(written);
       const pagesRead = readPage.mock.calls.length;
+      // The export has not finished: there is still something to stop.
+      expect(pagesRead).toBeLessThan(2 * LARGE_PAGES);
 
       client.destroy();
       await handled;
@@ -225,9 +241,9 @@ describe('RegistersController.streamExport', () => {
       yield await secondPage;
       thirdPage();
     });
-    const { server, port, written, handled, connectionClosed } = serve(context.controller);
+    const { server, socketPath, written, handled, connectionClosed } = serve(context.controller);
     try {
-      const client = connectUnread(port);
+      const client = connectUnread(socketPath);
       await secondRequested;
       client.destroy();
       await connectionClosed;
