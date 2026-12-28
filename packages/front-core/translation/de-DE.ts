@@ -559,6 +559,8 @@ export default {
       'Bitte warten Sie, die Aufgabe wurde noch nicht vom Antragsteller unterzeichnet.',
     "Error: CNIB from sign certificate not match user's CNIB.":
       'Die Unterzeichnung kann nicht abgeschlossen werden. Der Schlüssel der elektronischen Signatur stimmt nicht mit der CNIB des Benutzers überein.',
+    StepIndex: '{{index}}. {{title}}',
+    Check: 'Unbenannter Schritt',
   },
   CreateTaskDialog: {
     SelectTemplate: 'Wählen Sie einen Dienst aus',
@@ -860,6 +862,26 @@ export default {
       'deadline wurde in einen eigenen Konfigurationsabschnitt verschoben - "Frist"',
     'WorkflowAdminPage.setPermissions_exists':
       'setPermissions wurde in einen eigenen Konfigurationsabschnitt verschoben - "Ausführende und Unterzeichner"',
+    AImodelsGetGreetingMessageError:
+      'Die Begrüßung des Assistenten konnte nicht geladen werden',
+    AImodelsGetHotActionPromptsError: 'Die Schnellprompts konnten nicht geladen werden',
+    AImodelsPromptError: 'Vom Assistenten konnte keine Antwort abgerufen werden',
+    AImodelsGetAssistantSessionIdError:
+      'Die Assistentensitzung konnte nicht gestartet werden',
+    AImodelsGetBuilderSessionIdError: 'Die Builder-Sitzung konnte nicht gestartet werden',
+    AImodelsGetChatHistoryError: 'Der Chatverlauf konnte nicht geladen werden',
+    AImodelsGetBuilderHistoryError: 'Der Builder-Verlauf konnte nicht geladen werden',
+    AImodelsAssistantChatHistoryError:
+      'Der Chatverlauf des Assistenten konnte nicht gelöscht werden',
+    AImodelsDeleteCodeGenerationChatHistoryError:
+      'Der Verlauf der Codegenerierung konnte nicht gelöscht werden',
+    AImodelsSendAnomaliesAnalyzeError:
+      'Die Daten für die Anomalieanalyse konnten nicht gesendet werden',
+    AImodelsSendSchemaToGenerateTechSpecsError:
+      'Das Schema für die technische Spezifikation konnte nicht gesendet werden',
+    GetFavoritesError: 'Die Favoriten konnten nicht geladen werden',
+    AddFavoritesError: 'Das Hinzufügen zu den Favoriten ist fehlgeschlagen',
+    DeleteFavoritesError: 'Das Entfernen aus den Favoriten ist fehlgeschlagen',
   },
   Geolocation: {
     ButtonTextDefault: 'Meinen Standort bestimmen',
@@ -2885,6 +2907,8 @@ export default {
     RegistrySearchPlaceholder: 'Nach Registern suchen',
     DeletePromptDescription:
       'Möchten Sie das Register "{{register}}" wirklich löschen? Diese Aktion ist unwiderruflich. Ein gelöschtes Register kann nicht wiederhergestellt werden.',
+    KeyName: 'Name',
+    KeyDescription: 'Beschreibung',
   },
   KeyListAdminPage: {
     WhoCanChange: 'Wer darf Aktionen mit Einträgen ausführen',
@@ -2993,7 +3017,11 @@ export default {
     Task: 'Aufgabe',
     WorkflowIncomingMessage: 'Eingehende Nachricht',
     WorkflowOutgoingMessage: 'Ausgehende Nachricht',
-    Gateway: 'Gateway'
+    Gateway: 'Gateway',
+    Event: 'Ereignis',
+    Error: 'Fehler',
+    Warning: 'Fehler',
+    Restart: 'Neu gestartet'
   },
   ProcessesListPage: {
     SearchLogs: 'Suche in den Logs',
@@ -3149,6 +3177,7 @@ export default {
     RestartPropmtDescription: 'Die ausgewählten Prozesse werden neu gestartet',
     CreateNew: 'Erstellen',
     Reindex: 'Neu indexieren',
+    Manager: 'Prozessmanager',
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Rollenänderungen',
@@ -4736,7 +4765,8 @@ export default {
     fairAddress: 'Marktadresse',
     notFoundTittle: 'Die Adressen der Märkte werden später verfügbar sein',
     notFoundDiscription:
-      'Derzeit erstellen wir den Zeitplan für die Märkte. Die Liste der Adressen wird hier erscheinen, sobald sie bestätigt ist. Bitte überprüfen Sie die Seite später erneut.'
+      'Derzeit erstellen wir den Zeitplan für die Märkte. Die Liste der Adressen wird hier erscheinen, sobald sie bestätigt ist. Bitte überprüfen Sie die Seite später erneut.',
+    status: 'Status'
   },
   GeojsonMap: {
     Chose: 'Auswählen',

@@ -490,7 +490,9 @@ export default {
     TimerMinutes: 'Хвилини',
     TimerSeconds: 'Секунди',
     NoEncryptionCertificate:
-      'Сертифікат шифрування відстуній. Зверніться до вашого АЦСК'
+      'Сертифікат шифрування відстуній. Зверніться до вашого АЦСК',
+    StepIndex: '{{index}}. {{title}}',
+    Check: 'Крок без назви'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Виберіть послугу',
@@ -784,7 +786,23 @@ export default {
     FailImportingData: 'Не вдалося імпортувати дані',
     HandlingUserExists:
       'Не вдалося взяти задачу в роботу: її вже опрацьовує інший користувач',
-    FailToGetUserSettings: 'Не вдалося отримати налаштування користувача'
+    FailToGetUserSettings: 'Не вдалося отримати налаштування користувача',
+    AImodelsGetGreetingMessageError: 'Не вдалося отримати привітання асистента',
+    AImodelsGetHotActionPromptsError: 'Не вдалося отримати швидкі підказки',
+    AImodelsPromptError: 'Не вдалося отримати відповідь від асистента',
+    AImodelsGetAssistantSessionIdError: 'Не вдалося розпочати сесію асистента',
+    AImodelsGetBuilderSessionIdError: 'Не вдалося розпочати сесію конструктора',
+    AImodelsGetChatHistoryError: 'Не вдалося отримати історію чату',
+    AImodelsGetBuilderHistoryError: 'Не вдалося отримати історію конструктора',
+    AImodelsAssistantChatHistoryError: 'Не вдалося видалити історію чату асистента',
+    AImodelsDeleteCodeGenerationChatHistoryError:
+      'Не вдалося видалити історію генерації коду',
+    AImodelsSendAnomaliesAnalyzeError: 'Не вдалося надіслати дані для аналізу аномалій',
+    AImodelsSendSchemaToGenerateTechSpecsError:
+      'Не вдалося надіслати схему для технічної специфікації',
+    GetFavoritesError: 'Не вдалося отримати обране',
+    AddFavoritesError: 'Не вдалося додати до обраних',
+    DeleteFavoritesError: 'Не вдалося видалити з обраних'
   },
   Geolocation: {
     ButtonTextDefault: 'Визначити моє розташування',
@@ -2267,6 +2285,8 @@ export default {
     Key: 'Ключ {{value}}',
     Register: 'Реєстр {{value}}',
     RegistrySearchPlaceholder: 'Пошук по реєстрам',
+    KeyName: 'Назва',
+    KeyDescription: 'Опис',
   },
   KeyListAdminPage: {
     WhoCanChange: 'Хто може вчиняти дії з записами',
@@ -2359,6 +2379,10 @@ export default {
     WorkflowIncomingMessage: 'Вхідне повідомлення',
     WorkflowOutgoingMessage: 'Вихідне повідомлення',
     Gateway: 'Шлюз',
+    Event: 'Подія',
+    Error: 'Помилка',
+    Warning: 'Помилка',
+    Restart: 'Перезапущено',
   },
   ProcessesListPage: {
     SearchLogs: 'Пошук по логах',
@@ -2504,6 +2528,7 @@ export default {
     ExportToPdf: 'Експортувати в PDF',
     ExportToXlsx: 'Експортувати в XLSX',
     JournalPageTitle: 'Журнал процесу',
+    Manager: 'Менеджер процесів',
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Зміни ролей',
@@ -3527,7 +3552,8 @@ export default {
     organizerPhone: 'Номер телефону організатора ярмарку:',
     fairAddress: 'Адреса ярмарку',
     notFoundTittle: 'Адреси ярмарків будуть доступні пізніше',
-    notFoundDiscription: 'Зараз ми готуємо графік проведення ярмарків. Список адрес з’явиться тут, щойно він буде затверджений. Будь ласка, перевірте сторінку пізніше.'
+    notFoundDiscription: 'Зараз ми готуємо графік проведення ярмарків. Список адрес з’явиться тут, щойно він буде затверджений. Будь ласка, перевірте сторінку пізніше.',
+    status: 'Статус'
   },
   GeojsonMap: {
     Chose: 'Обрати',

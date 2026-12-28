@@ -84,6 +84,50 @@ const popupKeys = [
   'Errors.FailToGetUserSettings'
 ];
 
+// Keys that pages use and that no language had a text for
+const gapKeys = [
+  ...keysOf('RegistryListAdminPage', 'KeyName KeyDescription'),
+  ...keysOf('TaskPage', 'StepIndex Check'),
+  'EventsCalendar.status',
+  ...keysOf('WorkflowLogs', 'Event Error Warning Restart'),
+  'ProcessesListPage.Manager',
+  ...keysOf('Errors', 'AImodelsGetGreetingMessageError AImodelsGetHotActionPromptsError'),
+  ...keysOf('Errors', 'AImodelsPromptError AImodelsGetAssistantSessionIdError'),
+  ...keysOf('Errors', 'AImodelsGetBuilderSessionIdError AImodelsGetChatHistoryError'),
+  ...keysOf('Errors', 'AImodelsGetBuilderHistoryError AImodelsAssistantChatHistoryError'),
+  ...keysOf('Errors', 'AImodelsDeleteCodeGenerationChatHistoryError'),
+  ...keysOf('Errors', 'AImodelsSendAnomaliesAnalyzeError'),
+  ...keysOf('Errors', 'AImodelsSendSchemaToGenerateTechSpecsError'),
+  ...keysOf('Errors', 'GetFavoritesError AddFavoritesError DeleteFavoritesError')
+];
+
+// A key and the key that already has a text for the same word
+const sameTexts = [
+  ['RegistryListAdminPage.KeyName', 'KeyListAdminPage.KeyName'],
+  ['RegistryListAdminPage.KeyDescription', 'KeyListAdminPage.KeyDescription'],
+  ['EventsCalendar.status', 'GeojsonMap.status'],
+  ...['Event', 'Error', 'Warning', 'Restart'].map((name) => [
+    `WorkflowLogs.${name}`,
+    `ProcessesListPage.${name}`
+  ])
+];
+
+// Page titles that are translated, although the browser tab once seemed to show the key
+const pageTitles = [
+  'Settings.SettingsTitle',
+  'UnitPage.Unit',
+  'UnitsListPage.UnitList',
+  'UserProcessesListPage.UserProcessesListPageTitle',
+  'ProcessesListPage.JournalPageTitle',
+  'ProcessesListPage.JournalListPageTitle',
+  'WorkflowCategoryListPage.WorkflowCategoryList',
+  'NumberTemplateListPage.NumberTemplateList',
+  'WorkflowProcesses.WorkflowProcesses',
+  'WorkflowAdminPage.AdminWorkflow',
+  'WorkflowListPage.TrashPage',
+  'UserProfile.EditUserHeader'
+];
+
 // Texts whose placeholders differed between languages
 const placeholderKeys = [
   ...keysOf('Errors', 'ImportSuccess ImportUnitsSuccess NumberTemplateAlreadyExists'),
@@ -133,9 +177,27 @@ const placeholdersOf = (text: unknown) =>
   [...new Set(String(text).match(/\{\{[^{}]*\}\}/g))].sort();
 
 describe('translation keys', () => {
-  it.each([...usedKeys, ...newKeys, ...popupKeys])('has a text for %s', expectText);
+  it.each([...usedKeys, ...newKeys, ...popupKeys, ...gapKeys])('has a text for %s', expectText);
 
-  it.each([...usedKeys, ...newKeys, ...popupKeys, ...placeholderKeys])(
+  it.each(sameTexts)('has the same text for %s as for %s', (key, other) => {
+    locales.forEach(([file, texts]) => {
+      expect(textOf(texts, key), file).toBeDefined();
+      expect(textOf(texts, key), file).toBe(textOf(texts, other));
+    });
+  });
+
+  it('numbers a task step with its title', () => {
+    locales.forEach(([file, texts]) => {
+      expect(placeholdersOf(textOf(texts, 'TaskPage.StepIndex')), file).toEqual([
+        '{{index}}',
+        '{{title}}'
+      ]);
+    });
+  });
+
+  it.each(pageTitles)('has the page title %s', expectText);
+
+  it.each([...usedKeys, ...newKeys, ...popupKeys, ...placeholderKeys, ...gapKeys])(
     'has the same placeholders in every language for %s',
     (key) => {
       const found = locales

@@ -484,7 +484,9 @@ export default {
     TimerMinutes: 'Minutes',
     TimerSeconds: 'Secondes',
     NoEncryptionCertificate:
-      'Aucun certificat de chiffrement trouvé. Contactez votre autorité de certification.'
+      'Aucun certificat de chiffrement trouvé. Contactez votre autorité de certification.',
+    StepIndex: '{{index}}. {{title}}',
+    Check: 'Étape sans nom'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Sélectionner le service',
@@ -841,7 +843,26 @@ export default {
     HandlingUserExists:
       'Impossible de prendre la tâche : un autre utilisateur la traite déjà',
     FailToGetUserSettings:
-      'Impossible de charger les paramètres de l’utilisateur'
+      'Impossible de charger les paramètres de l’utilisateur',
+    AImodelsGetGreetingMessageError:
+      "Impossible de charger le message d'accueil de l'assistant",
+    AImodelsGetHotActionPromptsError: 'Impossible de charger les requêtes rapides',
+    AImodelsPromptError: "Impossible d'obtenir une réponse de l'assistant",
+    AImodelsGetAssistantSessionIdError: "Impossible de démarrer la session de l'assistant",
+    AImodelsGetBuilderSessionIdError: 'Impossible de démarrer la session du constructeur',
+    AImodelsGetChatHistoryError: "Impossible de charger l'historique du chat",
+    AImodelsGetBuilderHistoryError: "Impossible de charger l'historique du constructeur",
+    AImodelsAssistantChatHistoryError:
+      "Impossible de supprimer l'historique du chat de l'assistant",
+    AImodelsDeleteCodeGenerationChatHistoryError:
+      "Impossible de supprimer l'historique de génération de code",
+    AImodelsSendAnomaliesAnalyzeError:
+      "Impossible d'envoyer les données pour l'analyse des anomalies",
+    AImodelsSendSchemaToGenerateTechSpecsError:
+      "Impossible d'envoyer le schéma pour la spécification technique",
+    GetFavoritesError: 'Impossible de charger les favoris',
+    AddFavoritesError: "Impossible d'ajouter aux favoris",
+    DeleteFavoritesError: 'Impossible de supprimer des favoris'
   },
   Geolocation: {
     ButtonTextDetermining: 'Détermination... (cliquez pour annuler)',
@@ -2474,6 +2495,8 @@ export default {
     Key: 'Clé {{value}}',
     Register: 'Registre {{value}}',
     RegistrySearchPlaceholder: 'Rechercher par registre',
+    KeyName: 'Nom',
+    KeyDescription: 'Description',
   },
   KeyListAdminPage: {
     WhoCanChange: 'Qui peut intervenir sur les documents',
@@ -2567,6 +2590,10 @@ export default {
     WorkflowIncomingMessage: 'Message entrant du workflow',
     WorkflowOutgoingMessage: 'Message sortant du workflow',
     Gateway: 'Passerelle',
+    Event: 'Événement',
+    Error: 'Erreur',
+    Warning: 'Avertissement',
+    Restart: 'Redémarré',
   },
   ProcessesListPage: {
     SearchLogs: 'Rechercher dans les journaux',
@@ -2715,6 +2742,7 @@ export default {
     CreateNew: 'Créer une requête',
     Reindex: 'Réindexer',
     JournalPageTitle: 'Journal du processus',
+    Manager: 'Gestionnaire de processus',
   },
   KibanaReports: {
     KibanaReports: 'Kibana',
@@ -4016,6 +4044,7 @@ export default {
     notFoundTittle: 'Les adresses des foires seront disponibles plus tard',
     notFoundDiscription:
       "Nous sommes actuellement en train de préparer le calendrier des foires. La liste des adresses apparaîtra ici dès qu'elle sera approuvée. Veuillez consulter cette page plus tard.",
+    status: 'Statut',
   },
   GeojsonMap: {
     Chose: 'Choisir',
