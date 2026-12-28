@@ -16,16 +16,23 @@ import { RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/regi
 // Constants.
 const DB_ERROR_KEYS_EXIST = 'violates foreign key constraint "keys_register_id_fkey" on table "keys"';
 
-/** Resolves when the response can take more data, or is closed: a closed response never emits `drain`. */
-const waitForDrain = (res: Response): Promise<void> =>
+/**
+ * Writes a chunk. When the response cannot take more, resolves once the chunk is flushed or the response is closed.
+ * Does not wait for `drain`: Node counts text in bytes for the response and in characters for the socket, and with
+ * multibyte text can fail to emit it.
+ */
+const writeAndWait = (res: Response, chunk: string): Promise<void> =>
   new Promise((resolve) => {
     const done = () => {
-      res.off('drain', done);
       res.off('close', done);
       resolve();
     };
-    res.on('drain', done);
     res.on('close', done);
+    const flushed = (error?: Error | null) => {
+      // A failed write means a lost connection: `close` follows, and until then the response does not show it.
+      if (!error) done();
+    };
+    if (res.write(chunk, flushed)) done();
   });
 
 /**
@@ -692,7 +699,7 @@ export default class RegistersController extends Controller {
 
     // Waits while the client is behind. Tells whether it is still there.
     const send = async (chunk: string): Promise<boolean> => {
-      if (!res.destroyed && !res.write(chunk)) await waitForDrain(res);
+      if (!res.destroyed) await writeAndWait(res, chunk);
       return !res.destroyed;
     };
 

@@ -78,9 +78,9 @@ const serve = (controller: RegistersController) => {
     Object.defineProperty(req, 'query', { value: { with_data: true } });
     Object.assign(req.params, { id: 1 });
     const write = res.write.bind(res);
-    jest.spyOn(res, 'write').mockImplementation((chunk: string) => {
+    jest.spyOn(res, 'write').mockImplementation((chunk: string, callback?: BufferEncoding | ((error?: Error) => void)) => {
       if (chunk.startsWith(RECORD_SEPARATOR)) written();
-      return write(chunk);
+      return write(chunk, callback as (error?: Error) => void);
     });
     res.on('close', () => closed());
     finish(Promise.resolve(controller.streamExport(req, res)));
@@ -205,6 +205,25 @@ describe('RegistersController.streamExport', () => {
       expect(readPage).toHaveBeenCalledTimes(2 * LARGE_PAGES);
       // The end mark, then the last chunk of a complete answer.
       expect(answer.endsWith(`${formatEndMark(2 * LARGE_PAGES)}\r\n0\r\n\r\n`)).toBe(true);
+    } finally {
+      server.close();
+    }
+  }, 30000);
+
+  // The response counts such text in bytes and the socket in characters, so Node can fail to emit `drain` for it.
+  it('completes the file for a late client when the records hold multibyte text', async () => {
+    const context = setup(true);
+    const page = Array.from({ length: 50 }, (_, index) => ({ id: `r-${index}`, data: 'ж'.repeat(10000) }));
+    context.iteratePages.mockImplementation(pagesOf(10, () => page));
+    const recordsCount = 2 * 10 * page.length;
+    const { server, socketPath, written } = serve(context.controller);
+    try {
+      const client = connectUnread(socketPath);
+      await stalled(written);
+      expect(written.mock.calls.length).toBeLessThan(recordsCount);
+
+      const answer = await readRaw(client);
+      expect(answer.endsWith(`${formatEndMark(recordsCount)}\r\n0\r\n\r\n`)).toBe(true);
     } finally {
       server.close();
     }
