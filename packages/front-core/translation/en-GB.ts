@@ -1710,7 +1710,7 @@ export default {
     BtnPrevMonth: 'Previous Month',
     BtnNextMonth: 'Next Month',
     January: 'January',
-    February: 'Fury',
+    February: 'February',
     March: 'March',
     April: 'April',
     May: 'May',

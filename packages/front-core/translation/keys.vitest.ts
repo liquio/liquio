@@ -176,8 +176,33 @@ const expectText = (key: string) => {
 const placeholdersOf = (text: unknown) =>
   [...new Set(String(text).match(/\{\{[^{}]*\}\}/g))].sort();
 
+// A letter of one alphabet that imitates a letter of the other breaks search. An apostrophe is
+// a part of a Ukrainian word; braces, hyphens and digits separate words.
+const mixedWordsOf = (text: unknown, key: string): string[] => {
+  if (typeof text === 'object' && text !== null) {
+    return Object.entries(text).flatMap(([name, value]) =>
+      mixedWordsOf(value, key ? `${key}.${name}` : name)
+    );
+  }
+
+  return (String(text).match(/[\p{L}'’ʼ]+/gu) ?? [])
+    .filter((word) => /\p{Script=Latin}/u.test(word) && /\p{Script=Cyrillic}/u.test(word))
+    .map((word) => `${key}: ${word}`);
+};
+
 describe('translation keys', () => {
   it.each([...usedKeys, ...newKeys, ...popupKeys, ...gapKeys])('has a text for %s', expectText);
+
+  it('names February in English', () => {
+    expect(textOf(enGB as unknown as Texts, 'DatePicker.February')).toBe('February');
+  });
+
+  it.each([
+    ['shared', ukUA],
+    ['admin-front', adminUkUA]
+  ])('has no word of mixed Latin and Cyrillic letters in the %s Ukrainian texts', (_file, texts) => {
+    expect(mixedWordsOf(texts, '')).toEqual([]);
+  });
 
   it.each(sameTexts)('has the same text for %s as for %s', (key, other) => {
     locales.forEach(([file, texts]) => {
