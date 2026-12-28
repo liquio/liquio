@@ -1,10 +1,11 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import { asyncLocalStorageMiddleware } from '@liquio/back-core';
+import { asyncLocalStorageMiddleware, getTraceId } from '@liquio/back-core';
 
 import { securityHeadersMiddleware, inputSanitizationMiddleware, corsValidationMiddleware, responseEncodingMiddleware } from './middleware/security';
 import { AppIdentHeaders } from './lib/app_ident_headers';
 import { applyTrustProxy } from './lib/trust_proxy';
+import { INVALID_JSON_BODY_MESSAGE, isInvalidJsonBodyError } from './lib/invalid_json_body';
 import { Lists } from './controllers/ListsAndTransports';
 import { Message } from './controllers/message';
 import { Template } from './controllers/templates';
@@ -82,6 +83,12 @@ app.use((req: any, res: any) => {
 
 // Global error handler for uncaught errors.
 app.use((err: any, req: any, res: any, _next: any) => {
+  if (isInvalidJsonBodyError(err)) {
+    // The parser's error carries the raw body, so nothing of it is logged or sent.
+    getLog().save('server-uncaught-exception', { message: INVALID_JSON_BODY_MESSAGE, status: 400, traceId: getTraceId() }, 'error');
+    return res.status(400).send({ error: INVALID_JSON_BODY_MESSAGE });
+  }
+
   getLog().save(
     'server-uncaught-exception',
     {
