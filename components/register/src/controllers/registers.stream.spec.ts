@@ -10,6 +10,8 @@ import RegistersController from './registers';
 import { Request, Response } from '../router';
 import { END_SEPARATOR, RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/register_stream_format';
 import { projectRecordsForExport } from '../lib/export_access';
+import { receiveImportUpload } from '../lib/import_upload';
+import { RegisterStreamFormatError } from '../lib/register_stream_format';
 
 jest.mock('express-validator', () => ({
   matchedData: (req, options) => Object.assign({}, ...options.locations.map((location) => req[location] || {})),
@@ -17,6 +19,10 @@ jest.mock('express-validator', () => ({
 jest.mock('../lib/export_access', () => ({
   ...jest.requireActual('../lib/export_access'),
   projectRecordsForExport: jest.fn(),
+}));
+jest.mock('../lib/import_upload', () => ({
+  ...jest.requireActual('../lib/import_upload'),
+  receiveImportUpload: jest.fn(),
 }));
 
 // The database answers on a later turn of the event loop, so the bytes written before it are already sent.
@@ -268,5 +274,68 @@ describe('RegistersController.streamExport', () => {
         throw new Error('bad schema');
       });
     await expectCutOff(setup(false), 'bad schema');
+  });
+});
+
+describe('RegistersController.streamImport', () => {
+  const run = async (importResult: () => Promise<object>) => {
+    const close = jest.fn().mockResolvedValue(undefined);
+    jest.mocked(receiveImportUpload).mockResolvedValue({ read: jest.fn(), close });
+    const save = jest.fn();
+    const controller: RegistersController = Object.create(RegistersController.prototype);
+    Object.assign(controller, {
+      config: { server: {}, log: {} },
+      log: { save },
+      registerStreamImportBusiness: { import: jest.fn(importResult) },
+    });
+    const app = express();
+    app.post('/', (req: Request, res: Response) => {
+      Object.assign(req, { auth: { user: 'tester' } });
+      return controller.streamImport(req, res);
+    });
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    try {
+      const address = server.address() as net.AddressInfo;
+      const answer = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+        const request = http.request({ port: address.port, host: '127.0.0.1', method: 'POST', agent: false }, (res) =>
+          readAll(res).then(({ body }) => resolve({ status: res.statusCode, body })),
+        );
+        request.on('error', reject);
+        request.end('file');
+      });
+      return { ...answer, close, save };
+    } finally {
+      server.close();
+    }
+  };
+
+  it('closes the upload after success', async () => {
+    const { status, body, close } = await run(async () => ({ clearRecordsSkipped: false }));
+    expect(status).toBe(200);
+    expect(JSON.parse(body)).toEqual({ data: { clearRecordsSkipped: false } });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the upload after a damaged file', async () => {
+    const { status, body, close } = await run(async () => {
+      throw new RegisterStreamFormatError('record 1 is cut off');
+    });
+    expect(status).toBe(400);
+    expect(JSON.parse(body).error.message).toBe('Import file is damaged: record 1 is cut off.');
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the upload after an unexpected error and answers with a general message', async () => {
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    const { status, body, close } = await run(async () => {
+      throw new Error('relation "records" does not exist');
+    });
+    process.off('unhandledRejection', unhandled);
+    expect(status).toBe(500);
+    expect(JSON.parse(body).error.message).toBe('Internal server error');
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(unhandled).not.toHaveBeenCalled();
   });
 });

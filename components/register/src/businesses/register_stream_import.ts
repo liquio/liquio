@@ -1,0 +1,369 @@
+import { Sandbox } from '@liquio/back-core';
+
+import KeyModel from '../models/key';
+import RecordModel from '../models/record';
+import RegisterModel from '../models/register';
+import type { ImportUpload } from '../lib/import_upload';
+import { PublicError } from '../lib/public_error';
+import { RegisterStreamFormatError, readRegisterStream } from '../lib/register_stream_format';
+import Business from './business';
+
+const KEY_MESSAGES = {
+  otherRegister: 'Key belongs to another register.',
+  encryption: 'Can not change encryption status for a key with existing records.',
+  save: 'Can not create or update key.',
+};
+
+const RECORD_MESSAGES = {
+  keyNotImported: 'Key was not imported.',
+  otherOwner: 'Record belongs to another key or register.',
+  save: 'Can not create or update record.',
+  delete: 'Can not delete record.',
+};
+
+interface ImportedIds {
+  registers: number[];
+  keys: number[];
+  records: string[];
+}
+
+interface FailedRecord {
+  id: string | null;
+  keyId: number;
+  operation: 'save' | 'delete';
+  message: string;
+}
+
+export interface StreamImportResult {
+  created: ImportedIds;
+  updated: ImportedIds;
+  deleted: ImportedIds;
+  failed: {
+    keys: { id: number; message: string }[];
+    records: FailedRecord[];
+  };
+  clearRecordsSkipped: boolean;
+}
+
+export class StreamImportRegisterError extends PublicError {
+  readonly httpStatusCode = 400;
+
+  constructor() {
+    super('Can not create or update register.');
+    this.name = 'StreamImportRegisterError';
+  }
+}
+
+type RegisterInput = Parameters<RegisterModel['create']>[0];
+type KeyInput = Parameters<KeyModel['create']>[0];
+type RecordInput = Parameters<RecordModel['create']>[0];
+type FileRecord = RecordInput & { meta?: { person?: RecordInput['person']; historyMeta?: unknown } };
+
+interface FileKey {
+  id?: number;
+  parentId?: number;
+  input: KeyInput;
+}
+
+interface ImportFile {
+  register: RegisterInput;
+  keys: FileKey[];
+  recordsCount: number;
+}
+
+interface SavedKey {
+  id: number;
+  isEncrypted: boolean;
+  toSearchString?: string;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+function readId(value: unknown, name: string): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const id = typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN;
+  if (!Number.isInteger(id) || id <= 0) throw new RegisterStreamFormatError(`${name} is not a valid ID`);
+  return id;
+}
+
+/** Puts parents before their children. A parent that is not in the file is left to the database. */
+function sortByParent(keys: FileKey[]): FileKey[] {
+  const byId = new Map(keys.filter(({ id }) => id !== undefined).map((key) => [key.id, key]));
+  const sorted = new Set<FileKey>();
+
+  for (const key of keys) {
+    const chain = new Set<FileKey>();
+    for (let current: FileKey | undefined = key; current && !sorted.has(current); current = byId.get(current.parentId)) {
+      if (chain.has(current)) throw new RegisterStreamFormatError('key parents are cyclic');
+      chain.add(current);
+    }
+    for (const item of [...chain].reverse()) sorted.add(item);
+  }
+
+  return [...sorted];
+}
+
+export class RegisterStreamImportBusiness extends Business {
+  static singleton: RegisterStreamImportBusiness;
+
+  private registerModel: RegisterModel;
+  private keyModel: KeyModel;
+  private recordModel: RecordModel;
+  private sandbox: Sandbox;
+
+  constructor(config: object) {
+    if (!RegisterStreamImportBusiness.singleton) {
+      super(config);
+      this.registerModel = RegisterModel.getInstance();
+      this.keyModel = KeyModel.getInstance();
+      this.recordModel = RecordModel.getInstance();
+      this.sandbox = Sandbox.getInstance();
+      RegisterStreamImportBusiness.singleton = this;
+    }
+    return RegisterStreamImportBusiness.singleton;
+  }
+
+  /** Throws an error with httpStatusCode when nothing was saved. Failures of single keys and records are in the result. Does not close `upload`. */
+  async import(upload: ImportUpload, { clearRecords, user }: { clearRecords: boolean; user: string }): Promise<StreamImportResult> {
+    const file = await this.checkFile(upload);
+    const result: StreamImportResult = {
+      created: { registers: [], keys: [], records: [] },
+      updated: { registers: [], keys: [], records: [] },
+      deleted: { registers: [], keys: [], records: [] },
+      failed: { keys: [], records: [] },
+      clearRecordsSkipped: false,
+    };
+
+    const registerId = await this.saveRegister(file.register, user, result);
+    const keys = await this.saveKeys(file.keys, registerId, user, result);
+    await this.saveRecords(upload, keys, registerId, user, result);
+
+    if (clearRecords) {
+      // A file without records may be a structure-only export; after a failure the database may hold what the file has not restored.
+      result.clearRecordsSkipped = !file.recordsCount || result.failed.keys.length > 0 || result.failed.records.length > 0;
+      if (!result.clearRecordsSkipped) await this.deleteOtherRecords(keys, user, result);
+    }
+
+    return result;
+  }
+
+  /** Reads the whole file, so that a damaged or self-contradicting one is refused before anything is written. */
+  private async checkFile(upload: ImportUpload): Promise<ImportFile> {
+    let register: ImportFile['register'];
+    let registerId: number | undefined;
+    let keys: FileKey[] = [];
+    const keyIds = new Set<number>();
+    let recordsCount = 0;
+
+    const checkRegisterId = (value: unknown, name: string) => {
+      const id = readId(value, `the register ID of ${name}`);
+      if (registerId !== undefined && id !== undefined && id !== registerId) {
+        throw new RegisterStreamFormatError(`${name} belongs to another register`);
+      }
+    };
+
+    for await (const item of readRegisterStream(upload.read())) {
+      if (item.type === 'record') {
+        recordsCount++;
+        const name = `record ${item.position}`;
+        checkRegisterId(item.value.registerId, name);
+        if (!keyIds.has(readId(item.value.keyId, `the key ID of ${name}`))) {
+          throw new RegisterStreamFormatError(`the key of ${name} is not in the file`);
+        }
+        continue;
+      }
+
+      const { keys: fileKeys, id, name, description, parentId, meta } = item.value;
+      registerId = readId(id, 'the register ID');
+      // The values come from parsed JSON; the database validates them.
+      register = { id: registerId, name, description, parentId, meta } as RegisterInput;
+
+      const data = isObject(fileKeys) ? fileKeys.data : undefined;
+      if (!Array.isArray(data)) throw new RegisterStreamFormatError('keys.data is missing');
+      keys = data.map((key: unknown) => {
+        if (!isObject(key)) throw new RegisterStreamFormatError('a key is not a JSON object');
+        checkRegisterId(key.registerId, 'a key');
+        const keyId = readId(key.id, 'a key ID');
+        if (keyIds.has(keyId)) throw new RegisterStreamFormatError('two keys have the same ID');
+        if (keyId !== undefined) keyIds.add(keyId);
+        const parent = readId(key.parentId, 'a parent key ID');
+        return { id: keyId, parentId: parent, input: this.readKey(key) };
+      });
+      keys = sortByParent(keys);
+    }
+
+    return { register, keys, recordsCount };
+  }
+
+  private readKey(key: Record<string, unknown>): KeyInput {
+    const { name, description, schema, parentId, meta, toSearchString, toExport, lock, accessMode, isEncrypted } = key;
+    return {
+      name,
+      description,
+      schema,
+      parentId,
+      meta,
+      // Every object inherits a `toString` function: only the file's own value counts.
+      toString: new Map(Object.entries(key)).get('toString'),
+      toSearchString,
+      toExport,
+      lock,
+      accessMode,
+      isEncrypted: typeof isEncrypted === 'boolean' ? isEncrypted : undefined,
+    } as KeyInput; // Parsed JSON; the database validates the values.
+  }
+
+  private async saveRegister(register: RegisterInput, user: string, result: StreamImportResult): Promise<number> {
+    const { id } = register;
+    try {
+      const existing = id === undefined ? undefined : await this.registerModel.findByIdFresh(id);
+      if (existing) {
+        await this.registerModel.update(id, { ...register, user });
+        result.updated.registers.push(id);
+        return id;
+      }
+      const { data } = await this.registerModel.create({ ...register, user });
+      const createdId = Number(data.id);
+      result.created.registers.push(createdId);
+      return createdId;
+    } catch (error) {
+      this.log.save('stream-import-register-error', { registerId: id, error: errorMessage(error) });
+      throw new StreamImportRegisterError();
+    }
+  }
+
+  /** Returns the saved keys by their ID. */
+  private async saveKeys(keys: FileKey[], registerId: number, user: string, result: StreamImportResult): Promise<Map<number, SavedKey>> {
+    const saved = new Map<number, SavedKey>();
+
+    for (const { id, input } of keys) {
+      const fail = (message: string) => result.failed.keys.push({ id: id ?? 0, message });
+      try {
+        // Not `findById`: it is cached, and the checks below protect existing data.
+        const existing = id === undefined ? null : await this.keyModel.model.findByPk(id);
+        if (existing && existing.register_id !== registerId) {
+          fail(KEY_MESSAGES.otherRegister);
+          continue;
+        }
+        const isEncryptionChanged = existing && input.isEncrypted !== undefined && input.isEncrypted !== existing.is_encrypted;
+        if (isEncryptionChanged && (await this.recordModel.countAll({ filter: { key_id: id } }))) {
+          fail(KEY_MESSAGES.encryption);
+          continue;
+        }
+
+        const { data } = existing
+          ? await this.keyModel.update(id, { ...input, registerId, user })
+          : await this.keyModel.create({ ...input, id, registerId, user });
+        const savedId = Number(data.id);
+        (existing ? result.updated : result.created).keys.push(savedId);
+        saved.set(savedId, { id: savedId, isEncrypted: !!data.isEncrypted, toSearchString: data.toSearchString });
+      } catch (error) {
+        this.log.save('stream-import-key-error', { keyId: id, error: errorMessage(error) });
+        fail(KEY_MESSAGES.save);
+      }
+    }
+
+    return saved;
+  }
+
+  private async saveRecords(
+    upload: ImportUpload,
+    keys: Map<number, SavedKey>,
+    registerId: number,
+    user: string,
+    result: StreamImportResult,
+  ): Promise<void> {
+    for await (const item of readRegisterStream(upload.read())) {
+      if (item.type !== 'record') continue;
+
+      const record = item.value as FileRecord; // Parsed JSON; the database validates the values.
+      const id = record.id === undefined || record.id === null ? undefined : String(record.id);
+      const keyId = Number(record.keyId);
+      const fail = (message: string) => result.failed.records.push({ id: id ?? null, keyId, operation: 'save', message });
+
+      const key = keys.get(keyId);
+      if (!key) {
+        fail(RECORD_MESSAGES.keyNotImported);
+        continue;
+      }
+
+      try {
+        // Not `findById`: it throws for a missing record as it does for a database error.
+        const existing = id === undefined ? null : await this.recordModel.model.findByPk(id, { attributes: ['id', 'register_id', 'key_id'] });
+        if (existing && (existing.register_id !== registerId || existing.key_id !== keyId)) {
+          fail(RECORD_MESSAGES.otherOwner);
+          continue;
+        }
+
+        const { data, meta, allowTokens, signature } = record;
+        const values: RecordInput = {
+          registerId,
+          keyId,
+          data,
+          meta,
+          allowTokens,
+          signature,
+          ...this.calculateSearchStrings(key, data, id),
+          person: record.meta?.person,
+          isEncrypted: key.isEncrypted,
+          user,
+        };
+        const historyMeta = record.meta?.historyMeta;
+        const saved = existing
+          ? await this.recordModel.update(id, values, true, historyMeta as Parameters<RecordModel['update']>[3])
+          : await this.recordModel.create({ ...values, id }, true, historyMeta);
+        (existing ? result.updated : result.created).records.push(saved.data.id);
+      } catch (error) {
+        this.log.save('stream-import-record-error', { recordId: id, keyId, error: errorMessage(error) });
+        fail(RECORD_MESSAGES.save);
+      }
+    }
+  }
+
+  private calculateSearchStrings(key: SavedKey, data: RecordInput['data'], recordId?: string) {
+    let values: unknown[] = [];
+    try {
+      if (key.toSearchString) {
+        const calculated: unknown = this.sandbox.evalWithArgs(key.toSearchString, [{ data }]);
+        values = Array.isArray(calculated) ? calculated : [calculated];
+      }
+    } catch (error) {
+      this.log.save('stream-import-search-string-error', { recordId, keyId: key.id, error: errorMessage(error) });
+    }
+    // `null`, not `undefined`: the model keeps the stored value of an `undefined` field.
+    const [searchString, searchString2, searchString3] = [0, 1, 2].map((index) => (values[index] ?? null) as string | null);
+    return { searchString, searchString2, searchString3 };
+  }
+
+  private async deleteOtherRecords(keys: Map<number, SavedKey>, user: string, result: StreamImportResult): Promise<void> {
+    const imported = new Set([...result.created.records, ...result.updated.records]);
+
+    for (const keyId of keys.keys()) {
+      const fail = (id: string | null, error: unknown) => {
+        this.log.save('stream-import-delete-error', { recordId: id, keyId, error: errorMessage(error) });
+        result.failed.records.push({ id, keyId, operation: 'delete', message: RECORD_MESSAGES.delete });
+      };
+
+      let ids: string[];
+      try {
+        const { data } = await this.recordModel.getByKeyId(keyId, false, { attributes: ['id'] });
+        ids = data.map(({ id }) => id);
+      } catch (error) {
+        fail(null, error);
+        continue;
+      }
+
+      for (const id of ids) {
+        if (imported.has(id)) continue;
+        try {
+          await this.recordModel.delete(id, user);
+          result.deleted.records.push(id);
+        } catch (error) {
+          fail(id, error);
+        }
+      }
+    }
+  }
+}

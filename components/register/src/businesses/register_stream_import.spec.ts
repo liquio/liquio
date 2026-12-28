@@ -1,0 +1,256 @@
+import { RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/register_stream_format';
+import { RegisterStreamImportBusiness } from './register_stream_import';
+
+interface KeyValues {
+  id?: number;
+  isEncrypted?: boolean;
+  toSearchString?: string;
+}
+
+interface RecordValues {
+  id?: string;
+  data?: object;
+}
+
+const key = (id: number, extra: object = {}) => ({ id, registerId: 1, name: `key ${id}`, toSearchString: 'fn', ...extra });
+const record = (id: string, keyId = 10, extra: object = {}) => ({ id, registerId: 1, keyId, data: { secret: `value-${id}` }, ...extra });
+
+const fileOf = (keys: object[], records: object[] = []) =>
+  JSON.stringify({ id: 1, name: 'reg', keys: { data: keys } }) +
+  REGISTER_SEPARATOR +
+  records.map((item) => RECORD_SEPARATOR + JSON.stringify(item)).join('') +
+  formatEndMark(records.length);
+
+const uploadOf = (text: string) => ({
+  read: async function* () {
+    yield Buffer.from(text);
+  },
+  close: jest.fn(),
+});
+
+const setup = () => {
+  const log = { save: jest.fn() };
+  const registerModel = {
+    findByIdFresh: jest.fn(),
+    create: jest.fn(async ({ id }: { id?: number }) => ({ data: { id: id ?? 99 } })),
+    update: jest.fn(),
+  };
+  const keyModel = {
+    model: { findByPk: jest.fn() },
+    create: jest.fn(async ({ id, isEncrypted, toSearchString }: KeyValues) => ({ data: { id, isEncrypted, toSearchString } })),
+    update: jest.fn(async (id: number, { isEncrypted, toSearchString }: KeyValues) => ({ data: { id, isEncrypted, toSearchString } })),
+  };
+  const recordModel = {
+    model: { findByPk: jest.fn() },
+    create: jest.fn(async ({ id }: RecordValues) => ({ data: { id } })),
+    update: jest.fn(async (id: string) => ({ data: { id } })),
+    countAll: jest.fn().mockResolvedValue(0),
+    getByKeyId: jest.fn().mockResolvedValue({ data: [] }),
+    delete: jest.fn(),
+  };
+  const sandbox = { evalWithArgs: jest.fn().mockReturnValue(['a', 'b']) };
+  const business: RegisterStreamImportBusiness = Object.create(RegisterStreamImportBusiness.prototype);
+  Object.assign(business, { log, registerModel, keyModel, recordModel, sandbox });
+
+  const run = (text: string, clearRecords = false) => business.import(uploadOf(text), { clearRecords, user: 'tester' });
+  const writes = [
+    registerModel.create,
+    registerModel.update,
+    keyModel.create,
+    keyModel.update,
+    recordModel.create,
+    recordModel.update,
+    recordModel.delete,
+  ];
+  return { run, writes, log, registerModel, keyModel, recordModel, sandbox };
+};
+
+describe('RegisterStreamImportBusiness', () => {
+  it('saves the records after a failed one and skips the deletion', async () => {
+    const { run, recordModel } = setup();
+    recordModel.create.mockRejectedValueOnce(new Error('boom'));
+
+    const result = await run(fileOf([key(10)], [record('r1'), record('r2')]), true);
+
+    expect(result.created.records).toEqual(['r2']);
+    expect(result.failed.records).toEqual([{ id: 'r1', keyId: 10, operation: 'save', message: 'Can not create or update record.' }]);
+    expect(result.clearRecordsSkipped).toBe(true);
+    expect(recordModel.getByKeyId).not.toHaveBeenCalled();
+    expect(recordModel.delete).not.toHaveBeenCalled();
+  });
+
+  it('does not save the records of a key that failed, and imports the other keys', async () => {
+    const { run, keyModel, recordModel } = setup();
+    keyModel.create.mockRejectedValueOnce(new Error('boom'));
+
+    const result = await run(fileOf([key(10), key(20)], [record('r1', 10), record('r2', 20)]));
+
+    expect(result.failed.keys).toEqual([{ id: 10, message: 'Can not create or update key.' }]);
+    expect(result.failed.records).toEqual([{ id: 'r1', keyId: 10, operation: 'save', message: 'Key was not imported.' }]);
+    expect(result.created.keys).toEqual([20]);
+    expect(result.created.records).toEqual(['r2']);
+    expect(recordModel.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not change a key of another register', async () => {
+    const { run, keyModel } = setup();
+    keyModel.model.findByPk.mockResolvedValue({ register_id: 2, is_encrypted: false });
+
+    const result = await run(fileOf([key(10)]));
+
+    expect(result.failed.keys).toEqual([{ id: 10, message: 'Key belongs to another register.' }]);
+    expect(keyModel.update).not.toHaveBeenCalled();
+    expect(keyModel.create).not.toHaveBeenCalled();
+  });
+
+  it('does not change the encryption of a key with records, nor its records', async () => {
+    const { run, keyModel, recordModel } = setup();
+    keyModel.model.findByPk.mockResolvedValue({ register_id: 1, is_encrypted: false });
+    recordModel.countAll.mockResolvedValue(3);
+
+    const result = await run(fileOf([key(10, { isEncrypted: true })], [record('r1')]));
+
+    expect(result.failed.keys).toEqual([{ id: 10, message: 'Can not change encryption status for a key with existing records.' }]);
+    expect(result.failed.records).toEqual([{ id: 'r1', keyId: 10, operation: 'save', message: 'Key was not imported.' }]);
+    expect(keyModel.update).not.toHaveBeenCalled();
+  });
+
+  it('changes the encryption of a key without records', async () => {
+    const { run, keyModel, recordModel } = setup();
+    keyModel.model.findByPk.mockResolvedValue({ register_id: 1, is_encrypted: false });
+
+    const result = await run(fileOf([key(10, { isEncrypted: true })], [record('r1')]));
+
+    expect(result.updated.keys).toEqual([10]);
+    expect(recordModel.create).toHaveBeenCalledWith(expect.objectContaining({ isEncrypted: true }), true, undefined);
+  });
+
+  it('keeps the encryption state when the file does not have it', async () => {
+    const { run, keyModel, recordModel } = setup();
+    keyModel.model.findByPk.mockResolvedValue({ register_id: 1, is_encrypted: true });
+    recordModel.countAll.mockResolvedValue(3);
+
+    const result = await run(fileOf([key(10)]));
+
+    expect(result.updated.keys).toEqual([10]);
+    expect(keyModel.update).toHaveBeenCalledWith(10, expect.objectContaining({ isEncrypted: undefined }));
+  });
+
+  it.each([
+    ['key', { register_id: 1, key_id: 20 }],
+    ['register', { register_id: 2, key_id: 10 }],
+  ])('does not move a record of another %s', async (_owner, existing) => {
+    const { run, recordModel } = setup();
+    recordModel.model.findByPk.mockResolvedValue(existing);
+
+    const result = await run(fileOf([key(10)], [record('r1')]));
+
+    expect(result.failed.records).toEqual([{ id: 'r1', keyId: 10, operation: 'save', message: 'Record belongs to another key or register.' }]);
+    expect(recordModel.update).not.toHaveBeenCalled();
+    expect(recordModel.create).not.toHaveBeenCalled();
+  });
+
+  it('does not create a record whose lookup failed', async () => {
+    const { run, recordModel } = setup();
+    recordModel.model.findByPk.mockRejectedValue(new Error('db is down'));
+
+    const result = await run(fileOf([key(10)], [record('r1')]));
+
+    expect(result.failed.records).toEqual([{ id: 'r1', keyId: 10, operation: 'save', message: 'Can not create or update record.' }]);
+    expect(recordModel.create).not.toHaveBeenCalled();
+  });
+
+  it('saves a parent key before its child and accepts a parent that is only in the database', async () => {
+    const { run, keyModel } = setup();
+
+    const result = await run(fileOf([key(11, { parentId: 10 }), key(10, { parentId: 5 })]));
+
+    expect(result.created.keys).toEqual([10, 11]);
+    expect(keyModel.create.mock.calls.map(([values]) => values.id)).toEqual([10, 11]);
+    expect(result.failed.keys).toEqual([]);
+  });
+
+  it('saves a record without search strings when the function throws', async () => {
+    const { run, recordModel, sandbox, log } = setup();
+    sandbox.evalWithArgs.mockImplementation(() => {
+      throw new Error('bad function');
+    });
+
+    const result = await run(fileOf([key(10)], [record('r1')]));
+
+    expect(recordModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ searchString: null, searchString2: null, searchString3: null }),
+      true,
+      undefined,
+    );
+    expect(result.created.records).toEqual(['r1']);
+    expect(result.failed.records).toEqual([]);
+    expect(log.save.mock.calls).toEqual([['stream-import-search-string-error', { recordId: 'r1', keyId: 10, error: 'bad function' }]]);
+  });
+
+  it('lists a record that could not be deleted and deletes the others', async () => {
+    const { run, recordModel } = setup();
+    recordModel.getByKeyId.mockResolvedValue({ data: [{ id: 'r1' }, { id: 'old1' }, { id: 'old2' }] });
+    recordModel.delete.mockRejectedValueOnce(new Error('locked'));
+
+    const result = await run(fileOf([key(10)], [record('r1')]), true);
+
+    expect(recordModel.getByKeyId).toHaveBeenCalledWith(10, false, { attributes: ['id'] });
+    expect(result.failed.records).toEqual([{ id: 'old1', keyId: 10, operation: 'delete', message: 'Can not delete record.' }]);
+    expect(result.deleted.records).toEqual(['old2']);
+    expect(result.clearRecordsSkipped).toBe(false);
+  });
+
+  it('writes nothing when the file is damaged at its last record', async () => {
+    const { run, writes } = setup();
+    const file = fileOf([key(10)], [record('r1'), record('r2')]);
+
+    await expect(run(file.slice(0, file.lastIndexOf('value-r2')))).rejects.toMatchObject({ httpStatusCode: 400 });
+
+    for (const write of writes) expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a key of another register', fileOf([key(10, { registerId: 2 })])],
+    ['a record of another register', fileOf([key(10)], [record('r1', 10, { registerId: 2 })])],
+    ['a record of an unknown key', fileOf([key(10)], [record('r1', 30)])],
+    ['cyclic key parents', fileOf([key(10, { parentId: 11 }), key(11, { parentId: 10 })])],
+    ['two keys with one ID', fileOf([key(10), key(10)])],
+    ['a bad ID', fileOf([key(10, { parentId: 'x' })])],
+    ['a key that is not an object', fileOf([[]])],
+    ['no keys', JSON.stringify({ id: 1 })],
+  ])('refuses a file with %s', async (_name, file) => {
+    const { run, writes } = setup();
+
+    await expect(run(file)).rejects.toMatchObject({ httpStatusCode: 400, name: 'RegisterStreamFormatError' });
+
+    for (const write of writes) expect(write).not.toHaveBeenCalled();
+  });
+
+  it('gives a register without an ID a new one, and its keys belong to it', async () => {
+    const { run, keyModel } = setup();
+
+    const result = await run(JSON.stringify({ name: 'reg', keys: { data: [key(10)] } }));
+
+    expect(result.created.registers).toEqual([99]);
+    expect(keyModel.create).toHaveBeenCalledWith(expect.objectContaining({ registerId: 99 }));
+  });
+
+  it('refuses the file when the register can not be saved', async () => {
+    const { run, registerModel, keyModel } = setup();
+    registerModel.create.mockRejectedValue(new Error('no parent'));
+
+    await expect(run(fileOf([key(10)]))).rejects.toMatchObject({ httpStatusCode: 400, message: 'Can not create or update register.' });
+
+    expect(keyModel.create).not.toHaveBeenCalled();
+  });
+
+  it('logs IDs and messages only', async () => {
+    const { run, recordModel, log } = setup();
+    recordModel.create.mockRejectedValueOnce(Object.assign(new Error('Validation error'), { errors: [{ value: 'value-r1' }] }));
+
+    await run(fileOf([key(10)], [record('r1')]));
+
+    expect(log.save.mock.calls).toEqual([['stream-import-record-error', { recordId: 'r1', keyId: 10, error: 'Validation error' }]]);
+  });
+});
