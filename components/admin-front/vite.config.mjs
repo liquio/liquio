@@ -202,14 +202,17 @@ export default defineConfig({
   ],
   resolve: {
     preserveSymlinks: true,
-    alias: {
-      core: resolvePath('../../packages/front-core'),
-      'mime-types': resolvePath('node_modules/mime-types'),
-      'pdfjs-dist/build/pdf': resolvePath('node_modules/pdfjs-dist/build/pdf.mjs'),
-      'react-syntax-highlighter/dist/esm/styles/prism': resolvePath(
-        'node_modules/react-syntax-highlighter/dist/esm/styles/prism'
-      )
-    }
+    alias: [
+      // `moment/locale/*` register in `moment.js`; the bundler would give the app `dist/moment.js`, a second copy.
+      { find: /^moment$/, replacement: resolvePath('node_modules/moment/moment.js') },
+      { find: 'core', replacement: resolvePath('../../packages/front-core') },
+      { find: 'mime-types', replacement: resolvePath('node_modules/mime-types') },
+      { find: 'pdfjs-dist/build/pdf', replacement: resolvePath('node_modules/pdfjs-dist/build/pdf.mjs') },
+      {
+        find: 'react-syntax-highlighter/dist/esm/styles/prism',
+        replacement: resolvePath('node_modules/react-syntax-highlighter/dist/esm/styles/prism')
+      }
+    ]
   },
   define: {
     'process.env.PUBLIC_URL': JSON.stringify('')
