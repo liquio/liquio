@@ -9,6 +9,7 @@ import KeyModel from '../models/key';
 import RecordModel from '../models/record';
 import RegisterBusiness from '../businesses/register';
 import { ExportAccess, isKeyExportable, projectRecordsForExport, resolveExportAccess } from '../lib/export_access';
+import { RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/register_stream_format';
 
 // Constants.
 const DB_ERROR_KEYS_EXIST = 'violates foreign key constraint "keys_register_id_fkey" on table "keys"';
@@ -24,8 +25,6 @@ export default class RegistersController extends Controller {
   recordModel: RecordModel;
   registerBusiness: RegisterBusiness;
   sandbox: Sandbox;
-  exportImportRegisterUuid: 'export_#@ec1bc454b33d11ecb909-0242ac120002&^%_import';
-  exportImportRecordUuid: 'export_*&#$5782b2c7-4f234df9&!+*&?_import-';
 
   /**
    * Registers controller constructor.
@@ -675,41 +674,35 @@ export default class RegistersController extends Controller {
 
     register.keys = { data: registerKeysData, count: registerKeysCount };
 
-    res.write(JSON.stringify(register) + this.exportImportRegisterUuid);
+    res.write(JSON.stringify(register) + REGISTER_SEPARATOR);
 
-    if (withData) {
-      for (const key of register.keys.data) {
+    // The status is sent: a failure can only be shown by closing the connection without the end mark.
+    try {
+      let recordsCount = 0;
+      for (const key of withData ? register.keys.data : []) {
         const { id = undefined } = key;
         if (!id) continue;
 
-        let recordsModelResponse;
-        try {
-          recordsModelResponse = await this.recordModel.getAll({
-            offset: 0,
-            limit: null,
-            filter: {
-              register_id: registerId,
-              key_id: parseInt(id),
-            },
-          });
-        } catch (error) {
-          const errorObject = this.registerBusiness.getErrorAndLogIt('export-register-records-error', error);
-          return this.responseError(res, errorObject.message, errorObject.code);
-        }
+        const recordsModelResponse = await this.recordModel.getAll({
+          offset: 0,
+          limit: null,
+          filter: {
+            register_id: registerId,
+            key_id: parseInt(id),
+          },
+        });
         let exportRecords = recordsModelResponse?.data;
-        if (!exportAccess.full) {
-          try {
-            exportRecords = projectRecordsForExport(exportRecords, key, exportAccess.tokens);
-          } catch (error) {
-            this.log.save('export-register-records-error', { error: error?.message });
-            return res.end();
-          }
+        if (!exportAccess.full) exportRecords = projectRecordsForExport(exportRecords, key, exportAccess.tokens);
+        for (const record of exportRecords ?? []) {
+          res.write(RECORD_SEPARATOR + JSON.stringify(record));
+          recordsCount++;
         }
-        exportRecords?.forEach((item) => res.write(`${this.exportImportRecordUuid}${JSON.stringify(item)}`));
       }
+      res.end(formatEndMark(recordsCount));
+    } catch (error) {
+      this.log.save('export-register-records-error', { error: error?.message });
+      res.destroy();
     }
-
-    res.end();
   }
 
   /**
@@ -757,15 +750,15 @@ export default class RegistersController extends Controller {
         data = data.split(headerName)[0];
       }
       if (!isRegisterStructHandled) {
-        if (data.includes(this.exportImportRegisterUuid)) {
+        if (data.includes(REGISTER_SEPARATOR)) {
           // Проблема будет если uuid разорвет на chunkи
-          registerChunkData += data.split(this.exportImportRegisterUuid)[0];
+          registerChunkData += data.split(REGISTER_SEPARATOR)[0];
         } else {
           registerChunkData += data;
         }
         if (this.countBrackets(registerChunkData)) {
           const registerStruct = JSON.parse(registerChunkData);
-          registerChunkData = data.split(this.exportImportRegisterUuid)[1] || '';
+          registerChunkData = data.split(REGISTER_SEPARATOR)[1] || '';
           isRegisterStructHandled = true;
           const { id, name, description, parentId, meta, keys } = registerStruct;
           let registerModelResponse;
@@ -839,7 +832,7 @@ export default class RegistersController extends Controller {
           }
         }
       } else {
-        const splitedData = data.split(this.exportImportRecordUuid).filter(Boolean);
+        const splitedData = data.split(RECORD_SEPARATOR).filter(Boolean);
         const firstItem = splitedData[0];
         const lastItem = splitedData.at(-1);
         if (!this.countBrackets(firstItem)) {
@@ -852,7 +845,7 @@ export default class RegistersController extends Controller {
           splitedData.shift();
         }
         if (!this.countBrackets(lastItem)) {
-          recordsChunkData += this.exportImportRecordUuid + lastItem;
+          recordsChunkData += RECORD_SEPARATOR + lastItem;
           splitedData.pop();
         }
         const { createdRecords, updatedRecords } = await this.handleImportRecord(splitedData, user);
@@ -864,7 +857,7 @@ export default class RegistersController extends Controller {
       if (registerChunkData && isRegisterStructHandled) {
         if (this.countBrackets(registerChunkData) && registerChunkData.includes(headerName)) {
           registerChunkData = registerChunkData.split(headerName)[0];
-          const { createdRecords, updatedRecords } = await this.handleImportRecord(registerChunkData.split(this.exportImportRecordUuid), user);
+          const { createdRecords, updatedRecords } = await this.handleImportRecord(registerChunkData.split(RECORD_SEPARATOR), user);
           changes.created.records.push(...createdRecords);
           changes.updated.records.push(...updatedRecords);
         } else {
@@ -880,7 +873,7 @@ export default class RegistersController extends Controller {
     // Handle disrupted chunks.
     for (const item of [registerRestRecordsChunkData, recordsChunkData]) {
       if (this.countBrackets(item)) {
-        const { createdRecords, updatedRecords } = await this.handleImportRecord(item.split(this.exportImportRecordUuid), user);
+        const { createdRecords, updatedRecords } = await this.handleImportRecord(item.split(RECORD_SEPARATOR), user);
         changes.created.records.push(...createdRecords);
         changes.updated.records.push(...updatedRecords);
       }

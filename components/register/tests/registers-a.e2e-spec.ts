@@ -1,7 +1,14 @@
+import { RegisterStreamItem, formatEndMark, readRegisterStream } from '../src/lib/register_stream_format';
 import { TestHarness } from './test-harness';
 
-// The controller declares its separators as type annotations only, so at runtime both are undefined and export writes 'undefined'.
-const SEP = 'undefined';
+const readExport = async (text: string): Promise<RegisterStreamItem[]> => {
+  async function* chunks() {
+    yield Buffer.from(text);
+  }
+  const items: RegisterStreamItem[] = [];
+  for await (const item of readRegisterStream(chunks())) items.push(item);
+  return items;
+};
 
 const multipart = (payload: string) =>
   `------WebKitFormBoundaryA\r\nContent-Disposition: form-data; name="file"; filename="a.dat"\r\nContent-Type: application/octet-stream\r\n\r\n${payload}\r\n------WebKitFormBoundaryA--\r\n`;
@@ -113,27 +120,45 @@ describe('RegistersController export/import (GITHUB-887 T08 A)', () => {
   });
 
   describe('GET /registers/:id/stream-export', () => {
+    const structureItem = () => expect.objectContaining({ type: 'structure', value: expect.objectContaining({ id: registerId }) });
+    const recordValues = (items: RegisterStreamItem[]) => items.slice(1).map((item) => item.value.data);
+
     it('streams structure and records', async () => {
       const r = await api().get(`/registers/${registerId}/stream-export?with_data=true&file=true`).set('Authorization', auth).expect(200);
-      expect(r.text.split(SEP).length).toBe(4);
-      expect(r.text).toContain('"f":"one"');
+      const items = await readExport(r.text);
+      expect(items).toHaveLength(3);
+      expect(items[0]).toEqual(structureItem());
+      expect(recordValues(items)).toEqual(expect.arrayContaining([{ f: 'one' }, { f: 'two' }]));
+      expect(r.text.endsWith(formatEndMark(2))).toBe(true);
+      expect(r.text).not.toContain('}undefined');
     });
 
     it('streams the structure only', async () => {
       const r = await api().get(`/registers/${registerId}/stream-export?with_data=false`).set('Authorization', auth).expect(200);
-      expect(r.text.split(SEP).length).toBe(2);
+      await expect(readExport(r.text)).resolves.toEqual([structureItem()]);
+      expect(r.text.endsWith(formatEndMark(0))).toBe(true);
     });
 
     it('returns 404 for an unknown register', async () => {
       await api().get('/registers/999999/stream-export?with_data=false').set('Authorization', auth).expect(404);
     });
 
-    it('streams projected output for a non-trusted caller', async () => {
+    it('leaves a record hidden by allow tokens out of the file and the count', async () => {
+      const hidden = await api()
+        .post('/records')
+        .set('Authorization', auth)
+        .send({ registerId, keyId, data: { f: 'hidden' }, allowTokens: ['foreign-token'] })
+        .expect(200);
       h.getConfig().auth.trustedCallers = [];
       try {
-        await api().get(`/registers/${registerId}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
+        const r = await api().get(`/registers/${registerId}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
+        const items = await readExport(r.text);
+        expect(items).toHaveLength(3);
+        expect(recordValues(items)).not.toContainEqual({ f: 'hidden' });
+        expect(r.text.endsWith(formatEndMark(2))).toBe(true);
       } finally {
         h.getConfig().auth.trustedCallers = ['test'];
+        await h.getDb().query('DELETE FROM records WHERE id = :id', { replacements: { id: hidden.body.data.id } });
       }
     });
   });
