@@ -194,7 +194,7 @@ The hook runs on `pre-install` only. Upgrades do not rotate or recreate secrets.
 A separate `pre-upgrade` hook only adds what older releases lack, and never overwrites existing values:
 
 - the task Basic token (`basic_auth.json` in the task Secret and `task.json` in the admin-api Secret);
-- the Basic token of user `event` (added to `tokens` in the task `basic_auth.json`, and written as `test.token` in the event `external_bpmn.json`), so `event` has its own task user next to `admin-api`. Skipped when the event Secret already has an `external_bpmn.json`; task and event are restarted when it is added. To scope task Basic routes per caller, set `config.task.basic_auth.scopedRoutes: true`. The chart ships rules for `admin-api` and `event`; a caller without a rule gets 403, so first check out-of-chart `external_bpmn` systems and any other Basic caller;
+- the Basic token of user `event` (added to `tokens` in the task `basic_auth.json`, and written as `test.token` in the event `external_bpmn.json`), so `event` has its own task user next to `admin-api`. Skipped when the event Secret already has an `external_bpmn.json`; task and event are restarted when it is added. Task route scoping per caller is on by default: the chart ships rules for `admin-api` and `event`, and any other caller without a rule gets 403. To turn it off, set `config.task.basic_auth.scopedRoutes: false` (see [Task route scoping](#task-route-scoping));
 - the named id-api clients `task`, `cabinet-api`, `event`, `notification` and `admin-api` (scopes: see [Named id-api clients](#named-id-api-clients)). A client is added only when `production.basic_auth.clients` in the id Secret has no entry with that name. The hook generates its secret, writes the caller's token (`LiquioId.basicAuthToken` in the task and cabinet-api `auth.json` and in the event `user.json`, `production.auth_server.basicAuthToken` in the notification `config.json`, `basicAuthToken` in the admin-api `auth.json`), then adds the hash to the id Secret. If anything was added, it restarts id-api (and waits for it) and then the five callers, because they read secrets at startup. Re-running changes nothing.
 
 - the shipped default register and filestorage Basic tokens (SE-3930 KS-09b). A token is replaced only when its SHA-256 equals a known shipped default: a default in the register Secret's `auth.json` `tokens`, or in a caller (`register.json` `token` in the admin-api and task Secrets, `requester.json` `registers.token` in the event Secret). The hook adds a new generated token to the callee, moves the callers that held a default, and then removes the default from the callee, so both sides change together; the same for filestorage (`auth.json` `tokens`; callers: `filestorage.json` in admin-api, task and event, `storage.json` `FileStorage.token` in task). Operator-set tokens are never touched. The hook also fills filestorage `tokens` from the token the callers already use when a release only has the old `token` key, because filestorage refuses to start with no tokens. register, filestorage, admin-api, task and event are restarted only when something changed. Re-running changes nothing. With `createSecrets: false`, check that none of your tokens equals the old shipped defaults (`register:OaUiZ70kuHLj`, `test1:test`, `test2:...`);
@@ -682,6 +682,63 @@ helm upgrade liquio ./helm-chart -f my-values.yaml
 ```
 
 This release gives `liquio-portal` its own client secret and makes it confidential; the pre-upgrade hook fails on a caller mismatch. See [Portal OAuth client](#portal-oauth-client-liquio-portal-is-confidential).
+
+### Task route scoping
+
+Route scoping is on by default: `scopedRoutes` in the task `basic_auth.json` is `true` unless `config.task.basic_auth.scopedRoutes` sets it to `false`. Each Basic or Bearer caller of `task` service routes needs a rule that names its user, otherwise `task` answers 403. `POST /auth/bearer` needs no rule unless one is configured.
+
+**Not affected:** `admin-api` and `event` with the users the chart generates (`admin-api`, `event`), as long as the shipped rules are in effect.
+
+**Action needed** for:
+
+- installs that set `config.task.basic_auth.protectedRoutes` without the shipped rules: the list replaces them, so `admin-api` and `event` get 403 unless it contains the shipped rules (see **Add a rule** below);
+- installs whose `admin-api` or `event` task token has another user name (the pre-upgrade hook reuses the first token in the task Secret for `admin-api` whatever its user is, and leaves an existing event `external_bpmn.json` as it is);
+- other `external_bpmn` systems;
+- holders of service tokens;
+- callers of routes without a shipped rule, such as `GET /units/:id`, `POST /payment/cancelOrder` and most of `/external_services/*`.
+
+**Check before upgrading.** List the user names of the tokens in the task Secret (for another namespace, release name or `secrets.existingSecrets.task`, use your namespace and Secret name). The command prints user names only:
+
+```bash
+kubectl get secret liquio-task-secret-config -n liquio -o jsonpath='{.data.basic_auth\.json}' | base64 -d \
+  | jq -r '.tokens[]? | (try (sub("^Basic "; "") | @base64d | split(":")) catch [])
+      | if length == 2 then .[0] else "(entry not in user:password form)" end'
+```
+
+**Add a rule.** A rule has a `route` (the route pattern, such as `/units/:id`), an optional `method` or `methods` (all methods when omitted) and `basicAuthUsers`. `config.task.basic_auth.protectedRoutes` replaces the whole list, so copy the shipped rules into it and add your own after them. In this example the user `crm` may also read units:
+
+```yaml
+config:
+  task:
+    basic_auth:
+      protectedRoutes:
+        # Shipped rules
+        - { route: "/some/protected-route", basicAuthUsers: ["external-reader"] }
+        - { route: "/workflows/elastic-filtered", method: "GET", basicAuthUsers: ["admin-api"] }
+        - { route: "/unit-access", methods: ["GET", "POST"], basicAuthUsers: ["admin-api"] }
+        - { route: "/unit-access/:id", methods: ["GET", "PUT", "DELETE"], basicAuthUsers: ["admin-api"] }
+        - { route: "/register/cache", method: "DELETE", basicAuthUsers: ["admin-api"] }
+        - { route: "/test/ping/services", method: "GET", basicAuthUsers: ["admin-api"] }
+        - { route: "/tasks/by-other-system", method: "POST", basicAuthUsers: ["event"] }
+        - { route: "/external_services/workflow/:workflow_id/task_template/:task_template_id", method: "PUT", basicAuthUsers: ["event"] }
+        # Your rules
+        - { route: "/units/:id", method: "GET", basicAuthUsers: ["crm"] }
+```
+
+**Switch it off** by setting the value below and upgrading:
+
+```yaml
+config:
+  task:
+    basic_auth:
+      scopedRoutes: false
+```
+
+`task` reads its configuration at startup. If an upgrade changes only values (a rule or this switch), restart the `task` Deployment (for another namespace or release name, use your namespace and Deployment name):
+
+```bash
+kubectl rollout restart deployment liquio-task -n liquio
+```
 
 ## Generating user certs
 
