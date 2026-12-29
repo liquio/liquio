@@ -518,6 +518,7 @@ printf '      Tokens shared by the services: '
 OAUTH_SECRET="$(random_base64 32)"
 PORTAL_CLIENT_SECRET="$(random_hex)"
 JWT_SECRET="$(random_base64 32)"
+DOWNLOAD_TOKEN_SECRET="$(random_base64 32)"
 REGISTER_KEY="$(random_base64 32)"
 register_password="$(random_base64 32)"
 REGISTER_TOKEN="$(basic register "$register_password")"
@@ -536,7 +537,7 @@ event_task_password="$(random_alnum 48)"
 EVENT_TASK_TOKEN="$(basic event "$event_task_password")"
 persist_link_password="$(random_base64 32)"
 PERSIST_LINK_TOKEN="$(basic persist-link "$persist_link_password")"
-export OAUTH_SECRET PORTAL_CLIENT_SECRET JWT_SECRET REGISTER_KEY REGISTER_TOKEN READER_TOKEN READER_ENTRY
+export OAUTH_SECRET PORTAL_CLIENT_SECRET JWT_SECRET DOWNLOAD_TOKEN_SECRET REGISTER_KEY REGISTER_TOKEN READER_TOKEN READER_ENTRY
 export PDF_GENERATOR_TOKEN PERSIST_LINK_PDF_GENERATOR_TOKEN FILESTORAGE_TOKEN TASK_BASIC_TOKEN EVENT_TASK_TOKEN PERSIST_LINK_TOKEN
 
 # id-api clients: id-api keeps the hash, the caller keeps the token.
@@ -694,7 +695,7 @@ json $s/external_reader.json '{basicAuthToken: env.READER_TOKEN}'
 json $s/filestorage.json '{token: env.FILESTORAGE_TOKEN}'
 json $s/storage.json '{FileStorage: {token: env.FILESTORAGE_TOKEN}}'
 json $s/pdf_generator.json '{url: env.PDF_URL, basicAuthToken: env.PDF_GENERATOR_TOKEN, requestTimeout: 120000}'
-json $s/download_token.json '{jwtSecret: env.JWT_SECRET}'
+json $s/download_token.json '{jwtSecret: env.DOWNLOAD_TOKEN_SECRET}'
 json $s/notifier.json '{user: env.NOTIFY_LOGIN, password: env.NOTIFY_PASSWORD}'
 json $s/system_notifier.json '{email: {user: env.NOTIFY_LOGIN, password: env.NOTIFY_PASSWORD}}'
 json $s/basic_auth.json '{tokens: [env.TASK_BASIC_TOKEN, env.EVENT_TASK_TOKEN]}'
