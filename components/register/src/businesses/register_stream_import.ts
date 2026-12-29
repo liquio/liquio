@@ -69,6 +69,8 @@ interface AccessInfo {
 /** Who the written records are attributed to: always the caller of the request, never the file. */
 interface Identity {
   person?: { id?: string; name?: string };
+  /** The caller as `meta` of a register or key stores it. */
+  author?: { userId?: string; name?: string };
   historyMeta: { accessInfo: AccessInfo };
 }
 
@@ -92,6 +94,24 @@ interface SavedKey {
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * `meta` of a register or key to store. Its authors come from the request and the database row, never from the file.
+ * `row` is the existing row, absent on creation.
+ */
+function withAuthors<T>(meta: T, row: { meta?: unknown } | undefined | null, author: Identity['author']): T {
+  const storedMeta = isObject(row?.meta) ? row.meta : undefined;
+  // A file without `meta` keeps the stored one: the update replaces the whole column.
+  const base: unknown = meta === undefined ? row?.meta : meta;
+  const authors = Object.entries({
+    createdByPerson: row ? storedMeta?.createdByPerson : author,
+    updatedByPerson: row ? author : undefined,
+  }).filter(([, person]) => person !== undefined);
+
+  if (!isObject(base) && !authors.length) return base as T;
+  const restored = Object.entries(isObject(base) ? base : {}).filter(([name]) => name !== 'createdByPerson' && name !== 'updatedByPerson');
+  return Object.fromEntries([...restored, ...authors]) as T;
+}
 
 /** What may be logged about an error: its texts can quote record data. */
 function describeError(error: unknown): { error?: string; code?: string } {
@@ -157,6 +177,7 @@ export class RegisterStreamImportBusiness extends Business {
   ): Promise<StreamImportResult> {
     const identity: Identity = {
       person: accessInfo && { id: accessInfo.userId, name: accessInfo.userName },
+      author: accessInfo && { userId: accessInfo.userId, name: accessInfo.userName },
       historyMeta: { accessInfo: accessInfo ?? {} },
     };
     const file = await this.checkFile(upload);
@@ -168,8 +189,8 @@ export class RegisterStreamImportBusiness extends Business {
       clearRecordsSkipped: false,
     };
 
-    const registerId = await this.saveRegister(file.register, user, result);
-    const keys = await this.saveKeys(file.keys, registerId, user, result);
+    const registerId = await this.saveRegister(file.register, user, identity, result);
+    const keys = await this.saveKeys(file.keys, registerId, user, identity, result);
     await this.saveRecords(upload, keys, registerId, user, identity, result);
 
     if (clearRecords) {
@@ -253,16 +274,17 @@ export class RegisterStreamImportBusiness extends Business {
     } as KeyInput; // Parsed JSON; the database validates the values.
   }
 
-  private async saveRegister(register: RegisterInput, user: string, result: StreamImportResult): Promise<number> {
+  private async saveRegister(register: RegisterInput, user: string, { author }: Identity, result: StreamImportResult): Promise<number> {
     const { id } = register;
     try {
       const existing = id === undefined ? undefined : await this.registerModel.findByIdFresh(id);
+      const values = { ...register, meta: withAuthors(register.meta, existing?.data, author), user };
       if (existing) {
-        await this.registerModel.update(id, { ...register, user });
+        await this.registerModel.update(id, values);
         result.updated.registers.push(id);
         return id;
       }
-      const { data } = await this.registerModel.create({ ...register, user });
+      const { data } = await this.registerModel.create(values);
       const createdId = Number(data.id);
       result.created.registers.push(createdId);
       return createdId;
@@ -273,7 +295,13 @@ export class RegisterStreamImportBusiness extends Business {
   }
 
   /** Returns the saved keys by their ID. */
-  private async saveKeys(keys: FileKey[], registerId: number, user: string, result: StreamImportResult): Promise<Map<number, SavedKey>> {
+  private async saveKeys(
+    keys: FileKey[],
+    registerId: number,
+    user: string,
+    { author }: Identity,
+    result: StreamImportResult,
+  ): Promise<Map<number, SavedKey>> {
     const saved = new Map<number, SavedKey>();
 
     for (const { id, input } of keys) {
@@ -291,9 +319,8 @@ export class RegisterStreamImportBusiness extends Business {
           continue;
         }
 
-        const { data } = existing
-          ? await this.keyModel.update(id, { ...input, registerId, user })
-          : await this.keyModel.create({ ...input, id, registerId, user });
+        const values = { ...input, meta: withAuthors(input.meta, existing, author), registerId, user };
+        const { data } = existing ? await this.keyModel.update(id, values) : await this.keyModel.create({ ...values, id });
         const savedId = Number(data.id);
         (existing ? result.updated : result.created).keys.push(savedId);
         saved.set(savedId, { id: savedId, isEncrypted: !!data.isEncrypted, toSearchString: data.toSearchString });

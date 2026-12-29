@@ -275,6 +275,47 @@ describe('RegisterStreamImportBusiness', () => {
     expect(recordModel.delete).toHaveBeenCalledWith('old', 'tester', person, { accessInfo });
   });
 
+  const accessInfo = { userId: 'u1', userName: 'User One', assertedBy: 'tester' };
+  const caller = { userId: 'u1', name: 'User One' };
+  const stored = { userId: 's1', name: 'Stored' };
+  const forged = { createdByPerson: { userId: 'forged' }, updatedByPerson: { userId: 'forged' } };
+  const authoredFile = (registerExtra: object, keys: object[]) =>
+    JSON.stringify({ id: 1, name: 'reg', ...registerExtra, keys: { data: keys } }) + REGISTER_SEPARATOR + formatEndMark(0);
+
+  it('takes the authors of an existing key from the database and of a new key from the request', async () => {
+    const { run, keyModel } = setup();
+    keyModel.model.findByPk.mockImplementation(async (id: number) => (id === 10 ? { register_id: 1, meta: { createdByPerson: stored } } : null));
+
+    await run(authoredFile({}, [key(10, { meta: forged }), key(20, { meta: forged })]), false, accessInfo);
+
+    expect(keyModel.update.mock.calls[0][1]).toHaveProperty('meta', { createdByPerson: stored, updatedByPerson: caller });
+    expect(keyModel.create.mock.calls[0][0]).toHaveProperty('meta', { createdByPerson: caller });
+  });
+
+  it('does not take a creator from the file when the database has none', async () => {
+    const { run, registerModel, keyModel } = setup();
+    registerModel.findByIdFresh.mockResolvedValue({ data: { meta: {} } });
+    keyModel.model.findByPk.mockResolvedValue({ register_id: 1, meta: null });
+
+    await run(authoredFile({ meta: forged }, [key(10, { meta: forged })]), false, accessInfo);
+
+    expect(registerModel.update).toHaveBeenCalledWith(1, expect.objectContaining({ meta: { updatedByPerson: caller } }));
+    expect(keyModel.update.mock.calls[0][1]).toHaveProperty('meta', { updatedByPerson: caller });
+  });
+
+  it('keeps the other stored meta fields when the file has no meta', async () => {
+    const { run, registerModel, keyModel } = setup();
+    const meta = { group: 'a', createdByPerson: stored, updatedByPerson: stored };
+    registerModel.findByIdFresh.mockResolvedValue({ data: { meta } });
+    keyModel.model.findByPk.mockResolvedValue({ register_id: 1, meta });
+    const expected = { group: 'a', createdByPerson: stored, updatedByPerson: caller };
+
+    await run(authoredFile({}, [key(10)]), false, accessInfo);
+
+    expect(registerModel.update).toHaveBeenCalledWith(1, expect.objectContaining({ meta: expected }));
+    expect(keyModel.update.mock.calls[0][1]).toHaveProperty('meta', expected);
+  });
+
   type Mocks = ReturnType<typeof setup>;
 
   const secret = 'value-r1';

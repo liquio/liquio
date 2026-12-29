@@ -550,6 +550,75 @@ describe('Register stream export and import', () => {
     });
   });
 
+  describe('authors of the register and keys', () => {
+    const header = Buffer.from(JSON.stringify({ userId: 'real-user', userName: 'Real Name' })).toString('base64');
+    const caller = { userId: 'real-user', name: 'Real Name' };
+    const forged = {
+      createdByPerson: { userId: 'forged-creator', name: 'Forged Creator' },
+      updatedByPerson: { userId: 'forged-editor', name: 'Forged Editor' },
+    };
+    const stored = {
+      createdByPerson: { userId: 'stored-creator', name: 'Stored Creator' },
+      updatedByPerson: { userId: 'stored-editor', name: 'Stored Editor' },
+    };
+    let file: string;
+
+    beforeEach(async () => {
+      await wipe();
+      await fill();
+      const exported = await exportFile();
+      const structure = JSON.parse(exported.slice(0, exported.indexOf(REGISTER_SEPARATOR)));
+      for (const item of [structure, ...structure.keys.data]) item.meta = { ...item.meta, ...forged };
+      file = fileOf(structure);
+    }, 30000);
+
+    afterEach(() => {
+      h.getConfig().auth.trustedCallers = ['test'];
+    });
+
+    const storeAuthors = async () => {
+      for (const [table, column] of [
+        ['registers', 'id'],
+        ['keys', 'register_id'],
+      ]) {
+        await h
+          .getDb()
+          .query(`UPDATE ${table} SET meta = CAST(CAST(meta AS jsonb) || CAST(:stored AS jsonb) AS json) WHERE ${column} = :registerId`, {
+            replacements: { stored: JSON.stringify(stored), registerId: REGISTER_ID },
+          });
+      }
+      await h.clearRedisCache();
+    };
+
+    const storedMetas = async () => {
+      const { registers, keys } = await snapshot();
+      return [...registers, ...keys].map((row) => (row as { meta: Record<string, unknown> }).meta);
+    };
+
+    const fixtureMeta = [{ group: 'a' }, { isTest: true }, { isTest: true }, { isTest: true }];
+
+    it.each([
+      ['a trusted caller', true, ['test'], { createdByPerson: caller }, { createdByPerson: stored.createdByPerson, updatedByPerson: caller }],
+      ['a caller without access info', false, ['test'], {}, { createdByPerson: stored.createdByPerson }],
+      ['an untrusted caller', true, [], {}, { createdByPerson: stored.createdByPerson }],
+    ])('takes them from the request and the database for %s', async (_name, hasHeader, trustedCallers, onCreate, onUpdate) => {
+      h.getConfig().auth.trustedCallers = trustedCallers;
+      const importAuthored = async () => {
+        const request = send(file);
+        if (hasHeader) request.set('access-info', header);
+        expectNoFailures((await request.expect(200)).body.data);
+      };
+
+      await storeAuthors();
+      await importAuthored();
+      expect(await storedMetas()).toEqual(fixtureMeta.map((meta) => ({ ...meta, ...onUpdate })));
+
+      await wipe();
+      await importAuthored();
+      expect(await storedMetas()).toEqual(fixtureMeta.map((meta) => ({ ...meta, ...onCreate })));
+    });
+  });
+
   describe('access rules', () => {
     const scopedToken = `Basic ${Buffer.from('scoped:scoped-secret').toString('base64')}`;
     let keyId: number;
