@@ -1,3 +1,5 @@
+import http from 'node:http';
+
 import { TestHarness } from './test-harness';
 
 describe('RecordsController', () => {
@@ -620,7 +622,27 @@ describe('RecordsController', () => {
     const big = { data: 'x'.repeat(11 * 1024 * 1024) };
 
     it('rejects an oversized unauthenticated bulk request with 401 before parsing', async () => {
-      await testHarness.request().post('/records/bulk').send(big).expect(401);
+      // Only the headers are sent: closing a connection with unread body data can reset it before the client reads the answer.
+      const { hostname, port } = testHarness.getConfig().server;
+      const request = http.request({
+        hostname,
+        port,
+        method: 'POST',
+        path: '/records/bulk',
+        agent: false,
+        headers: { 'Content-Type': 'application/json', 'Content-Length': 11 * 1024 * 1024 },
+      });
+      try {
+        const status = await new Promise<number | undefined>((resolve, reject) => {
+          request.on('response', (response) => resolve(response.statusCode));
+          request.on('error', reject);
+          request.setTimeout(3000, () => reject(new Error('No answer within 3 s while the request body is still outstanding')));
+          request.flushHeaders();
+        });
+        expect(status).toBe(401);
+      } finally {
+        request.destroy();
+      }
     });
 
     it('rejects an oversized body on an ordinary route with 413', async () => {

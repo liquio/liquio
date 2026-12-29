@@ -12,6 +12,8 @@ export const config: RegisterConfig = ConfigLoader.load<RegisterConfig>({
   secretPath: SECRET_PATH ?? null,
   envPrefix: `${LIQUIO_CONFIG_PREFIX}_`,
   schema: buildRegisterConfigSchema(),
+  // Without it the stream import and the bulk routes would depend on every installation setting a limit.
+  defaults: { server: { maxBulkBodySize: '256mb' } },
 }).toObject();
 
 export interface RegisterConfig {
@@ -31,9 +33,9 @@ export interface RegisterConfig {
     /** Server-side allow tokens per verified Basic user (used for callers that are not trusted). */
     userAllowTokens?: Record<string, string[]>;
     limitedAccess?: Array<{ user: string; keys: string[] }>;
-    /** Opt-in per-user allow-list (`routes`, `keys`). Users without an entry keep full access. */
+    /** Opt-in per-user allow-list (`routes`, `keys`). Users without an entry keep full access. `keys` refuses the stream import. */
     servicePermissions?: Record<string, { routes?: string[]; keys?: Array<number | string> }>;
-    /** Opt-in: destructive routes (rollback, deletes) require `trustedCallers`. Default off. */
+    /** Opt-in: destructive routes (rollback, deletes, stream import) require `trustedCallers`. Default off. */
     strict?: boolean;
     /** Opt-out: allow the publicly known shipped default Basic token in production. Default off. */
     allowKnownDefaultToken?: boolean;
@@ -107,7 +109,10 @@ export interface RegisterConfig {
     port: number;
     /** JSON body limit for ordinary routes. */
     maxBodySize: string;
-    /** JSON body limit for authenticated bulk/import routes; defaults to `maxBodySize`. */
+    /**
+     * JSON body limit for authenticated bulk/import routes and size limit of stream import uploads.
+     * A size such as `256mb` (the default).
+     */
     maxBulkBodySize?: string;
     requestTimeout?: number;
     headersTimeout?: number;

@@ -25,7 +25,7 @@ metadata:
   "hostname" (default "0.0.0.0" .Values.config.server.hostname)
   "port" (default 8080 .Values.services.register.containerPort)
   "maxBodySize" "10mb"
-  "maxBulkBodySize" "500mb"
+  "maxBulkBodySize" "256mb"
   "customer" .Release.Name
   "environment" .Values.config.server.environment
 -}}

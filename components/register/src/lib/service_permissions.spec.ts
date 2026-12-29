@@ -55,6 +55,7 @@ describe('service_permissions', () => {
           ['DELETE', '/registers/:id'],
           ['DELETE', '/records/:id'],
           ['DELETE', '/records/bulk'],
+          ['POST', '/registers/stream-import'],
         ]) {
           expect(authorizeRequest(a, 'u', req(m, p))).toMatchObject({ allowed: false, reason: 'destructive-route-requires-trusted-caller' });
           expect(authorizeRequest(a, 'admin', req(m, p)).allowed).toBe(true);
@@ -67,6 +68,34 @@ describe('service_permissions', () => {
         const a = auth({ strict: true, trustedCallers: ['admin'], servicePermissions: { admin: { routes: ['GET /records'] } } });
         expect(authorizeRequest(a, 'admin', req('DELETE', '/keys/:id')).reason).toBe('route-not-allowed');
       });
+    });
+  });
+
+  describe('stream import', () => {
+    const route = 'POST /registers/stream-import';
+    const importReq = (query = {}) => req('POST', '/registers/stream-import', { query });
+
+    it.each([undefined, { routes: [route] }])('needs a trusted caller in strict mode, with the entry %j', (entry) => {
+      const config = auth({ strict: true, trustedCallers: ['admin'], servicePermissions: entry ? { u: entry } : {} });
+      expect(authorizeRequest(config, 'u', importReq())).toEqual({ allowed: false, reason: 'destructive-route-requires-trusted-caller', route });
+      expect(authorizeRequest(config, 'admin', importReq()).allowed).toBe(true);
+    });
+
+    it('is open to a user without an entry when strict is off', () => {
+      expect(authorizeRequest(auth(), 'u', importReq()).allowed).toBe(true);
+    });
+
+    it.each([route, '*'])('is refused to a user limited to keys and granted %s', (granted) => {
+      for (const strict of [false, true]) {
+        const config = auth({ strict, trustedCallers: ['u'], servicePermissions: { u: { routes: [granted], keys: [5] } } });
+        for (const query of [{ key_id: '5' }, {}]) {
+          expect(authorizeRequest(config, 'u', importReq(query))).toEqual({ allowed: false, reason: 'key-not-allowed', route });
+        }
+      }
+    });
+
+    it('is open to a user with the route and no key limit', () => {
+      expect(authorizeRequest(auth({ servicePermissions: { u: { routes: [route] } } }), 'u', importReq()).allowed).toBe(true);
     });
   });
 

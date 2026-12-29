@@ -591,7 +591,7 @@ config:
   register:
     server:
       # Ordinary routes use maxBodySize (10mb); only authenticated bulk/import routes use maxBulkBodySize.
-      maxBulkBodySize: "500mb"
+      maxBulkBodySize: "256mb"
 
   # Identity API configuration
   # Configuration for authentication providers and OIDC integration

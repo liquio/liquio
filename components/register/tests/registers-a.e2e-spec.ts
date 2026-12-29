@@ -1,7 +1,14 @@
+import { RegisterStreamItem, formatEndMark, readRegisterStream } from '../src/lib/register_stream_format';
 import { TestHarness } from './test-harness';
 
-// The controller declares its separators as type annotations only, so at runtime both are undefined and export writes 'undefined'.
-const SEP = 'undefined';
+const readExport = async (text: string): Promise<RegisterStreamItem[]> => {
+  async function* chunks() {
+    yield Buffer.from(text);
+  }
+  const items: RegisterStreamItem[] = [];
+  for await (const item of readRegisterStream(chunks())) items.push(item);
+  return items;
+};
 
 const multipart = (payload: string) =>
   `------WebKitFormBoundaryA\r\nContent-Disposition: form-data; name="file"; filename="a.dat"\r\nContent-Type: application/octet-stream\r\n\r\n${payload}\r\n------WebKitFormBoundaryA--\r\n`;
@@ -113,28 +120,181 @@ describe('RegistersController export/import (GITHUB-887 T08 A)', () => {
   });
 
   describe('GET /registers/:id/stream-export', () => {
+    const structureItem = () => expect.objectContaining({ type: 'structure', value: expect.objectContaining({ id: registerId }) });
+    const recordValues = (items: RegisterStreamItem[]) => items.slice(1).map((item) => item.value.data);
+
     it('streams structure and records', async () => {
       const r = await api().get(`/registers/${registerId}/stream-export?with_data=true&file=true`).set('Authorization', auth).expect(200);
-      expect(r.text.split(SEP).length).toBe(4);
-      expect(r.text).toContain('"f":"one"');
+      const items = await readExport(r.text);
+      expect(items).toHaveLength(3);
+      expect(items[0]).toEqual(structureItem());
+      expect(recordValues(items)).toEqual(expect.arrayContaining([{ f: 'one' }, { f: 'two' }]));
+      expect(r.text.endsWith(formatEndMark(2))).toBe(true);
+      expect(r.text).not.toContain('}undefined');
     });
 
     it('streams the structure only', async () => {
       const r = await api().get(`/registers/${registerId}/stream-export?with_data=false`).set('Authorization', auth).expect(200);
-      expect(r.text.split(SEP).length).toBe(2);
+      await expect(readExport(r.text)).resolves.toEqual([structureItem()]);
+      expect(r.text.endsWith(formatEndMark(0))).toBe(true);
     });
 
     it('returns 404 for an unknown register', async () => {
       await api().get('/registers/999999/stream-export?with_data=false').set('Authorization', auth).expect(404);
     });
 
-    it('streams projected output for a non-trusted caller', async () => {
+    it.each([
+      ['true', 2],
+      ['false', 0],
+    ])('marks the file of a caller without full access as reduced (with_data=%s)', async (withData, count) => {
+      const exportText = async () =>
+        (await api().get(`/registers/${registerId}/stream-export?with_data=${withData}`).set('Authorization', auth).expect(200)).text;
+      expect((await exportText()).endsWith(formatEndMark(count))).toBe(true);
       h.getConfig().auth.trustedCallers = [];
       try {
-        await api().get(`/registers/${registerId}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
+        expect((await exportText()).endsWith(formatEndMark(count, true))).toBe(true);
       } finally {
         h.getConfig().auth.trustedCallers = ['test'];
       }
+    });
+
+    it('leaves a record hidden by allow tokens out of the file and the count', async () => {
+      const hidden = await api()
+        .post('/records')
+        .set('Authorization', auth)
+        .send({ registerId, keyId, data: { f: 'hidden' }, allowTokens: ['foreign-token'] })
+        .expect(200);
+      h.getConfig().auth.trustedCallers = [];
+      try {
+        const r = await api().get(`/registers/${registerId}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
+        const items = await readExport(r.text);
+        expect(items.map((item) => item.type)).toEqual(['structure', 'record', 'record', 'reduced']);
+        expect(recordValues(items)).not.toContainEqual({ f: 'hidden' });
+        expect(r.text.endsWith(formatEndMark(2, true))).toBe(true);
+      } finally {
+        h.getConfig().auth.trustedCallers = ['test'];
+        await h.getDb().query('DELETE FROM records WHERE id = :id', { replacements: { id: hidden.body.data.id } });
+      }
+    });
+  });
+
+  describe('GET /registers/:id/stream-export in pages', () => {
+    let pagedRegisterId: number;
+    let pagedKeyId: number;
+    let secondKeyId: number;
+    let otherRegisterId: number;
+
+    const create = async (path: string, body: object): Promise<number> => {
+      const r = await api().post(path).set('Authorization', auth).send(body).expect(200);
+      return r.body.data.id;
+    };
+    const createKey = (register: number, extra: object = {}) =>
+      create('/keys', {
+        registerId: register,
+        name: 'paged',
+        description: 'k',
+        schema: { type: 'object', properties: { f: { type: 'string' } } },
+        toString: '(record) => record.data.f',
+        toSearchString: '(record) => record.data.f',
+        toExport: '(record) => null',
+        ...extra,
+      });
+
+    /** Inserts `count` records past the API. `createdAt` is SQL over the record number `g`, `tokens` an SQL array. */
+    const insert = (register: number, key: number, count: number, createdAt = `now() + g * interval '1 second'`, tokens = `'{}'`) =>
+      h.getDb().query(
+        `INSERT INTO records (id, register_id, key_id, data, meta, allow_tokens, created_by, updated_by, created_at, updated_at)
+         SELECT gen_random_uuid(), ${register}, ${key}, jsonb_build_object('f', g::text), '{}', ${tokens}, 'test', 'test', ${createdAt}, now()
+         FROM generate_series(1, ${count}) g`,
+      );
+
+    const exportRecords = async (register = pagedRegisterId) => {
+      const r = await api().get(`/registers/${register}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
+      const items = await readExport(r.text);
+      const records = items.filter((item) => item.type === 'record').map((item) => item.value);
+      const isReduced = !h.getConfig().auth.trustedCallers?.includes('test');
+      expect(r.text.endsWith(formatEndMark(records.length, isReduced))).toBe(true);
+      return records;
+    };
+    const distinctIds = (records: Record<string, unknown>[]) => new Set(records.map(({ id }) => id)).size;
+
+    beforeAll(async () => {
+      pagedRegisterId = await create('/registers', { name: 'paged', description: 'p' });
+      otherRegisterId = await create('/registers', { name: 'paged other', description: 'p' });
+      pagedKeyId = await createKey(pagedRegisterId);
+      secondKeyId = await createKey(pagedRegisterId);
+    });
+
+    afterEach(async () => {
+      await h.getDb().query('DELETE FROM records WHERE key_id IN (:keys)', { replacements: { keys: [pagedKeyId, secondKeyId] } });
+    });
+
+    it('writes each record of several pages and keys once', async () => {
+      await insert(pagedRegisterId, pagedKeyId, 1201);
+      await insert(pagedRegisterId, secondKeyId, 3);
+
+      const records = await exportRecords();
+
+      expect(records).toHaveLength(1204);
+      expect(distinctIds(records)).toBe(1204);
+    });
+
+    it.each([
+      ['the same creation time', `'2025-01-01 00:00:00+00'::timestamptz`],
+      ['creation times that differ in microseconds', `'2025-01-01 00:00:00+00'::timestamptz + g * interval '1 microsecond'`],
+    ])(
+      'writes each of 1201 records with %s once',
+      async (_name, createdAt) => {
+        await insert(pagedRegisterId, pagedKeyId, 1201, createdAt);
+
+        const records = await exportRecords();
+
+        expect(records).toHaveLength(1201);
+        expect(distinctIds(records)).toBe(1201);
+      },
+      15000,
+    );
+
+    it('leaves out records of another key and another register', async () => {
+      const foreignKeyId = await createKey(otherRegisterId);
+      await insert(pagedRegisterId, pagedKeyId, 2);
+      await insert(otherRegisterId, foreignKeyId, 2);
+      // A record of the exported key that claims another register.
+      await insert(otherRegisterId, pagedKeyId, 1);
+
+      const records = await exportRecords();
+
+      expect(records).toHaveLength(2);
+      expect(records.every((record) => record.registerId === pagedRegisterId && record.keyId === pagedKeyId)).toBe(true);
+    });
+
+    it('writes the visible records that follow a page of hidden ones', async () => {
+      await insert(pagedRegisterId, pagedKeyId, 500, `'2025-01-01'::timestamptz + g * interval '1 second'`, `'{foreign-token}'`);
+      await insert(pagedRegisterId, pagedKeyId, 3, `'2025-02-01'::timestamptz + g * interval '1 second'`);
+      h.getConfig().auth.trustedCallers = [];
+      try {
+        await expect(exportRecords()).resolves.toHaveLength(3);
+      } finally {
+        h.getConfig().auth.trustedCallers = ['test'];
+      }
+    });
+
+    it('decrypts the data of an encrypted key on every page', async () => {
+      const encryptedKeyId = await createKey(otherRegisterId, { isEncrypted: true });
+      await create('/records', { registerId: otherRegisterId, keyId: encryptedKeyId, data: { f: 'secret' } });
+      // Copies of the encrypted row make up more than one page.
+      await h.getDb().query(
+        `INSERT INTO records (id, register_id, key_id, data, meta, allow_tokens, is_encrypted, created_by, updated_by, created_at, updated_at)
+         SELECT gen_random_uuid(), register_id, key_id, data, meta, allow_tokens, is_encrypted, created_by, updated_by, created_at, updated_at
+         FROM records, generate_series(1, 600) WHERE key_id = ${encryptedKeyId}`,
+      );
+      const [stored] = await h.getDb().query(`SELECT data FROM records WHERE key_id = ${encryptedKeyId} LIMIT 1`);
+
+      const records = (await exportRecords(otherRegisterId)).filter((record) => record.keyId === encryptedKeyId);
+
+      expect(Object.keys((stored[0] as { data: object }).data)).toEqual(['$encrypted']);
+      expect(records).toHaveLength(601);
+      expect(records.map((record) => record.data)).toEqual(Array.from({ length: 601 }, () => ({ f: 'secret' })));
     });
   });
 

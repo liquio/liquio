@@ -95,4 +95,48 @@ describe('config', () => {
       });
     }).toThrow(expect.objectContaining({ code: 'CONFIG_VALIDATION' }));
   });
+
+  describe('server.maxBulkBodySize', () => {
+    const readServer = () => JSON.parse(fs.readFileSync(path.join(cfgDir, 'server.json'), 'utf8'));
+    const writeServer = (maxBulkBodySize: string | undefined) =>
+      fs.writeFileSync(path.join(cfgDir, 'server.json'), JSON.stringify({ ...readServer(), maxBulkBodySize }));
+
+    beforeEach(() => {
+      delete process.env.LIQUIO_CFG_REGISTER_server;
+      process.env.CONFIG_PATH = cfgDir;
+    });
+
+    it('defaults to 256mb and keeps the other server values', () => {
+      writeServer(undefined);
+      const fileValues = readServer();
+      expect(fileValues).not.toHaveProperty('maxBulkBodySize');
+      expect(loadConfig().config.server).toEqual({ ...fileValues, maxBulkBodySize: '256mb' });
+    });
+
+    it('takes the value from the file', () => {
+      writeServer('1kb');
+      expect(loadConfig().config.server.maxBulkBodySize).toBe('1kb');
+    });
+
+    it('takes the value from the environment override', () => {
+      writeServer('1kb');
+      process.env.LIQUIO_CFG_REGISTER_server = JSON.stringify({ ...readServer(), maxBulkBodySize: '2kb' });
+      expect(loadConfig().config.server.maxBulkBodySize).toBe('2kb');
+    });
+
+    it('refuses to start with an unreadable value', () => {
+      writeServer('');
+      expect(() => loadConfig()).toThrow(
+        expect.objectContaining({
+          code: 'CONFIG_VALIDATION',
+          issues: [expect.objectContaining({ path: 'server.maxBulkBodySize', message: 'must be a size such as 256mb.' })],
+        }),
+      );
+    });
+
+    it('still refuses a configuration without a server section', () => {
+      fs.rmSync(path.join(cfgDir, 'server.json'));
+      expect(() => loadConfig()).toThrow(expect.objectContaining({ code: 'CONFIG_VALIDATION' }));
+    });
+  });
 });
