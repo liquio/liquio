@@ -1,21 +1,20 @@
 import React from 'react';
 import moment from 'moment';
-import { Button, Popover, Box, TextField, FormHelperText } from '@mui/material';
+import { Button, Popover, Box } from '@mui/material';
 import { translate } from 'react-translate';
 import { DatePicker, LocalizationProvider } from '@mui/x-date-pickers';
+import type { DateValidationError } from '@mui/x-date-pickers/models';
 import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 import MobileDetect from 'mobile-detect';
 
+import usePickerAdapter from 'helpers/usePickerAdapter';
+
 import { ReactComponent as CalendarIcon } from './../../../Message/assets/ic_calendar.svg';
 import { ReactComponent as ClearIcon } from './../../../Message/assets/clear.svg';
 
-// This component's `renderInput`/`components` usage predates the installed
-// @mui/x-date-pickers@5 API surface in places — cast to a loose component
-// type rather than fighting its real (materially different) prop typing,
-// matching the established pattern in components/KeyboardDatePicker.
-const DatePickerAny = DatePicker as unknown as React.ComponentType<Record<string, unknown>>;
+const DATE_FORMAT = 'DD.MM.YYYY';
 
 interface DateRangePickerProps {
   t: (key: string) => string;
@@ -26,13 +25,98 @@ interface DateRangePickerProps {
   handleClear: () => void;
 }
 
+const toMoment = (date?: string) => {
+  const parsed = date ? moment(date, 'YYYY-MM-DD') : null;
+  return parsed?.isValid() ? parsed : null;
+};
+
+interface DateFieldProps {
+  t: (key: string) => string;
+  label: string;
+  value?: string;
+  minDate?: string;
+  maxDate?: string;
+  className?: string;
+  autoFocus?: boolean;
+  onPick: (date: moment.Moment) => void;
+}
+
+const DateField = ({
+  t,
+  label,
+  value,
+  minDate,
+  maxDate,
+  className,
+  autoFocus,
+  onPick
+}: DateFieldProps) => {
+  const { getLocaleText } = usePickerAdapter();
+  // Holds what is being typed or chosen; only a complete and allowed date is passed on:
+  // a typed one at once, one from the calendar when the calendar closes
+  const calendarOpen = React.useRef(false);
+  const picked = React.useRef<moment.Moment | null>(null);
+  const [date, setDate] = React.useState(() => toMoment(value));
+  const [error, setError] = React.useState<DateValidationError>(null);
+
+  React.useEffect(() => setDate(toMoment(value)), [value]);
+
+  return (
+    <DatePicker<moment.Moment>
+      label={label}
+      format={DATE_FORMAT}
+      value={date}
+      minDate={toMoment(minDate) ?? undefined}
+      maxDate={toMoment(maxDate) ?? undefined}
+      disableFuture={true}
+      onOpen={() => {
+        calendarOpen.current = true;
+      }}
+      // The picker's onAccept compares with the last chosen date, not with a typed one,
+      // so the filtered date is compared here; on Cancel the picker first reports the old date
+      onClose={() => {
+        calendarOpen.current = false;
+        const chosen = picked.current;
+        picked.current = null;
+        if (chosen && !chosen.isSame(toMoment(value), 'day')) onPick(chosen);
+      }}
+      onChange={(newDate, { validationError }) => {
+        setDate(newDate);
+        const allowed = newDate?.isValid() && !validationError ? newDate : null;
+        if (calendarOpen.current) picked.current = allowed;
+        else if (allowed) onPick(allowed);
+      }}
+      onError={setError}
+      localeText={getLocaleText(DATE_FORMAT, t('DateFormatPlaceholder'))}
+      slots={{ openPickerIcon: CalendarIcon }}
+      slotProps={{
+        textField: {
+          variant: 'standard',
+          className,
+          autoFocus,
+          // An emptied field doesn't remove the filter, so it shows the filtered date again
+          onBlur: () => {
+            const active = toMoment(value);
+            if (active && !date?.isValid()) setDate(active);
+          },
+          helperText: error === 'disableFuture' ? t('ErrorDateToday') : undefined
+        }
+      }}
+    />
+  );
+};
+
 const DateRangePicker = React.memo(
-  ({ t, classes, startDate = '', endDate = '', onDateChange, handleClear }: DateRangePickerProps) => {
+  ({
+    t,
+    classes,
+    startDate = '',
+    endDate = '',
+    onDateChange,
+    handleClear
+  }: DateRangePickerProps) => {
     const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
-    const [error, setError] = React.useState<string[]>([]);
-    const [errorMessage, setErrorMessage] = React.useState<Record<string, string>>({});
     const open = Boolean(anchorEl);
-    const today = moment().format('YYYY-MM-DD');
 
     const [isMobile] = React.useState(() => {
       const md = new MobileDetect(window.navigator.userAgent);
@@ -48,63 +132,14 @@ const DateRangePicker = React.memo(
       setAnchorEl(null);
     }, []);
 
-    const checkDateFormat = React.useCallback(
-      (date: string | undefined, input: string) => {
-        if (!date) {
-          return false;
-        }
-
-        const dateFormatMatch = date.match(/\d{2}\.\d{2}\.\d{4}/);
-
-        const dateIsValid = moment(date, 'DD.MM.YYYY', true).isValid();
-
-        if (dateIsValid && dateFormatMatch) {
-          const parsedDate = moment(date, 'DD.MM.YYYY');
-          if (parsedDate.isAfter(today)) {
-            setError((prevError) => prevError.concat(input));
-            setErrorMessage((prevErrorMessage) => ({
-              ...prevErrorMessage,
-              [input]: t('ErrorDateToday')
-            }));
-            return false;
-          }
-          return true;
-        }
-
-        if (dateFormatMatch && !dateIsValid) {
-          setError(error.concat(input));
-          return false;
-        }
-
-        return false;
-      },
-      [error, today, t]
-    );
-
     const handleStartDateChange = React.useCallback(
-      (date: unknown, context: string) => {
-        const formattedDate = moment(date as never).isAfter(today) ? today : date;
-        if (context || !formattedDate) {
-          checkDateFormat(context, 'start') && onDateChange({ startDate: formattedDate, endDate });
-          return;
-        }
-
-        onDateChange({ startDate: formattedDate, endDate });
-      },
-      [endDate, onDateChange, checkDateFormat, today]
+      (date: moment.Moment) => onDateChange({ startDate: date, endDate }),
+      [endDate, onDateChange]
     );
 
     const handleEndDateChange = React.useCallback(
-      (date: unknown, context: string) => {
-        const formattedDate = moment(date as never).isAfter(today) ? today : date;
-        if (context || !formattedDate) {
-          checkDateFormat(context, 'end') && onDateChange({ startDate, endDate: formattedDate });
-          return;
-        }
-
-        onDateChange({ startDate, endDate: formattedDate });
-      },
-      [startDate, onDateChange, checkDateFormat, today]
+      (date: moment.Moment) => onDateChange({ startDate, endDate: date }),
+      [startDate, onDateChange]
     );
 
     const handleClearFilter = React.useCallback(() => {
@@ -129,25 +164,6 @@ const DateRangePicker = React.memo(
 
       return !isMobile ? t('ByDate') : null;
     }, [startDate, endDate, t]);
-
-    const renderInput = React.useCallback(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (params: any, input: string) => (
-        <div>
-          <TextField
-            {...params}
-            variant="standard"
-            inputProps={{
-              ...params.inputProps,
-              placeholder: t('DateFormatPlaceholder')
-            }}
-            error={error.includes(input)}
-          />
-          {error.includes(input) && <FormHelperText error>{errorMessage[input]}</FormHelperText>}
-        </div>
-      ),
-      [t, error, errorMessage]
-    );
 
     return (
       <>
@@ -175,25 +191,23 @@ const DateRangePicker = React.memo(
         >
           <Box>
             <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale={moment.locale()}>
-              <DatePickerAny
-                value={startDate}
-                onChange={handleStartDateChange}
-                renderInput={(params: unknown) => renderInput({ ...(params as object), autoFocus: true }, 'start')}
-                components={{ OpenPickerIcon: CalendarIcon }}
+              <DateField
+                t={t}
                 label={t('From')}
+                value={startDate}
+                maxDate={endDate}
                 className={classes.filterItem}
-                maxDate={endDate || today}
+                autoFocus={true}
+                onPick={handleStartDateChange}
               />
 
-              <DatePickerAny
-                value={endDate}
-                onChange={handleEndDateChange}
-                renderInput={(params: unknown) => renderInput({ ...(params as object) }, 'end')}
-                components={{ OpenPickerIcon: CalendarIcon }}
+              <DateField
+                t={t}
                 label={t('To')}
-                className={classes.filterItem}
+                value={endDate}
                 minDate={startDate}
-                maxDate={today}
+                className={classes.filterItem}
+                onPick={handleEndDateChange}
               />
             </LocalizationProvider>
 
@@ -213,6 +227,6 @@ const DateRangePicker = React.memo(
   }
 );
 
-export default translate('MessageListPage')(DateRangePicker as never) as unknown as React.ComponentType<
-  Record<string, unknown>
->;
+export default translate('MessageListPage')(
+  DateRangePicker as never
+) as unknown as React.ComponentType<Record<string, unknown>>;

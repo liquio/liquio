@@ -230,6 +230,11 @@ const resolveMenuId = (item: any, localizedName: string): string => {
     .replace(/^-+|-+$/g, '');
 };
 
+// Items saved without rules have `{}`, which `checkAccess` would refuse to everybody. The submenu
+// of the third level takes any `access` object as a rule, so empty ones are dropped for every level.
+const resolveMenuAccess = (access: unknown) =>
+  typeof access === 'object' && access !== null && Object.keys(access).length ? access : undefined;
+
 const mapNavigationTree = (items: any[], languageCode: string, parentPath = ''): any[] =>
   (items || []).map((item: any) => {
     const path = resolveItemPath(parentPath, item?.path || item?.options?.route || '');
@@ -244,7 +249,7 @@ const mapNavigationTree = (items: any[], languageCode: string, parentPath = ''):
       name: localizedName || item?.name,
       path: path || undefined,
       icon: resolveMenuIcon(item?.icon),
-      access: item?.access,
+      access: resolveMenuAccess(item?.access),
       ...(children.length ? { children } : {})
     };
   });

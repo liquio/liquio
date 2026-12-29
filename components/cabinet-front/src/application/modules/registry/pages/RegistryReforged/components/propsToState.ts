@@ -92,19 +92,15 @@ const propsToState = ({ t, selectedKey, renderTableCell, renderHeaderFilter, isH
 
   return {
     columns: mapColumns.map((item) => {
-      const isActions = item?.control === 'file';
-
       const renderCell = item?.renderCell
         ? item?.renderCell
         : ({ row }: { row: unknown }) => renderTableCell({ row, column: item, isHistory });
 
       return {
         ...item,
-        type: isActions ? 'actions' : null,
-        renderCell: isActions ? null : renderCell,
+        renderCell,
         renderHeaderFilter: () =>
-          renderHeaderFilter && !item?.hiddenSearch ? renderHeaderFilter(item) : null,
-        getActions: isActions ? renderCell : null
+          renderHeaderFilter && !item?.hiddenSearch ? renderHeaderFilter(item) : null
       };
     }),
     hiddenColumns: arrayToObject((defaultProps.hiddenColumns as string[]).concat(hiddenColumnsOrigin), false),
