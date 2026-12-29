@@ -7,6 +7,7 @@ import { asyncLocalStorageMiddleware } from '@liquio/back-core';
 import { Cors } from './lib/cors';
 import { AppIdentHeaders } from './lib/app_ident_headers';
 import { HttpRequest } from './lib/http_request';
+import { handleInvalidJsonBody } from './lib/invalid_json_body_handler';
 import { Controllers } from './controllers';
 import { Validators } from './validators';
 import swaggerDocument from '../swagger.json';
@@ -88,6 +89,7 @@ export class Router {
     // Parse body.
     const maxBodySize = this.config.server.maxBodySize;
     HttpRequest.parseBodyJson(app, maxBodySize);
+    app.use(handleInvalidJsonBody);
 
     // Test controller.
     app.get('/test/ping', getHandler('test', 'ping'));

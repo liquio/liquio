@@ -45,6 +45,20 @@ describe('applyBodyLimit (e2e)', () => {
       .expect(413);
   });
 
+  it("accepts JSON over Nest's own default when the limit allows it", async () => {
+    const moduleRef = await Test.createTestingModule({ controllers: [EchoController] }).compile();
+    const largeApp = moduleRef.createNestApplication();
+    applyBodyLimit(largeApp, '300kb');
+    await largeApp.init();
+
+    const res = await request(largeApp.getHttpServer())
+      .post('/echo')
+      .send({ a: 'x'.repeat(200 * 1024) });
+
+    expect(res.status).toBe(201);
+    await largeApp.close();
+  });
+
   it('answers 413 for urlencoded over the limit', async () => {
     await request(server())
       .post('/echo')

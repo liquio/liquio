@@ -1,6 +1,10 @@
 import { json } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 
+import { LogLevel } from '@common/types/log.types';
+import { INVALID_JSON_BODY_MESSAGE, isInvalidJsonBodyError } from '@common/utils/invalid-json-body';
+import { asyncLocalStorageMiddleware, getTraceId } from '@lib/async-local-storage';
+import { log } from '@lib/log';
 import { isBasicAuthTokenAllowed } from '@modules/auth/auth-tokens';
 
 // Constants.
@@ -31,6 +35,11 @@ export function createBodyParserMiddleware(options: BodyParserOptions) {
   return (req: Request, res: Response, next: NextFunction) => {
     // Answer parser errors (413, malformed JSON) directly: errors raised in `app.use` middleware would otherwise become 500.
     const onParsed: NextFunction = (error?: unknown) => {
+      if (isInvalidJsonBodyError(error)) {
+        answerInvalidJsonBody(req, res);
+        return;
+      }
+
       const status = (error as { status?: number } | undefined)?.status;
       if (typeof status === 'number' && status >= 400 && status < 500) {
         res.status(status).json({ statusCode: status, message: (error as Error).message });
@@ -51,6 +60,14 @@ export function createBodyParserMiddleware(options: BodyParserOptions) {
 
     return pdfParser(req, res, onParsed);
   };
+}
+
+function answerInvalidJsonBody(req: Request, res: Response): void {
+  // The trace middleware runs after the parsers, so the trace context is set up here.
+  asyncLocalStorageMiddleware(req, res, () => {
+    log.save('http-error', { message: INVALID_JSON_BODY_MESSAGE, status: 400, traceId: getTraceId() }, LogLevel.ERROR);
+    res.status(400).json({ statusCode: 400, message: INVALID_JSON_BODY_MESSAGE });
+  });
 }
 
 function hasAllowedToken(req: Request, allowedTokens: string[]): boolean {

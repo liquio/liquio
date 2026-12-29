@@ -5,7 +5,7 @@ describe('applyBodyLimit', () => {
     const app = { use: jest.fn() };
     expect(applyBodyLimit(app as any, undefined)).toBe(DEFAULT_ACCEPTED_BODY_SIZE);
     expect(DEFAULT_ACCEPTED_BODY_SIZE).toBe('10mb');
-    expect(app.use).toHaveBeenCalledTimes(2);
+    expect(app.use).toHaveBeenCalledTimes(3);
   });
 
   it('uses the configured size', () => {

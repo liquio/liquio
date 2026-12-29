@@ -2,10 +2,12 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
 import express from 'express';
+import supertest from 'supertest';
 
 jest.mock('@liquio/back-core', () => ({ getTraceId: () => 'trace' }));
 
 import { errorHandler } from './error_handler';
+import { HttpRequest } from '../../lib/http_request';
 import { BadRequestError } from '../../lib/errors';
 import { setAppContext } from '../../lib/context';
 
@@ -77,6 +79,32 @@ describe('router errorHandler', () => {
     const own = await serve(new BadRequestError('Wrong input.'));
     expect(own.status).toBe(400);
     expect(JSON.parse(own.body).error.message).toBe('Wrong input.');
+  });
+
+  it('logs any other error with its message, code and stack', async () => {
+    const error = Object.assign(new SyntaxError('Unexpected token in template'), { code: 'E_TEMPLATE' });
+    const { save } = await serve(error);
+
+    expect(save.mock.calls).toEqual([
+      ['http-response|unhandled-error', { message: error.message, code: 'E_TEMPLATE', status: 500, stack: error.stack, traceId: 'trace' }, 'error'],
+    ]);
+  });
+
+  it('keeps parsing valid JSON and keeps the 413 answer for a body over the limit', async () => {
+    setAppContext({ log: { save: jest.fn() } as any });
+    const app = express();
+    app.post('/json', HttpRequest.getJsonBodyParser('1kb'), (req, res) => res.json(req.body));
+    app.use(errorHandler);
+
+    const parsed = await supertest(app).post('/json').send({ a: 1 });
+    expect(parsed.status).toBe(200);
+    expect(parsed.body).toEqual({ a: 1 });
+
+    const tooLarge = await supertest(app)
+      .post('/json')
+      .send({ big: 'x'.repeat(2000) });
+    expect(tooLarge.status).toBe(413);
+    expect(tooLarge.body).toEqual({ error: { message: 'request entity too large', code: 413 }, traceId: 'trace' });
   });
 
   it('falls back to 500 for an invalid status', async () => {
