@@ -63,6 +63,40 @@ describe('register config schema', () => {
     },
   );
 
+  describe('server.maxBulkBodySize', () => {
+    const withLimit = (maxBulkBodySize: unknown) => {
+      const raw = loadTemplate();
+      raw.server.maxBulkBodySize = maxBulkBodySize;
+      return issues(raw);
+    };
+
+    it.each(['1', '1024', '1024b', '1024 B', '1kb', '1 KB', '1.5mb', '256mb', '256Mb', '2  gb', '1tb', '1PB'])('accepts %j', (value) => {
+      expect(withLimit(value)).toEqual([]);
+    });
+
+    it.each([
+      'abc',
+      '256m',
+      '256MiB',
+      '0',
+      '0mb',
+      '0.0001kb',
+      '-1mb',
+      '+1mb',
+      '1.5',
+      '1.5b',
+      '.5mb',
+      ' 1mb',
+      '1mb ',
+      '',
+      '9'.repeat(400),
+      1024,
+      null,
+    ])('refuses %j', (value) => {
+      expect(withLimit(value)).toEqual([{ path: 'server.maxBulkBodySize', message: 'must be a size such as 256mb.' }]);
+    });
+  });
+
   describe('auth rules', () => {
     const withTokens = (tokens: any, extra: any = {}) => {
       const raw = loadTemplate();

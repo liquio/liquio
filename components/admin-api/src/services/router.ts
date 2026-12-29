@@ -6,6 +6,7 @@ import compression from 'compression';
 import { asyncLocalStorageMiddleware, getTraceId } from '@liquio/back-core';
 
 import { AppIdentHeaders } from '../lib/app_ident_headers';
+import { INVALID_JSON_BODY_MESSAGE, isInvalidJsonBodyError } from '../lib/invalid_json_body';
 import { publicError } from '../lib/public_error';
 import { PingController } from '../controllers/ping';
 import { AuthController } from '../controllers/auth';
@@ -99,6 +100,13 @@ export const getProxyReadOnlyGuard = (units: number[]) => {
  */
 export const errorHandler = (error, _req, res, _next) => {
   const traceId = getTraceId();
+  // The parser error repeats the request body in `message`, `stack` and `body`, so none of it is logged or answered.
+  if (isInvalidJsonBodyError(error)) {
+    getLog()?.save('http-error', { message: INVALID_JSON_BODY_MESSAGE, status: 400, traceId });
+    res.status(400).send({ error: { message: INVALID_JSON_BODY_MESSAGE, code: 400 }, traceId });
+    return;
+  }
+
   let status = Number(error?.status ?? error?.statusCode);
   if (!Number.isInteger(status) || status < 400 || status > 599) {
     status = 500;

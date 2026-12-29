@@ -345,6 +345,42 @@ export default class RecordModel extends Model {
     return { data: recordEntities };
   }
 
+  /**
+   * Yields the key's records in pages of at most `pageSize`, ordered by creation time, then ID.
+   * A page is read from the database only when the consumer asks for it; no connection or transaction is held in between.
+   * Never yields an empty page. Database errors are thrown to the consumer.
+   */
+  async *iteratePages({ registerId, keyId }: { registerId: number; keyId: number }, pageSize = 500): AsyncGenerator<RecordEntity[]> {
+    // The position is the last record read. Its creation time stays text: `Date` would drop the microseconds.
+    // The plain `created_at >=` condition is what lets an index bound the scan.
+    let position: { createdAt: string; id: string } | undefined;
+    for (;;) {
+      const rows = await this.model.findAll({
+        attributes: { include: [[Sequelize.literal('CAST("record"."created_at" AS text)'), 'created_at_text']] },
+        where: {
+          register_id: registerId,
+          key_id: keyId,
+          ...(position && {
+            [Sequelize.Op.and]: [
+              Sequelize.literal('"record"."created_at" >= :createdAt AND ("record"."created_at" > :createdAt OR "record"."id" > :id)'),
+            ],
+          }),
+        },
+        replacements: position,
+        order: [
+          ['created_at', 'asc'],
+          ['id', 'asc'],
+        ],
+        limit: pageSize,
+      });
+      if (!rows.length) return;
+      const lastRow = rows[rows.length - 1];
+      position = { createdAt: lastRow.getDataValue('created_at_text'), id: lastRow.id };
+      yield rows.map((row) => new RecordEntity(row));
+      if (rows.length < pageSize) return;
+    }
+  }
+
   // Get paginated records by key ID.
   async getByKeyIdWithPagination(keyId: number, offset = 0, limit = 100): Promise<ModelListResponse<RecordEntity>> {
     // DB query.

@@ -6,11 +6,13 @@ import {
   ExternalServiceSendContext,
 } from "@liquio/plugin-sdk";
 
+import { faultMessage } from "./fault_message";
 import { XroadOptions, XroadServiceConfig, XroadTrembitaHeader } from "./types";
 
 const PropByPath = require("prop-by-path");
 
 const MAX_LOG_LENGTH = 100e3 - 1000;
+const MASK = "***";
 
 /**
  * Strips userinfo and query string from a URL so it is safe to log.
@@ -49,9 +51,14 @@ interface XroadSendData {
 /**
  * X-Road (Trembita) external-service provider.
  *
- * Exact behavioral port of `TrembitaProvider`
+ * Port of `TrembitaProvider`
  * (`components/event/src/services/event/requester/external_service/providers/trembita.js`).
- * Only the plumbing changed:
+ *
+ * It differs from that built-in provider when `debug` is off: request and answer
+ * content is masked in the log, and a fault is thrown with only the X-Road error
+ * code and description, because `event` logs, stores, shows and emails the error.
+ *
+ * Otherwise only the plumbing changed:
  * - the old per-process singleton pattern is dropped: `PluginLoader` already
  *   instantiates exactly one `XroadProvider` per configured plugin entry, so
  *   the singleton was redundant;
@@ -91,7 +98,6 @@ export class XroadProvider extends EventExternalServiceProvider<XroadOptions> {
       workflowId,
       documentId,
       soapMessage,
-      soapMessageForLog,
       sendFileFromEventKeyName,
       fileIdFromEvent,
     } = transformedData;
@@ -124,7 +130,7 @@ export class XroadProvider extends EventExternalServiceProvider<XroadOptions> {
         soapAction: trembitaConfig.serviceConfig.soapAction,
         timeout,
         requestBodySizeInMB: requestOptions.requestBodySizeInMB,
-        data: debug ? soapMessageCutToLog : soapMessageForLog,
+        data: debug ? soapMessageCutToLog : MASK,
       },
       sendFileFromEventKeyName: sendFileFromEventKeyName || "",
       fileIdFromEvent,
@@ -134,7 +140,9 @@ export class XroadProvider extends EventExternalServiceProvider<XroadOptions> {
 
     // Do request.
     const { data: response } = await axios(requestOptions);
-    this.context.log.save("send-to-trembita|response", { response });
+    this.context.log.save("send-to-trembita|response", {
+      response: debug ? response : MASK,
+    });
 
     // Check external service response.
     const responseSoapMessage = await this.prepareResponseSoapMessage(response);
@@ -145,8 +153,8 @@ export class XroadProvider extends EventExternalServiceProvider<XroadOptions> {
     } catch (error) {
       this.context.log.save("send-to-trembita|parse-response-error", {
         error: error && (error as Error).message,
-        response,
-        responseSoapMessage,
+        response: debug ? response : MASK,
+        responseSoapMessage: debug ? responseSoapMessage : MASK,
       });
       parsedResponse = {};
     }
@@ -179,7 +187,7 @@ export class XroadProvider extends EventExternalServiceProvider<XroadOptions> {
     }
 
     this.context.log.save("send-to-trembita|parsed-response", {
-      response,
+      response: debug ? response : MASK,
       isFault,
     });
     if (!isFault) {
@@ -204,14 +212,16 @@ export class XroadProvider extends EventExternalServiceProvider<XroadOptions> {
       isDone = Object.keys(responseDoneParams).length > 0;
     } else {
       this.context.log.save("send-to-trembita|parsed-response|error", {
-        response,
+        response: debug ? response : MASK,
         isDone: false,
       });
-      const error: Error & { details?: unknown } = new Error(response);
+      const error: Error & { details?: unknown } = new Error(
+        debug ? response : faultMessage(parsedResponse),
+      );
       error.details = {
         requestOptions: debug
           ? requestOptions
-          : { ...requestOptions, body: "***" },
+          : { ...requestOptions, url: urlForLog(trembitaUrl), data: MASK },
       };
       throw error;
     }

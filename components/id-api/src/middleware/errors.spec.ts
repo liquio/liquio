@@ -10,13 +10,13 @@ jest.mock('@liquio/back-core', () => ({
 
 const SQL = 'insert into "users" ("password") values (\'s3cret\') violates constraint "users_pkey"';
 
-function run(error: any, contentType?: string) {
+function run(error: any, contentType?: string, set?: () => never) {
   let handler: any;
   useErrorHandler({ use: (h: any) => (handler = h) } as any);
   const res: any = { statusCode: 0, body: undefined, headers: {} as Record<string, string> };
   res.status = (code: number) => ((res.statusCode = code), res);
   res.send = (body: any) => ((res.body = body), res);
-  res.set = (k: string, v: string) => ((res.headers[k] = v), res);
+  res.set = set ?? ((k: string, v: string) => ((res.headers[k] = v), res));
   handler(error, { get: () => contentType }, res, jest.fn());
   return res;
 }
@@ -55,6 +55,45 @@ describe('useErrorHandler', () => {
 
     expect(res.statusCode).toBe(400);
     expect(res.body).toEqual({ error: 'Bad Request' });
+  });
+
+  it("answers and logs the JSON parser's error without any of the body", () => {
+    mockTraceId = 'trace-1';
+    const error = Object.assign(new SyntaxError('Unexpected token \'o\', "oops" is not valid JSON'), {
+      status: 400,
+      type: 'entity.parse.failed',
+      body: 'oops',
+    });
+    const res = run(error, 'application/json');
+
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toEqual({ error: 'Invalid JSON body', traceId: 'trace-1' });
+    expect(res.headers['X-Trace-Id']).toBe('trace-1');
+    expect(mockSave.mock.calls).toStrictEqual([['error', { message: 'Invalid JSON body', status: 400, traceId: 'trace-1' }, 'error']]);
+  });
+
+  it('leaves the trace id out of the answer when there is none', () => {
+    const res = run(Object.assign(new SyntaxError('x'), { status: 400, type: 'entity.parse.failed' }));
+
+    expect(res.body).toStrictEqual({ error: 'Invalid JSON body' });
+    expect(res.headers).toEqual({});
+  });
+
+  it.each([
+    ['any other error', new Error(SQL), { error: `Error: ${SQL}`, status: 500 }],
+    [
+      "the JSON parser's error",
+      Object.assign(new SyntaxError('x'), { status: 400, type: 'entity.parse.failed' }),
+      { message: 'Invalid JSON body', status: 400 },
+    ],
+  ])('logs %s even when the response can no longer be changed', (_name, error, data) => {
+    mockTraceId = 'trace-1';
+    const set = () => {
+      throw new Error('Cannot set headers after they are sent to the client');
+    };
+
+    expect(() => run(error, 'application/json', set)).toThrow('Cannot set headers');
+    expect(mockSave.mock.calls).toEqual([['error', expect.objectContaining({ ...data, traceId: 'trace-1' }), 'error']]);
   });
 
   it('falls back to 500 for an invalid status', () => {

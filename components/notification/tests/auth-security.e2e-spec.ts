@@ -251,7 +251,7 @@ describe('Auth and security middleware', () => {
         .set('Content-Type', 'application/json')
         .send('{bad');
       expect(res.status).toBe(400);
-      expect(res.body).toEqual({ error: 'Internal server error' });
+      expect(res.body).toEqual({ error: 'Invalid JSON body' });
     });
   });
 });

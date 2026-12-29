@@ -59,7 +59,7 @@ describe('errorHandler', () => {
     expect(JSON.parse(res.text).error.message).toBe('Internal server error');
   });
 
-  it('should answer a malformed JSON body with the status text only', async () => {
+  it('should answer a malformed JSON body with a generic text and log nothing from the body', async () => {
     const res = await supertest(
       createApp(() => {
         throw new Error('x');
@@ -67,12 +67,12 @@ describe('errorHandler', () => {
     )
       .post('/body')
       .set('Content-Type', 'application/json')
-      .send('{"a": SECRET_TOKEN_123');
+      .send('{"secret": SECRET_TOKEN_123');
 
     expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe(400);
-    expect(res.text).not.toContain('SECRET_TOKEN_123');
-    expect(res.text).not.toContain('JSON');
+    expect(res.body).toEqual({ error: { message: 'Invalid JSON body', code: 400, traceId: 'trace-1' } });
+    expect(res.text).not.toContain('SECRET');
+    expect(logSave.mock.calls).toEqual([['error', { message: 'Invalid JSON body', status: 400, traceId: 'trace-1' }, 'error']]);
   });
 
   it('should keep the text of a public 4xx error', async () => {
@@ -84,5 +84,18 @@ describe('errorHandler', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.message).toBe('Invalid jsonMap.');
+  });
+
+  it('should answer and log any other 400 error as before', async () => {
+    const error = Object.assign(new SyntaxError('Unexpected token in template'), { status: 400 });
+
+    const res = await supertest(
+      createApp(() => {
+        throw error;
+      }),
+    ).get('/boom');
+
+    expect(res.body).toEqual({ error: { message: 'Bad Request', code: 400, traceId: 'trace-1' } });
+    expect(logSave.mock.calls).toEqual([['error', { error: error.message, stack: error.stack, status: 400, traceId: 'trace-1' }, 'error']]);
   });
 });

@@ -12,6 +12,7 @@ import AppIdentHeaders from './lib/app_ident_headers';
 import AuthController from './controllers/auth';
 import TestController from './controllers/test';
 import { compilePathMatcher, isSuspiciousPath } from './lib/custom_api_path_matcher';
+import { INVALID_JSON_BODY_MESSAGE, isInvalidJsonBodyError } from './lib/invalid_json_body';
 import { sanitizeProxyHeaders } from './lib/proxy_headers';
 import { isMainProxyPathAllowed } from './lib/proxy_filter';
 import { publicError } from './lib/public_error';
@@ -331,6 +332,14 @@ class Router {
   }
 
   private jsonErrorHandler(err: Error, req: Request, res: Response, _next: NextFunction): void {
+    // The parser error repeats the request body in `message`, `stack` and `body`, so none of it is logged or answered.
+    if (isInvalidJsonBodyError(err)) {
+      const traceId = getTraceId();
+      getLog().save('proxy-error', { message: INVALID_JSON_BODY_MESSAGE, status: 400, traceId });
+      res.status(400).json({ error: { message: INVALID_JSON_BODY_MESSAGE }, traceId });
+      return;
+    }
+
     getLog().save('proxy-error', { ...safeError(err), traceId: getTraceId() });
 
     let status = 500;

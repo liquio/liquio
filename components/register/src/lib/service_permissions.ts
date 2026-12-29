@@ -4,9 +4,12 @@ import { RegisterConfig } from './config';
 export interface ServicePermission {
   /** Allowed routes, e.g. `GET /records/:id` (Express route pattern). `*` allows all routes. Missing/empty: no route is allowed. */
   routes?: string[];
-  /** When set, the request must target one of these key ids; requests whose key can't be determined are denied. */
+  /** When set, the request must target one of these key ids; requests whose key can't be determined are denied, as is the stream import. */
   keys?: Array<number | string>;
 }
+
+// Its file rewrites the register, keys and records and can delete records.
+const STREAM_IMPORT_ROUTE = 'POST /registers/stream-import';
 
 /** Routes that change or destroy data irreversibly. In `auth.strict` mode they need `auth.trustedCallers`. */
 export const DESTRUCTIVE_ROUTES = [
@@ -16,6 +19,7 @@ export const DESTRUCTIVE_ROUTES = [
   'DELETE /keys/:id',
   'DELETE /records/bulk',
   'DELETE /records/:id',
+  STREAM_IMPORT_ROUTE,
 ];
 
 export interface PermissionRequest {
@@ -80,7 +84,8 @@ export function authorizeRequest(auth: Auth, user: string, req: PermissionReques
     return { allowed: false, reason: 'route-not-allowed', route };
   }
   if (entry.keys) {
-    const key = requestedKey(req, route);
+    // The import writes what its file names, so no key of the request limits it.
+    const key = route === STREAM_IMPORT_ROUTE ? undefined : requestedKey(req, route);
     if (key === undefined || !entry.keys.map((k) => `${k}`).includes(key)) {
       return { allowed: false, reason: 'key-not-allowed', route };
     }

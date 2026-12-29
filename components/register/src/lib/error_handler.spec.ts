@@ -52,6 +52,22 @@ describe('errorHandler client response', () => {
     );
   });
 
+  it('answers a JSON parser error generically and logs one safe entry', async () => {
+    let parserError: any;
+    try {
+      JSON.parse('topsecretvalue');
+    } catch (error) {
+      parserError = Object.assign(error as Error, { type: 'entity.parse.failed', status: 400, expose: true, body: 'topsecretvalue' });
+    }
+
+    const { status, body, save } = await serve(parserError);
+
+    expect(status).toBe(400);
+    expect(JSON.parse(body)).toEqual({ error: { message: 'Invalid JSON body', code: 400, traceId: 'trace' } });
+    expect(save.mock.calls).toStrictEqual([['error', { message: 'Invalid JSON body', status: 400, traceId: 'trace' }, 'error']]);
+    expect(JSON.stringify(save.mock.calls)).not.toMatch(/topsecret|Unexpected token|is not valid JSON/);
+  });
+
   it('hides the message of a 5xx error that carries a status', async () => {
     const { status, body } = await serve(Object.assign(new Error('upstream db password=hunter2'), { status: 502 }));
 

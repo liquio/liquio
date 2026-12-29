@@ -8,10 +8,32 @@ import RegisterModel from '../models/register';
 import KeyModel from '../models/key';
 import RecordModel from '../models/record';
 import RegisterBusiness from '../businesses/register';
+import { RegisterStreamImportBusiness } from '../businesses/register_stream_import';
+import { ImportUpload, parseUploadLimit, receiveImportUpload } from '../lib/import_upload';
 import { ExportAccess, isKeyExportable, projectRecordsForExport, resolveExportAccess } from '../lib/export_access';
+import { RECORD_SEPARATOR, REGISTER_SEPARATOR, formatEndMark } from '../lib/register_stream_format';
 
 // Constants.
 const DB_ERROR_KEYS_EXIST = 'violates foreign key constraint "keys_register_id_fkey" on table "keys"';
+
+/**
+ * Writes a chunk. When the response cannot take more, resolves once the chunk is flushed or the response is closed.
+ * Does not wait for `drain`: Node counts text in bytes for the response and in characters for the socket, and with
+ * multibyte text can fail to emit it.
+ */
+const writeAndWait = (res: Response, chunk: string): Promise<void> =>
+  new Promise((resolve) => {
+    const done = () => {
+      res.off('close', done);
+      resolve();
+    };
+    res.on('close', done);
+    const flushed = (error?: Error | null) => {
+      // A failed write means a lost connection: `close` follows, and until then the response does not show it.
+      if (!error) done();
+    };
+    if (res.write(chunk, flushed)) done();
+  });
 
 /**
  * Registers controller.
@@ -23,9 +45,8 @@ export default class RegistersController extends Controller {
   keyModel: KeyModel;
   recordModel: RecordModel;
   registerBusiness: RegisterBusiness;
+  registerStreamImportBusiness: RegisterStreamImportBusiness;
   sandbox: Sandbox;
-  exportImportRegisterUuid: 'export_#@ec1bc454b33d11ecb909-0242ac120002&^%_import';
-  exportImportRecordUuid: 'export_*&#$5782b2c7-4f234df9&!+*&?_import-';
 
   /**
    * Registers controller constructor.
@@ -41,6 +62,7 @@ export default class RegistersController extends Controller {
       this.recordModel = RecordModel.getInstance();
       this.registerBusiness = new RegisterBusiness(config);
       this.sandbox = Sandbox.getInstance();
+      this.registerStreamImportBusiness = new RegisterStreamImportBusiness(config);
       RegistersController.singleton = this;
     }
 
@@ -675,231 +697,59 @@ export default class RegistersController extends Controller {
 
     register.keys = { data: registerKeysData, count: registerKeysCount };
 
-    res.write(JSON.stringify(register) + this.exportImportRegisterUuid);
+    // Waits while the client is behind. Tells whether it is still there.
+    const send = async (chunk: string): Promise<boolean> => {
+      if (!res.destroyed) await writeAndWait(res, chunk);
+      return !res.destroyed;
+    };
 
-    if (withData) {
-      for (const key of register.keys.data) {
+    // The status is sent: a failure can only be shown by closing the connection without the end mark.
+    try {
+      if (!(await send(JSON.stringify(register) + REGISTER_SEPARATOR))) return;
+
+      let recordsCount = 0;
+      for (const key of withData ? register.keys.data : []) {
         const { id = undefined } = key;
         if (!id) continue;
 
-        let recordsModelResponse;
-        try {
-          recordsModelResponse = await this.recordModel.getAll({
-            offset: 0,
-            limit: null,
-            filter: {
-              register_id: registerId,
-              key_id: parseInt(id),
-            },
-          });
-        } catch (error) {
-          const errorObject = this.registerBusiness.getErrorAndLogIt('export-register-records-error', error);
-          return this.responseError(res, errorObject.message, errorObject.code);
-        }
-        let exportRecords = recordsModelResponse?.data;
-        if (!exportAccess.full) {
-          try {
-            exportRecords = projectRecordsForExport(exportRecords, key, exportAccess.tokens);
-          } catch (error) {
-            this.log.save('export-register-records-error', { error: error?.message });
-            return res.end();
+        for await (const page of this.recordModel.iteratePages({ registerId: Number(registerId), keyId: parseInt(id) })) {
+          const exportRecords = exportAccess.full ? page : projectRecordsForExport(page, key, exportAccess.tokens);
+          for (const record of exportRecords) {
+            if (!(await send(RECORD_SEPARATOR + JSON.stringify(record)))) return;
+            recordsCount++;
           }
+          // Also reached when nothing of the page is visible: the next page is not read for a client that has left.
+          if (res.destroyed) return;
         }
-        exportRecords?.forEach((item) => res.write(`${this.exportImportRecordUuid}${JSON.stringify(item)}`));
+        if (res.destroyed) return;
       }
+      res.end(formatEndMark(recordsCount, !exportAccess.full));
+    } catch (error) {
+      this.log.save('export-register-records-error', { error: error?.message });
+      res.destroy();
     }
-
-    res.end();
   }
 
   /**
    * Import with stream .
    */
   async streamImport(req: Request, res: Response) {
-    const { clear_records: isClearRecords } = matchedData(req, { locations: ['query'] });
+    const { clear_records: clearRecords } = matchedData(req, { locations: ['query'] });
     const { user } = req.auth;
-    const uniqueKeys = new Set();
 
-    const changes = {
-      created: {
-        registers: [],
-        keys: [],
-        records: [],
-      },
-      deleted: {
-        registers: [],
-        keys: [],
-        records: [],
-      },
-      updated: {
-        registers: [],
-        keys: [],
-        records: [],
-      },
-    };
-
-    let isRegisterStructHandled = false;
-    let registerRestRecordFlag = true;
-    let registerChunkData = '';
-    let registerRestRecordsChunkData = '';
-    let recordsChunkData = '';
-    req.on('data', async (chunk) => {
-      req.pause();
-      const headerName = '\r\n------WebKitFormBoundary';
-      const headerContentType = 'Content-Type: application/octet-stream';
-      let data = chunk.toString('utf8');
-
-      // Remove headers.
-      if (data.includes(headerContentType)) {
-        data = data.split(headerContentType)[1];
-      }
-      if (data.includes(headerName)) {
-        data = data.split(headerName)[0];
-      }
-      if (!isRegisterStructHandled) {
-        if (data.includes(this.exportImportRegisterUuid)) {
-          // Проблема будет если uuid разорвет на chunkи
-          registerChunkData += data.split(this.exportImportRegisterUuid)[0];
-        } else {
-          registerChunkData += data;
-        }
-        if (this.countBrackets(registerChunkData)) {
-          const registerStruct = JSON.parse(registerChunkData);
-          registerChunkData = data.split(this.exportImportRegisterUuid)[1] || '';
-          isRegisterStructHandled = true;
-          const { id, name, description, parentId, meta, keys } = registerStruct;
-          let registerModelResponse;
-          try {
-            if (id) registerModelResponse = await this.registerModel.findById(id);
-          } catch {
-            // nothing to do
-          }
-
-          // Create or update register.
-          try {
-            if (!registerModelResponse) {
-              await this.registerModel.create({ id, name, description, parentId, meta, user });
-              changes.created.registers.push(id);
-            } else {
-              await this.registerModel.update(id, { name, description, parentId, meta, user });
-              changes.updated.registers.push(id);
-            }
-          } catch {
-            this.registerBusiness.getErrorAndLogIt('import-register-create-or-update-record-error');
-          }
-
-          // Create or update keys.
-          for (const key of keys.data) {
-            const { id, registerId, name, description, schema, parentId, meta, toString, toSearchString, lock, accessMode } = key;
-            uniqueKeys.add(id);
-            let keyModelResponse;
-            try {
-              if (id) keyModelResponse = await this.keyModel.findById(id);
-            } catch (error) {
-              this.log.save('import-register-try-to-find', { error: error.toString() });
-            }
-
-            try {
-              if (!keyModelResponse) {
-                await this.keyModel.create({
-                  id,
-                  registerId,
-                  name,
-                  description,
-                  schema,
-                  parentId,
-                  meta,
-                  toString,
-                  toSearchString,
-                  lock,
-                  accessMode,
-                  user,
-                });
-                changes.created.keys.push(id);
-              } else {
-                await this.keyModel.update(id, {
-                  registerId,
-                  name,
-                  description,
-                  schema,
-                  parentId,
-                  meta,
-                  toString,
-                  toSearchString,
-                  lock,
-                  accessMode,
-                  user,
-                });
-                changes.updated.keys.push(id);
-              }
-            } catch (error) {
-              this.registerBusiness.getErrorAndLogIt('import-key-update-error', error);
-              // TO DO return respError
-            }
-          }
-        }
-      } else {
-        const splitedData = data.split(this.exportImportRecordUuid).filter(Boolean);
-        const firstItem = splitedData[0];
-        const lastItem = splitedData.at(-1);
-        if (!this.countBrackets(firstItem)) {
-          if (registerRestRecordFlag) {
-            registerRestRecordsChunkData += firstItem;
-            registerRestRecordFlag = false;
-          } else {
-            recordsChunkData += firstItem;
-          }
-          splitedData.shift();
-        }
-        if (!this.countBrackets(lastItem)) {
-          recordsChunkData += this.exportImportRecordUuid + lastItem;
-          splitedData.pop();
-        }
-        const { createdRecords, updatedRecords } = await this.handleImportRecord(splitedData, user);
-        changes.created.records.push(...createdRecords);
-        changes.updated.records.push(...updatedRecords);
-      }
-
-      // Handle case where registerStruct and rest data came in one chunk and there won't be chunks anymore
-      if (registerChunkData && isRegisterStructHandled) {
-        if (this.countBrackets(registerChunkData) && registerChunkData.includes(headerName)) {
-          registerChunkData = registerChunkData.split(headerName)[0];
-          const { createdRecords, updatedRecords } = await this.handleImportRecord(registerChunkData.split(this.exportImportRecordUuid), user);
-          changes.created.records.push(...createdRecords);
-          changes.updated.records.push(...updatedRecords);
-        } else {
-          registerRestRecordsChunkData += registerChunkData;
-        }
-        registerChunkData = '';
-      }
-      req.resume();
-    });
-
-    await Stream.waitEndEvent(req);
-
-    // Handle disrupted chunks.
-    for (const item of [registerRestRecordsChunkData, recordsChunkData]) {
-      if (this.countBrackets(item)) {
-        const { createdRecords, updatedRecords } = await this.handleImportRecord(item.split(this.exportImportRecordUuid), user);
-        changes.created.records.push(...createdRecords);
-        changes.updated.records.push(...updatedRecords);
-      }
+    let upload: ImportUpload | undefined;
+    try {
+      upload = await receiveImportUpload(req, { maxBytes: parseUploadLimit(this.config.server.maxBulkBodySize) });
+      const options = { clearRecords: !!clearRecords, user, accessInfo: req.accessInfo };
+      this.responseData(res, await this.registerStreamImportBusiness.import(upload, options));
+    } catch (error) {
+      const status = error.httpStatusCode ?? 500;
+      // The rest of an unread body would hold up the next request of the connection.
+      if (status === 413 || !req.complete) res.set('Connection', 'close');
+      this.responseError(res, error, status);
+    } finally {
+      await upload?.close().catch((error: Error) => this.log.save('stream-import-upload-close-error', { error: error.message }));
     }
-
-    // Clear old keys records if need
-    if (isClearRecords) {
-      const recordsIds = [...new Set([...changes.created.records, ...changes.updated.records])];
-      for (const key of uniqueKeys) {
-        const { data: records } = await this.recordModel.getByKeyId(key as number);
-        for (const { id } of records) {
-          if (!recordsIds.length || recordsIds.includes(id)) continue;
-          await this.recordModel.delete(id);
-          changes.deleted.records.push(id);
-        }
-      }
-    }
-
-    this.responseData(res, changes);
   }
 
   /**
@@ -985,58 +835,5 @@ export default class RegistersController extends Controller {
 
     // Response.
     this.responseData(res, { deletedRowsCount });
-  }
-
-  // Private func.
-  countBrackets(data) {
-    let openBrackets = 0;
-    let closeBrackets = 0;
-    openBrackets += (data.match(/{/g) || []).length;
-    closeBrackets += (data.match(/}/g) || []).length;
-    if (openBrackets === 0 && closeBrackets === 0) return false;
-    return openBrackets === closeBrackets;
-  }
-
-  // Private func.
-  async handleImportRecord(data, user) {
-    const createdRecords = [];
-    const updatedRecords = [];
-    for (const item of data.filter(Boolean)) {
-      try {
-        const { id, registerId, keyId, data, meta, allowTokens, searchString, searchString2, searchString3, person } = JSON.parse(item) || {};
-        let recordModelResponse;
-        try {
-          if (id) recordModelResponse = await this.recordModel.findById(id);
-        } catch (error) {
-          this.log.save('import-record-try-to-find', { error: error.toString() });
-        }
-        try {
-          if (!recordModelResponse) {
-            await this.recordModel.create({
-              id,
-              registerId,
-              keyId,
-              data,
-              meta,
-              allowTokens,
-              user,
-              searchString,
-              searchString2,
-              searchString3,
-              person,
-            });
-            createdRecords.push(id);
-          } else {
-            await this.recordModel.update(id, { registerId, keyId, data, meta, user, person });
-            updatedRecords.push(id);
-          }
-        } catch (error) {
-          this.registerBusiness.getErrorAndLogIt('import-record-create-or-update-error', error);
-        }
-      } catch (error) {
-        this.log.save('import-record-invalid-json', { error: error?.message });
-      }
-    }
-    return { createdRecords, updatedRecords };
   }
 }
