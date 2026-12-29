@@ -2,20 +2,16 @@ import React from 'react';
 import { translate } from 'react-translate';
 import classNames from 'classnames';
 import moment from 'moment';
-import { Paper, TextField } from '@mui/material';
+import { Paper } from '@mui/material';
 import { Theme } from '@mui/material/styles';
 import withStyles from '@mui/styles/withStyles';
 import { DesktopDatePicker } from '@mui/x-date-pickers/DesktopDatePicker';
 import DateRangeIcon from '@mui/icons-material/DateRange';
 
 import FilterHandler, { type FilterHandlerProps } from 'components/DataTable/components/FilterHandler';
+import usePickerAdapter from 'helpers/usePickerAdapter';
 
-// This component's props (open/onClose combined with renderInput,
-// disableToolbar/disableMaskedInput/disableHighlightToday, string `variant`)
-// predate the installed @mui/x-date-pickers@5 API — same version mismatch
-// already documented in components/KeyboardDatePicker/index.tsx; cast to a
-// loose component type rather than fighting its real prop surface.
-const DesktopDatePickerAny = DesktopDatePicker as unknown as React.ComponentType<Record<string, unknown>>;
+const valueFormat = 'YYYY-MM-DD';
 
 const styles = (theme: Theme) => ({
   root: {
@@ -30,10 +26,52 @@ const styles = (theme: Theme) => ({
   }
 });
 
-interface DateFilterHandlerState {
+interface DateFilterPickerProps {
   value: string;
-  open: boolean;
+  onChange?: (value: string) => void;
+  className: string;
 }
+
+const DateFilterPicker = ({
+  value,
+  onChange,
+  className,
+  darkTheme,
+}: DateFilterPickerProps & { darkTheme?: boolean }) => {
+  const { toPicker, fromPicker, getLocaleText } = usePickerAdapter();
+
+  // The same object for the same text, so a date that is being typed is kept
+  const date = React.useMemo(() => toPicker(value, valueFormat), [value]);
+
+  return (
+    <DesktopDatePicker
+      value={date}
+      format={valueFormat}
+      disableFuture={true}
+      disableHighlightToday={true}
+      localeText={getLocaleText(valueFormat)}
+      onChange={(newDate, { validationError }) => {
+        if (!newDate) {
+          onChange?.('');
+          return;
+        }
+
+        const picked = fromPicker(newDate);
+
+        if (picked.isValid() && !validationError) {
+          onChange?.(picked.format(valueFormat));
+        }
+      }}
+      slotProps={{
+        textField: {
+          variant: darkTheme ? 'outlined' : 'standard',
+          margin: 'normal',
+          className,
+        },
+      }}
+    />
+  );
+};
 
 class DateFilterHandler extends FilterHandler {
   static defaultProps: Partial<FilterHandlerProps> = {
@@ -42,19 +80,8 @@ class DateFilterHandler extends FilterHandler {
     value: '',
     type: null,
     filterValue: null,
-    onChange: () => null,
-    disableToolbar: true,
-    variant: 'static'
+    onChange: () => null
   };
-
-  constructor(props: FilterHandlerProps) {
-    super(props);
-
-    this.state = {
-      value: (props.value as string) || '',
-      open: false
-    };
-  }
 
   renderIcon = () => {
     const { IconComponent } = this.props;
@@ -66,31 +93,9 @@ class DateFilterHandler extends FilterHandler {
     return <DateRangeIcon />;
   };
 
-  handleClosePicker = () => this.setState({ open: false });
-
-  handleOpenPicker = () => this.setState({ open: true });
-
   renderChip = () => {
     const { name, value } = this.props;
     return [name, moment(value as string, 'YYYY-MM-DD').format('DD-MM-YYYY')].join(': ');
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  renderInput = (params: any) => {
-    const { classes, darkTheme } = this.props as FilterHandlerProps & { classes: Record<string, string> };
-
-    return (
-      <TextField
-        {...params}
-        variant={darkTheme ? 'outlined' : 'standard'}
-        onClick={this.handleOpenPicker}
-        classes={{
-          root: classNames({
-            [classes.focuses]: !!darkTheme
-          })
-        }}
-      />
-    );
   };
 
   componentDidMount = () => {
@@ -99,30 +104,17 @@ class DateFilterHandler extends FilterHandler {
   };
 
   renderHandler() {
-    const { classes, onChange, disableToolbar, variant } = this.props as FilterHandlerProps & {
+    const { classes, onChange, value, darkTheme } = this.props as FilterHandlerProps & {
       classes: Record<string, string>;
     };
-    const { value, open } = this.state as unknown as DateFilterHandlerState;
 
     return (
       <Paper elevation={0} className={classes.root}>
-        <DesktopDatePickerAny
-          open={open}
-          focus={true}
-          disableToolbar={disableToolbar}
-          variant={variant}
-          format="YYYY-MM-DD"
-          margin="normal"
-          disableFuture={true}
-          value={value || null}
-          onChange={(newValue: { format: (fmt: string) => string }) =>
-            onChange?.(newValue.format('YYYY-MM-DD'))
-          }
-          KeyboardButtonProps={{ 'aria-label': 'change date' }}
-          disableMaskedInput={true}
-          disableHighlightToday={true}
-          renderInput={this.renderInput}
-          onClose={this.handleClosePicker}
+        <DateFilterPicker
+          value={(value as string) || ''}
+          onChange={onChange}
+          darkTheme={darkTheme}
+          className={classNames({ [classes.focuses]: !!darkTheme })}
         />
       </Paper>
     );

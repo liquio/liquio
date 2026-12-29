@@ -1,20 +1,12 @@
-/* eslint-disable react/jsx-props-no-spreading */
-/* eslint-disable react/jsx-no-duplicate-props */
-import React, { useState } from 'react';
+import React from 'react';
 import { translate } from 'react-translate';
-import { IconButton } from '@mui/material';
 import { Theme } from '@mui/material/styles';
 import withStyles from '@mui/styles/withStyles';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import TextField from '@mui/material/TextField';
-import ClearIcon from '@mui/icons-material/ClearOutlined';
+import type { DateValidationError, PickerChangeHandlerContext, PickerValidDate } from '@mui/x-date-pickers/models';
 import type { Moment } from 'moment';
 
-// This component's props (open/onClose combined with renderInput, plus the
-// v4-era leftArrowButtonProps/rightArrowButtonProps) predate the installed
-// @mui/x-date-pickers@5 API — cast to a loose component type rather than
-// fighting its real (materially different) prop surface.
-const DatePickerAny = DatePicker as unknown as React.ComponentType<Record<string, unknown>>;
+import usePickerAdapter from 'helpers/usePickerAdapter';
 
 const styles = (theme: Theme) => ({
   label: {
@@ -40,7 +32,7 @@ interface KeyboardDatePickerProps {
   label?: string;
   onChange: (event: { name?: string; value: string }) => void;
   value?: Moment | string | null;
-  minDate?: string | null;
+  minDate?: Moment | string | null;
 }
 
 const KeyboardDatePicker = ({
@@ -53,76 +45,48 @@ const KeyboardDatePicker = ({
   value = null,
   minDate = null,
 }: KeyboardDatePickerProps) => {
-  const [date, setDate] = useState(value);
-  const [open, setOpen] = React.useState(false);
+  const { toPicker, fromPicker, getLocaleText } = usePickerAdapter();
+  const [date, setDate] = React.useState(() => toPicker(value, dateFormat));
 
-  const handleChange = (newDate: Moment | null) => {
-    onChange({
-      name,
-      value: newDate ? newDate.format(dateFormat) : '',
-    });
-
+  const handleChange = (
+    newDate: PickerValidDate | null,
+    { validationError }: PickerChangeHandlerContext<DateValidationError>,
+  ) => {
     setDate(newDate);
-  };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const renderInput = (params: any) => (
-    <TextField
-      {...params}
-      variant="standard"
-      onClick={() => setOpen(true)}
-      inputProps={{
-        ...params.inputProps,
-        placeholder: '',
-      }}
-      {...(date
-        ? {
-            InputProps: {
-              endAdornment: (
-                <IconButton
-                  onClick={() => {
-                    setDate(null);
-                    handleChange(null);
-                  }}
-                  size="large"
-                >
-                  <ClearIcon />
-                </IconButton>
-              ),
-            },
-          }
-        : {})}
-    />
-  );
+    if (!newDate) {
+      onChange({ name, value: '' });
+      return;
+    }
+
+    // A date that is still being typed is not passed on
+    const picked = fromPicker(newDate);
+
+    if (picked.isValid() && !validationError) {
+      onChange({ name, value: picked.format(dateFormat) });
+    }
+  };
 
   return (
     <div className={classes.relative}>
-      <DatePickerAny
-        open={open}
-        className={classes.inputWrap}
-        onChange={handleChange}
-        label={t(label as string)}
+      <DatePicker
+        label={t(label)}
         format={dateFormat}
         value={date}
         name={name}
-        inputProps={{
-          tabIndex: '0',
-          role: 'button',
+        onChange={handleChange}
+        minDate={toPicker(minDate, dateFormat) ?? undefined}
+        closeOnSelect={true}
+        localeText={getLocaleText(dateFormat)}
+        slotProps={{
+          field: { clearable: true },
+          clearButton: { 'aria-label': t('ClearInputBtn'), title: t('ClearInputBtn') },
+          textField: { variant: 'standard', className: classes.inputWrap },
         }}
-        leftArrowButtonProps={{
-          'aria-label': t('BtnPrevMonth'),
-        }}
-        rightArrowButtonProps={{
-          'aria-label': t('BtnNextMonth'),
-        }}
-        renderInput={renderInput}
-        onClose={() => setOpen(false)}
-        minDate={minDate}
       />
     </div>
   );
 };
-
 
 const styled = withStyles(styles)(KeyboardDatePicker as never);
 const translated = translate('DatePicker')(styled as never);
