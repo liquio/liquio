@@ -1,6 +1,6 @@
 {
   "name": "liquio-task",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "engines": {
     "node": "24"
   },
@@ -27,7 +27,7 @@
     "plugin-installer": "liquio-plugin-installer"
   },
   "dependencies": {
-    "@liquio/back-core": "^1.4.1",
+    "@liquio/back-core": "^1.5.0",
     "@liquio/plugin-installer": "^1.0.2",
     "@liquio/plugin-sdk": "^1.0.0",
     "ajv": "^8.20.0",

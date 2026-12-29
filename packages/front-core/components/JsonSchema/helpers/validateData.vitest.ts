@@ -142,6 +142,11 @@ describe.each([
     expect((await run({ id: 'x' }, schema)).map((e) => e.path)).toEqual(['id']);
   });
 
+  it('accepts a table whose `items` list an `id` column', async () => {
+    const schema = { type: 'object', properties: { rows: { type: 'array', items: { id: { control: 'code.editor' } } } } };
+    expect(await run({ rows: [{ id: '1' }] }, schema)).toEqual([]);
+  });
+
   it('rejects a schema with an empty enum', async () => {
     await expect(run({ v: 'x' }, { type: 'object', properties: { v: { enum: [] } } })).rejects.toThrow();
   });
