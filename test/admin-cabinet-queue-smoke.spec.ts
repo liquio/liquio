@@ -77,9 +77,19 @@ test.describe.serial('Admin and cabinet smoke after the queue library upgrade', 
       const save = page.getByRole('button', { name: 'Save' });
       const spinner = page.locator(SPINNER);
 
+      // Positions must be on free canvas left of the right sidebar, which covers the canvas from about x = 730
       const addTask = async (x: number, y: number) => {
+        const count = await shapes.count();
         await page.locator('.djs-palette .entry[data-action="create.task"]').click();
         await page.mouse.click(box.x + x, box.y + y);
+        await expect(shapes).toHaveCount(count + 1);
+      };
+      // After a placement the editor renames the task to task-<n> and then loads its data. Each diagram change cancels
+      // a placement that is in progress, so let the editor settle before the next one.
+      const waitTaskReady = async (namedCount: number) => {
+        await expect(page.locator('.djs-element.djs-shape[data-element-id^="task-"]')).toHaveCount(namedCount, { timeout: 15000 });
+        await page.waitForTimeout(500);
+        await expect(spinner).toHaveCount(0, { timeout: 20000 });
       };
       const isExtra = (id: string) => /^(Activity_|task-)/.test(id) && id !== 'task-910001001';
       const waitSaved = async () => {
@@ -92,8 +102,9 @@ test.describe.serial('Admin and cabinet smoke after the queue library upgrade', 
       expect(before, 'Workflow 910001 starts with its 4 original elements').toBe(4);
 
       await addTask(400, 300);
+      await waitTaskReady(2);
       await addTask(600, 300);
-      await expect(shapes).toHaveCount(before + 2);
+      await waitTaskReady(3);
       const extraIds = async () => (await shapes.evaluateAll((a) => a.map((x) => x.getAttribute('data-element-id') ?? ''))).filter(isExtra);
       await expect
         .poll(extraIds, { timeout: 15000, message: 'new tasks get their task-<n> ids' })
@@ -103,6 +114,9 @@ test.describe.serial('Admin and cabinet smoke after the queue library upgrade', 
       await hit.scrollIntoViewIfNeeded({ timeout: 15000 });
       const b = await hit.boundingBox({ timeout: 15000 });
       expect(b, 'victim shape is visible').not.toBeNull();
+      // The last placed task is still selected, and clicking a selected element does not reopen its context pad:
+      // deselect on empty canvas first
+      await page.mouse.click(box.x + 150, box.y + 450);
       await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       // The app bar can overlap the context pad, so click the entry through the DOM
       await page.locator('.djs-context-pad .entry[data-action="delete"]').evaluate((e: HTMLElement) => e.click());
@@ -115,16 +129,16 @@ test.describe.serial('Admin and cabinet smoke after the queue library upgrade', 
       ).toBe(true);
 
       // Edit and save twice in a row
-      await addTask(700, 450);
+      await addTask(150, 450);
+      await waitTaskReady(3);
       await save.click();
-      await addTask(850, 450);
+      await addTask(350, 450);
       await save.click({ timeout: 2000 }).catch(() => log('Second Save click skipped: button disabled while the first save is in flight'));
-      await waitSaved();
+      // The task placed during the first save may still be unsaved, which leaves Save enabled
       await page.waitForTimeout(3000);
-      if (await save.isEnabled()) {
-        await save.click();
-        await waitSaved();
-      }
+      await expect(spinner).toHaveCount(0, { timeout: 20000 });
+      if (await save.isEnabled()) await save.click();
+      await waitSaved();
       const puts = w.writes.filter((x) => x.startsWith('PUT '));
       expect(puts.length).toBeGreaterThanOrEqual(2);
       expect(

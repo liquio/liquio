@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Locator, Page, Response } from '@playwright/test';
 
-import { ensureAtLoginPage, loginWithPersonalKey, setupLogging } from './helpers';
+import { ensureAtLoginPage, loginWithPersonalKey, setupLogging, waitForAppSession } from './helpers';
 
 const ADMIN_URL = 'http://localhost:8082';
 const CATEGORIES_URL = `${ADMIN_URL}/workflow/categories`;
@@ -69,6 +69,7 @@ test.describe.serial('Workflow categories page', () => {
     await page.goto('http://localhost:8082/');
     await ensureAtLoginPage(page);
     await loginWithPersonalKey(page, '../config/admin.p12', 'admin');
+    await waitForAppSession(page, ADMIN_URL);
 
     const reload = async () => {
       const [list] = await Promise.all([page.waitForResponse(isList, { timeout: 30_000 }), page.goto(CATEGORIES_URL)]);

@@ -29,7 +29,10 @@ test.describe('Workflow 1001 (Notification Event)', () => {
     // 3) Navigate to cabinet.
     log('Navigating to cabinet at http://localhost:8081/');
     await page.goto('http://localhost:8081/');
-    await page.waitForLoadState('networkidle');
+    // Either the cabinet (single sign-on) or the login page shows up
+    const cabinetHome = page.getByRole('link', { name: 'Home' });
+    const loginOption = page.getByRole('button', { name: 'Personal key' });
+    await cabinetHome.or(loginOption).first().waitFor({ timeout: 30000 });
 
     // If redirected to login, authenticate as end user.
     if (page.url().includes('localhost:8080')) {
@@ -79,24 +82,12 @@ test.describe('Workflow 1001 (Notification Event)', () => {
 
     if (!workflowId) {
       log('Workflow ID not in current URL, opening latest ordered service details');
-      await page.waitForLoadState('networkidle');
-
-      const rows = page.locator('table tbody tr');
-      const rowCount = await rows.count();
-      if (rowCount > 0) {
-        await rows.first().click();
-        await page.waitForLoadState('networkidle');
-        workflowId = extractWorkflowIdFromUrl();
-      }
-    }
-
-    if (!workflowId) {
-      const workflowLink = page.locator('a[href*="/workflow/"]').first();
-      if (await workflowLink.count()) {
-        await workflowLink.click();
-        await page.waitForLoadState('networkidle');
-        workflowId = extractWorkflowIdFromUrl();
-      }
+      // The table is still loading right after navigation, so wait for the row itself
+      const orderedService = page.locator('table tbody tr').filter({ hasText: 'Notification Test Workflow' }).first();
+      await orderedService.waitFor({ timeout: 15000 });
+      await orderedService.click();
+      await page.waitForURL(/\/workflow\/[^/?#]+/, { timeout: 15000 });
+      workflowId = extractWorkflowIdFromUrl();
     }
 
     expect(workflowId, 'Failed to resolve workflowId from cabinet flow').toBeTruthy();

@@ -15,8 +15,9 @@ export const toLegacySchema = (schema: unknown): unknown => {
 
   return Object.fromEntries(
     Object.entries(schema)
-      // ajv 8 rejects the draft-04 `id`, and `nullable` without `type`; ajv 6 ignored both.
-      .filter(([key, value]) => !(key === 'id' && typeof value === 'string'))
+      // ajv 8 rejects `id` (the draft-04 keyword, or a table column in `items`) and `nullable` without `type`;
+      // ajv 6 ignored both.
+      .filter(([key]) => key !== 'id')
       .filter(([key]) => key !== 'nullable')
       .filter(([key, value]) => !(key === '$schema' && SCHEMA_ALIAS.test(String(value))))
       .map(([key, value]) => {

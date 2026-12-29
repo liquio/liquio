@@ -46,7 +46,7 @@ async function importWorkflow(page: Page, filePath: string, isTest = false, isOv
 
   // Wait for the outcome: a success toast (new workflow) or the overwrite dialog (existing one).
   // `isVisible()` doesn't wait, so wait for either of them explicitly.
-  const successToast = page.locator('text="Service import completed successfully"');
+  const successToast = page.getByText(/^Process .*imported successfully$/).first();
   const overwriteDialog = page.locator('div[role="dialog"]:has-text("already exists")');
   await successToast.or(overwriteDialog).first().waitFor({ timeout: 30000 });
 
