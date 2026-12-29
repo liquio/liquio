@@ -104,3 +104,50 @@ describe('SingleKeyRegister queue (real queue@7)', () => {
     expect(props.onImportCallback).not.toHaveBeenCalled();
   });
 });
+
+describe('SingleKeyRegister search', () => {
+  const searchOf = async (
+    taskId: string,
+    search: string,
+    path: Array<string | number>,
+    data: Record<string, unknown>
+  ) => {
+    const props = baseProps(taskId, {
+      search,
+      path,
+      filtersFromSchema: true,
+      rootDocument: { data }
+    });
+    render(<SingleKeyRegister {...asProps(props)} />);
+
+    const request = props.registerActions.requestRegisterKeyRecords;
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    return (request.mock.calls[0] as unknown[])[1];
+  };
+
+  const data = { step1: { region: 'r', list: [{}, { region: 'r1' }] } };
+
+  it.each([
+    ['(data)', '(data) => data.step1.region'],
+    ['(data, objectPath)', "(data, objectPath) => objectPath.get(data, 'step1.region')"],
+    [
+      'a template literal with ${index}',
+      '(data) => { const index = "region"; return `${data.step1[`${index}`]}`; }'
+    ]
+  ])('sends what a search with %s gives', async (name, search) => {
+    const options = await searchOf(`skr-search-${name}`, search, ['reg'], data);
+
+    expect(options).toMatchObject({ search_equal: 'r' });
+  });
+
+  it.each([
+    ['outside an array', ['reg'], 'step1'],
+    ['in an array', ['list', 1, 'reg'], 'step1/list/1']
+  ])('passes the path beside the control %s', async (name, path, expected) => {
+    const search = "(data, objectPath, parentPath) => parentPath.join('/')";
+
+    const options = await searchOf(`skr-parent-${name}`, search, path, data);
+
+    expect(options).toMatchObject({ search_equal: expected });
+  });
+});

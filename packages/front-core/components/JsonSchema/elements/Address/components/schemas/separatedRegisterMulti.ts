@@ -134,6 +134,8 @@ const defaultSchemaMulti = (
   t: (key: string) => string,
 ): Record<string, unknown> => {
   const isArrayOrPopup = isArray || isPopup;
+  // A row of an array finds its values at `parentPath`, which `search` is given
+  const inRow = isArray && !isPopup;
   let atu: Record<string, unknown> = {};
   let streetControl: Record<string, unknown> = {};
   const path = isArray ? 'data.' : `data.${stepName}.${addressName}`;
@@ -151,7 +153,9 @@ const defaultSchemaMulti = (
   const checkHidden =
     isArrayOrPopup && hiddenFunction ? hiddenFunction : `() => ${hidden}`;
   const checkApt = `(a, b, c, parentValue) => { const house = !(parentValue && parentValue.${addressName}IsPrivateHouse && parentValue.${addressName}IsPrivateHouse[0] === 'приватний будинок'); if (!house) {return false} return !${hidden}}`;
-  const checkHiddenStreet = isArrayOrPopup
+  const checkHiddenStreet = inRow && recordsTree
+    ? `(a, b, c, parentValue) =>{ if(${allVisibleStreet}) return false; if(parentValue?.${addressName}ATU?.district?.atuId && parentValue?.${addressName}ATU?.propertiesHasOptions?.city === false) return false; if(parentValue?.${addressName}ATU?.district?.atuId && parentValue?.${addressName}ATU?.propertiesHasOptions?.city !== false && parentValue?.${addressName}ATU?.city?.atuId) return false; return true;}`
+    : isArrayOrPopup
     ? `(a, b, c, parentValue) =>{ if(${allVisibleStreet}) return false; if(parentValue?.${addressName}District?.atuId && parentValue?.${addressName}City === false) return false; if(parentValue?.${addressName}District?.atuId && parentValue?.${addressName}City !== false && parentValue?.${addressName}City?.atuId) return false; return true;}`
     : recordsTree
     ? `(a, parentValue, c ) =>{ if (${hidden}) return true; if(${allVisibleStreet}) return false; if(parentValue?.${addressName}ATU?.district?.atuId && parentValue?.${addressName}ATU?.propertiesHasOptions?.city === false) return false; if(parentValue?.${addressName}ATU?.district?.atuId && parentValue?.${addressName}ATU?.propertiesHasOptions?.city !== false && parentValue?.${addressName}ATU?.city?.atuId) return false; return true;}`
@@ -195,7 +199,9 @@ const defaultSchemaMulti = (
           indexedSort: {
             'sort[data.name]': 'asc',
           },
-          search: isArrayOrPopup
+          search: inRow
+            ? `(data, objectPath, parentPath) => {const res = objectPath.get(data, parentPath); return res?.${addressName}Region?.atuId || 'unknown'; }`
+            : isArrayOrPopup
             ? `(data, objectPath) => {const res = objectPath.get(data, '${
                 isPopup ? '' : stepName
               }');return res.${addressName}Region && res.${addressName}Region.atuId  || 'unknown'; }`
@@ -223,7 +229,9 @@ const defaultSchemaMulti = (
           indexedSort: {
             'sort[data.type]': 'asc',
           },
-          search: isArrayOrPopup
+          search: inRow
+            ? `(data, objectPath, parentPath) => {const res = objectPath.get(data, parentPath); return res?.${addressName}District?.atuId || 'unknown'; }`
+            : isArrayOrPopup
             ? `(data, objectPath) => {const res = objectPath.get(data, '${
                 isPopup ? '' : stepName
               }');return res.${addressName}District && res.${addressName}District.atuId  || 'unknown'; }`
@@ -264,21 +272,21 @@ const defaultSchemaMulti = (
     }
   }
 
-  const recordsTreeStreetSearch = `(data) => {
-        const regionId = ${path}${
-          isArrayOrPopup ? addressName : ''
-        }ATU?.region?.atuId;
-        const districtId = ${path}${
-          isArrayOrPopup ? addressName : ''
-        }ATU?.district?.atuId;
-        const cityId = ${path}${
-          isArrayOrPopup ? addressName : ''
-        }ATU?.city?.atuId;
+  // How `search` of the street starts: what it takes and where the values are
+  const rowParams = '(data, objectPath, parentPath)';
+  const [treeParams, treeValues] = inRow
+    ? [rowParams, `objectPath.get(data, parentPath)?.${addressName}ATU?.`]
+    : ['(data)', `${path}${isArrayOrPopup ? addressName : ''}ATU?.`];
+
+  const recordsTreeStreetSearch = `${treeParams} => {
+        const regionId = ${treeValues}region?.atuId;
+        const districtId = ${treeValues}district?.atuId;
+        const cityId = ${treeValues}city?.atuId;
         return [regionId, districtId, cityId].filter(Boolean).length ? [regionId, districtId, cityId].filter(Boolean) : 'unknown';
     }`;
 
-  const streetSearch = `(data, objectPath) => {
-        const res = objectPath.get(data, '${isPopup ? '' : stepName}');
+  const streetSearch = `${inRow ? rowParams : '(data, objectPath)'} => {
+        const res = objectPath.get(data, ${inRow ? 'parentPath' : `'${isPopup ? '' : stepName}'`});
         const regionId = ${isArrayOrPopup} ? res?.${addressName}Region?.atuId : ${path}Region?.atuId;
         const districtId = ${isArrayOrPopup} ? res?.${addressName}District?.atuId : ${path}District?.atuId;
         const cityId = ${isArrayOrPopup} ? res?.${addressName}City?.atuId: ${path}City?.atuId;
