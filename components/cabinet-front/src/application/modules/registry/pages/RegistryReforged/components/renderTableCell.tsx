@@ -1,7 +1,6 @@
 import React from 'react';
 import objectPath from 'object-path';
 import moment from 'moment';
-import { GridActionsCellItem } from '@mui/x-data-grid';
 
 import evaluate from 'helpers/evaluate';
 import HighlightTextRaw from 'components/HighlightText';
@@ -53,21 +52,21 @@ const renderTableCell = ({ row: rowOrigin, column, selectedKey, search, isHistor
   }
 
   if (column?.control === 'file') {
-    const filesItems: React.ReactNode[] = [];
+    const files = ([] as ({ url?: string } | undefined)[])
+      .concat(text as never)
+      .filter((file) => file?.url);
 
-    ([] as { url?: string }[]).concat(text as never).forEach((file) => {
-      if (file?.url) {
-        filesItems.push(
-          <DirectPreview
-            key={file?.url}
-            url={file?.url}
-            GridActionsCellItem={GridActionsCellItem}
-          />
-        );
-      }
-    });
+    if (!files.length) return null;
 
-    return filesItems;
+    // The row opens the record on a click, also on one from the viewer: it is a React child
+    // of this cell
+    return (
+      <span onClick={(event) => event.stopPropagation()}>
+        {files.map((file) => (
+          <DirectPreview key={file?.url} url={file?.url} />
+        ))}
+      </span>
+    );
   }
 
   const columnType = selectedKey.schema?.properties?.[column?.propertyName as string]?.type;

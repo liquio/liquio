@@ -1,7 +1,7 @@
 import React from 'react';
-import { GridActionsCellItem } from '@mui/x-data-grid';
 import moment from 'moment';
 
+import ActionsCellItem from 'components/DataGridPremium/components/ActionsCellItem';
 import TimeLabelRaw from 'components/Label/Time';
 import SignatureDetailsRaw from 'components/FileDataTable/components/SignatureDetails';
 import FileNameColumnRaw from './components/FileNameColumn';
@@ -150,7 +150,7 @@ export default ({
           fileStorage={fileStorage}
           handleDownloadFile={(actions || {}).handleDownloadFile}
           darkTheme={darkTheme}
-          GridActionsCellItem={dataGrid ? GridActionsCellItem : null}
+          GridActionsCellItem={dataGrid ? ActionsCellItem : null}
           key={item.id}
         />
       ];
@@ -167,7 +167,7 @@ export default ({
         p7sDownload={false}
         hasP7sSignature={item.hasP7sSignature}
         key={item.id}
-        GridActionsCellItem={dataGrid ? GridActionsCellItem : null}
+        GridActionsCellItem={dataGrid ? ActionsCellItem : null}
       />,
       <DownloadAllButton
         printAction={printAction}
@@ -180,26 +180,26 @@ export default ({
         hasP7sSignature={item.hasP7sSignature}
         hidden={!admin}
         key={item.id}
-        GridActionsCellItem={dataGrid ? GridActionsCellItem : null}
+        GridActionsCellItem={dataGrid ? ActionsCellItem : null}
       />,
       <ShowPreview
         item={item}
         fileStorage={fileStorage}
         handleDownloadFile={(actions || {}).handleDownloadFile}
         darkTheme={darkTheme}
-        GridActionsCellItem={dataGrid ? GridActionsCellItem : null}
+        GridActionsCellItem={dataGrid ? ActionsCellItem : null}
         key={item.id}
         withPrint={withPrint}
       />,
       <SignatureDetails
         item={item}
-        GridActionsCellItem={dataGrid ? GridActionsCellItem : null}
+        GridActionsCellItem={dataGrid ? ActionsCellItem : null}
         key={item.id}
       />,
       <DeleteFile
         item={item}
         handleDeleteFile={(actions as { handleDeleteFile?: unknown })?.handleDeleteFile}
-        GridActionsCellItem={dataGrid ? GridActionsCellItem : null}
+        GridActionsCellItem={dataGrid ? ActionsCellItem : null}
         key={item.id}
         hidden={item instanceof File}
       />

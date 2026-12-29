@@ -84,6 +84,50 @@ const popupKeys = [
   'Errors.FailToGetUserSettings'
 ];
 
+// Keys that pages use and that no language had a text for
+const gapKeys = [
+  ...keysOf('RegistryListAdminPage', 'KeyName KeyDescription'),
+  ...keysOf('TaskPage', 'StepIndex Check'),
+  'EventsCalendar.status',
+  ...keysOf('WorkflowLogs', 'Event Error Warning Restart'),
+  'ProcessesListPage.Manager',
+  ...keysOf('Errors', 'AImodelsGetGreetingMessageError AImodelsGetHotActionPromptsError'),
+  ...keysOf('Errors', 'AImodelsPromptError AImodelsGetAssistantSessionIdError'),
+  ...keysOf('Errors', 'AImodelsGetBuilderSessionIdError AImodelsGetChatHistoryError'),
+  ...keysOf('Errors', 'AImodelsGetBuilderHistoryError AImodelsAssistantChatHistoryError'),
+  ...keysOf('Errors', 'AImodelsDeleteCodeGenerationChatHistoryError'),
+  ...keysOf('Errors', 'AImodelsSendAnomaliesAnalyzeError'),
+  ...keysOf('Errors', 'AImodelsSendSchemaToGenerateTechSpecsError'),
+  ...keysOf('Errors', 'GetFavoritesError AddFavoritesError DeleteFavoritesError')
+];
+
+// A key and the key that already has a text for the same word
+const sameTexts = [
+  ['RegistryListAdminPage.KeyName', 'KeyListAdminPage.KeyName'],
+  ['RegistryListAdminPage.KeyDescription', 'KeyListAdminPage.KeyDescription'],
+  ['EventsCalendar.status', 'GeojsonMap.status'],
+  ...['Event', 'Error', 'Warning', 'Restart'].map((name) => [
+    `WorkflowLogs.${name}`,
+    `ProcessesListPage.${name}`
+  ])
+];
+
+// Page titles that are translated, although the browser tab once seemed to show the key
+const pageTitles = [
+  'Settings.SettingsTitle',
+  'UnitPage.Unit',
+  'UnitsListPage.UnitList',
+  'UserProcessesListPage.UserProcessesListPageTitle',
+  'ProcessesListPage.JournalPageTitle',
+  'ProcessesListPage.JournalListPageTitle',
+  'WorkflowCategoryListPage.WorkflowCategoryList',
+  'NumberTemplateListPage.NumberTemplateList',
+  'WorkflowProcesses.WorkflowProcesses',
+  'WorkflowAdminPage.AdminWorkflow',
+  'WorkflowListPage.TrashPage',
+  'UserProfile.EditUserHeader'
+];
+
 // Texts whose placeholders differed between languages
 const placeholderKeys = [
   ...keysOf('Errors', 'ImportSuccess ImportUnitsSuccess NumberTemplateAlreadyExists'),
@@ -132,10 +176,53 @@ const expectText = (key: string) => {
 const placeholdersOf = (text: unknown) =>
   [...new Set(String(text).match(/\{\{[^{}]*\}\}/g))].sort();
 
-describe('translation keys', () => {
-  it.each([...usedKeys, ...newKeys, ...popupKeys])('has a text for %s', expectText);
+// A letter of one alphabet that imitates a letter of the other breaks search. An apostrophe is
+// a part of a Ukrainian word; braces, hyphens and digits separate words.
+const mixedWordsOf = (text: unknown, key: string): string[] => {
+  if (typeof text === 'object' && text !== null) {
+    return Object.entries(text).flatMap(([name, value]) =>
+      mixedWordsOf(value, key ? `${key}.${name}` : name)
+    );
+  }
 
-  it.each([...usedKeys, ...newKeys, ...popupKeys, ...placeholderKeys])(
+  return (String(text).match(/[\p{L}'’ʼ]+/gu) ?? [])
+    .filter((word) => /\p{Script=Latin}/u.test(word) && /\p{Script=Cyrillic}/u.test(word))
+    .map((word) => `${key}: ${word}`);
+};
+
+describe('translation keys', () => {
+  it.each([...usedKeys, ...newKeys, ...popupKeys, ...gapKeys])('has a text for %s', expectText);
+
+  it('names February in English', () => {
+    expect(textOf(enGB as unknown as Texts, 'DatePicker.February')).toBe('February');
+  });
+
+  it.each([
+    ['shared', ukUA],
+    ['admin-front', adminUkUA]
+  ])('has no word of mixed Latin and Cyrillic letters in the %s Ukrainian texts', (_file, texts) => {
+    expect(mixedWordsOf(texts, '')).toEqual([]);
+  });
+
+  it.each(sameTexts)('has the same text for %s as for %s', (key, other) => {
+    locales.forEach(([file, texts]) => {
+      expect(textOf(texts, key), file).toBeDefined();
+      expect(textOf(texts, key), file).toBe(textOf(texts, other));
+    });
+  });
+
+  it('numbers a task step with its title', () => {
+    locales.forEach(([file, texts]) => {
+      expect(placeholdersOf(textOf(texts, 'TaskPage.StepIndex')), file).toEqual([
+        '{{index}}',
+        '{{title}}'
+      ]);
+    });
+  });
+
+  it.each(pageTitles)('has the page title %s', expectText);
+
+  it.each([...usedKeys, ...newKeys, ...popupKeys, ...placeholderKeys, ...gapKeys])(
     'has the same placeholders in every language for %s',
     (key) => {
       const found = locales

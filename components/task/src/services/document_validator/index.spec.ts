@@ -477,6 +477,100 @@ describe('DocumentValidatorService.removeReadonlyParams', () => {
   });
 });
 
+describe('DocumentValidatorService.removeReadonlyParams with fields written because of an address', () => {
+  const makeService = (schema) => new DocumentValidatorService(schema, {}, {});
+  const address = (extra: object = {}) => ({ control: 'address', recordsTree: false, ...extra });
+  const inStep = (properties: object) => ({ type: 'object', properties: { step: { type: 'object', properties } } });
+  const write = (path: string, value: unknown = 'x') => ({ path, value });
+
+  beforeEach(() => {
+    setAppContext({ config: { register: { server: 'testserver', port: 'testport', token: 'testtoken', timeout: 1000 } } });
+    new Sandbox({ ...getConfig(), getLog });
+  });
+
+  afterEach(() => {
+    setAppContext({ config: {} });
+  });
+
+  test('reads the fields of a step the same number of times for 10 and 10,000 written address paths', async () => {
+    const reads = [];
+    for (const size of [10, 10000]) {
+      let count = 0;
+      const field = (control: string, extra: object = {}) =>
+        Object.defineProperty({ ...extra }, 'control', {
+          enumerable: true,
+          get: () => {
+            count++;
+            return control;
+          },
+        });
+      const service = makeService(inStep({ address: address(), text: field('text'), other: field('text') }));
+      count = 0;
+      const properties = Array.from({ length: size }, (_, i) => write(`step.apt.k${i}`));
+      expect(await service.removeReadonlyParams(properties, {}, false)).toHaveLength(size);
+      reads.push(count);
+    }
+    expect(reads[0]).toBeGreaterThan(0);
+    expect(reads[1]).toBe(reads[0]);
+  });
+
+  test.each([
+    ['list', (size: number) => Array.from({ length: size }, () => 0)],
+    ['object', (size: number) => Object.fromEntries(Array.from({ length: size }, (_, i) => [`k${i}`, 0]))],
+  ])('keeps no result for the keys of a %s written to an address field', async (_, makeValue) => {
+    const service = makeService(inStep({ address: address() }));
+    const value = makeValue(10000);
+    const set = Map.prototype.set;
+    let kept = 0;
+    Map.prototype.set = function (key, entry) {
+      if (typeof key === 'string' && key.startsWith('step.apt.')) {
+        kept++;
+      }
+      return set.call(this, key, entry);
+    };
+    try {
+      expect(await service.removeReadonlyParams([write('step.apt', value)], {}, false)).toEqual([write('step.apt', value)]);
+    } finally {
+      Map.prototype.set = set;
+    }
+    expect(kept).toBe(0);
+  });
+
+  test('protects a field as soon as one of its definitions does', async () => {
+    const service = makeService(
+      inStep({
+        home: address({ properties: { note: { type: 'string' } } }),
+        work: address({ inject: [{ position: 'region', control: { note: { readOnly: true } } }] }),
+      }),
+    );
+    expect(await service.removeReadonlyParams([write('step.note'), write('step.homeApt')], {}, false)).toEqual([write('step.homeApt')]);
+  });
+
+  test('applies the checkReadonly of an address with a name that paths refuse', async () => {
+    const service = makeService(inStep({ constructor: address({ checkReadonly: '() => true' }) }));
+    expect(await service.removeReadonlyParams([write('step.region')], {}, false)).toEqual([]);
+  });
+
+  test('drops the write of a whole step object that holds a payment field of the address', async () => {
+    const service = makeService(inStep({ address: address({ properties: { paid: { control: 'payment' } } }) }));
+    expect(await service.removeReadonlyParams([write('step', { paid: {}, apt: '1' })], {}, false)).toEqual([]);
+  });
+
+  test('frees a readOnly address field that is a calcTrigger target listed in triggerPath', async () => {
+    const service = makeService({
+      ...inStep({ address: address({ readOnly: true }) }),
+      calcTriggers: [{ source: 'step.city', target: 'step.apt', calculate: 'value' }],
+    });
+    expect(await service.removeReadonlyParams([write('step.apt')], {}, false, ['step.apt'])).toEqual([write('step.apt')]);
+  });
+
+  test('passes the stored value of the address to its checkReadonly', async () => {
+    const service = makeService(inStep({ address: address({ checkReadonly: '(value, step) => value === "set" && step.lock' }) }));
+    expect(await service.removeReadonlyParams([write('step.region')], { step: { address: 'set', lock: true } }, false)).toEqual([]);
+    expect(await service.removeReadonlyParams([write('step.region')], { step: { address: 'set' } }, false)).toEqual([write('step.region')]);
+  });
+});
+
 describe('DocumentValidatorService.removeReadonlyParams with readOnly object and array calcTrigger targets', () => {
   const makeService = (schema) => {
     new Sandbox({ ...getConfig(), getLog });

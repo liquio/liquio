@@ -1,6 +1,5 @@
 import React, { Fragment } from 'react';
 import { useTranslate } from 'react-translate';
-import moment from 'moment';
 import cleanDeep from 'clean-deep';
 import { makeStyles } from '@mui/styles';
 import { Theme } from '@mui/material/styles';
@@ -12,24 +11,17 @@ import TableContainer from '@mui/material/TableContainer';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import IconButton from '@mui/material/IconButton';
-import TextField from '@mui/material/TextField';
 import Select from '@mui/material/Select';
 import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
-import ClearIcon from '@mui/icons-material/Clear';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
+import DateFilterPicker from 'application/components/DateFilterPicker';
 import LeftSidebarLayout from 'layouts/LeftSidebar';
 import TimeLabel from 'components/Label/Time';
 import useTable from 'services/dataTable/useTable';
 import asModulePage from 'hooks/asModulePage';
 import DataTablePagination from 'components/DataTable/DataTablePagination';
-
-// Same v4-era API (`renderInput`, `disableHighlightToday`) vs. the installed
-// @mui/x-date-pickers@5 mismatch already documented in KeyboardDatePicker/index.tsx.
-const DatePickerAny = DatePicker as unknown as React.ComponentType<Record<string, unknown>>;
 
 type AppTheme = Theme & { borderColor?: string };
 
@@ -55,8 +47,7 @@ const useStyles = makeStyles((theme: AppTheme) => ({
   },
   pagination: {
     marginTop: 20
-  },
-  clearDateIcon: {}
+  }
 }));
 
 interface ReindexStatItem {
@@ -126,36 +117,6 @@ const ElasticMonitoring = () => {
     [classes.cellStyled]
   );
 
-  const renderInput = React.useCallback(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ({ params, type }: { params: any; type: string }) => (
-      <>
-        <TextField
-          {...params}
-          variant="outlined"
-          classes={{
-            root: classes.textField
-          }}
-          {...((tableProps?.filters as Record<string, unknown>)[type]
-            ? {
-                InputProps: {
-                  endAdornment: (
-                    <IconButton
-                      className={classes.clearDateIcon}
-                      onClick={() => handleChangeFilter(type, null)}
-                    >
-                      <ClearIcon />
-                    </IconButton>
-                  )
-                }
-              }
-            : {})}
-        />
-      </>
-    ),
-    [classes.clearDateIcon, classes.textField, tableProps, handleChangeFilter]
-  );
-
   const timeStatsPages = React.useMemo(() => {
     if (!timeStats) {
       return [];
@@ -188,40 +149,22 @@ const ElasticMonitoring = () => {
         </Tabs>
 
         <div className={classes.filters}>
-          <DatePickerAny
+          <DateFilterPicker
+            className={classes.textField}
             label={t('TimeFrom')}
-            value={(tableProps.filters as Record<string, unknown>)['timeFrom'] || null}
-            onChange={(newValue: { format: () => string } | null) => {
-              handleChangeFilter('timeFrom', newValue ? newValue.format() : null);
-            }}
-            maxDateMessage={t('maxDateMessage')}
-            invalidDateMessage={t('invalidDateMessage')}
-            maxDate={moment().format('YYYY-MM-DD')}
-            disableHighlightToday={true}
-            renderInput={(params: unknown) =>
-              renderInput({
-                params,
-                type: 'timeFrom'
-              })
-            }
+            value={(tableProps.filters as Record<string, string>).timeFrom}
+            onChange={(date) => handleChangeFilter('timeFrom', date?.format() ?? null)}
+            clearable={true}
+            disableFuture={true}
           />
 
-          <DatePickerAny
+          <DateFilterPicker
+            className={classes.textField}
             label={t('TimeTo')}
-            value={(tableProps.filters as Record<string, unknown>)['timeTo'] || null}
-            onChange={(newValue: { format: () => string } | null) => {
-              handleChangeFilter('timeTo', newValue ? newValue.format() : null);
-            }}
-            maxDateMessage={t('maxDateMessage')}
-            invalidDateMessage={t('invalidDateMessage')}
-            maxDate={moment().format('YYYY-MM-DD')}
-            disableHighlightToday={true}
-            renderInput={(params: unknown) =>
-              renderInput({
-                params,
-                type: 'timeTo'
-              })
-            }
+            value={(tableProps.filters as Record<string, string>).timeTo}
+            onChange={(date) => handleChangeFilter('timeTo', date?.format() ?? null)}
+            clearable={true}
+            disableFuture={true}
           />
 
           <FormControl>

@@ -19,7 +19,7 @@ import { SchemaForm } from 'components/JsonSchema';
 import FileViewerDialog from 'components/FileViewerDialog';
 import ElementContainer from 'components/JsonSchema/components/ElementContainer';
 import DataGrid from 'components/DataGridPremium';
-import { GridActionsCellItem } from '@mui/x-data-grid';
+import ActionsCellItem from 'components/DataGridPremium/components/ActionsCellItem';
 // admin-front's own `application/actions/task` doesn't export this
 // (cabinet-front-only); see ProtectedFile/index.tsx for the same pattern.
 import * as taskActions from 'application/actions/task';
@@ -185,22 +185,20 @@ const ExternalReaderRegisterFilePreview = ({
         sortable: false,
         headerAlign: 'left',
         align: 'left',
-        getActions: ({ row: { name, base64, type } }: { row: FileEntry }) => [
-          <GridActionsCellItem
-            key={name}
-            icon={<DownloadIcon />}
-            label={t('DownloadFile')}
-            aria-label={t('DownloadFile')}
-            onClick={() => handleDownload(name, base64)}
-          />,
-          <GridActionsCellItem
-            key={name}
-            icon={<VisibilityIconAlt />}
-            label={t('ShowPreview')}
-            aria-label={t('ShowPreview')}
-            onClick={() => showPreviewDialog(name, base64, type)}
-          />,
-        ],
+        renderCell: ({ row: { name, base64, type } }: { row: FileEntry }) => (
+          <>
+            <ActionsCellItem
+              icon={<DownloadIcon />}
+              label={t('DownloadFile')}
+              onClick={() => handleDownload(name, base64)}
+            />
+            <ActionsCellItem
+              icon={<VisibilityIconAlt />}
+              label={t('ShowPreview')}
+              onClick={() => showPreviewDialog(name, base64, type)}
+            />
+          </>
+        ),
       },
     ];
   }, [t, handleDownload, showPreviewDialog]);

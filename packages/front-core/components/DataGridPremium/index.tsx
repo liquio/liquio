@@ -282,6 +282,8 @@ const useStyles = makeStyles((theme: Theme) => ({
 
 const COLUMN_WIDTHS_STORAGE_KEY = 'dataGrid.columnWidths';
 const COLUMN_VISIBILITY_STORAGE_KEY = 'dataGrid.columnVisibility';
+// One object for every render: an effect depends on the model, so a new default would redraw forever
+const NO_COLUMN_VISIBILITY_MODEL: Record<string, boolean> = {};
 
 export type Row = Record<string, unknown>;
 
@@ -385,7 +387,7 @@ const DataGrid = (props: DataGridProps) => {
     rowsSelected = [],
     filterHandlers = null,
     startPage = null,
-    columnVisibilityModel: columnVisibilityModelProps = {},
+    columnVisibilityModel: columnVisibilityModelProps = NO_COLUMN_VISIBILITY_MODEL,
     pagination = true,
     showRowCount = false,
     getRowId = null,
@@ -445,7 +447,8 @@ const DataGrid = (props: DataGridProps) => {
 
   const onCellKeyDown = React.useCallback(
     (row: Row, event: React.KeyboardEvent) => {
-      if (event.key === 'Enter') {
+      // Enter on a button or a link inside the row belongs to that control
+      if (event.key === 'Enter' && event.target === event.currentTarget) {
         const params = createRowParams(row);
         const canClick =
           !actions?.isRowClickable || actions.isRowClickable(params);

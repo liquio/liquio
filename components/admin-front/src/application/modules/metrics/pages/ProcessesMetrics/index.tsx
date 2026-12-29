@@ -7,17 +7,13 @@ import classNames from 'classnames';
 import cleanDeep from 'clean-deep';
 import { Tooltip } from '@mui/material';
 import { addMessage } from 'actions/error';
-import TextField from '@mui/material/TextField';
 import { makeStyles } from '@mui/styles';
-import IconButton from '@mui/material/IconButton';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
-import { DatePicker as DatePickerRaw } from '@mui/x-date-pickers/DatePicker';
-import ClearIcon from '@mui/icons-material/Clear';
 
 import asModulePage from 'hooks/asModulePage';
 import LeftSidebarLayout from 'layouts/LeftSidebar';
@@ -25,15 +21,10 @@ import Message from 'components/Snackbars/Message';
 import StringElement from 'components/JsonSchema/elements/StringElement';
 import RenderOneLine from 'helpers/renderOneLine';
 import { requestProcessesMetrics } from 'application/actions/metrics';
+import DateFilterPicker from 'application/components/DateFilterPicker';
 import { sendExternalCommand } from '../../../../actions/bpmnAi';
 import LiquioIntelLogo from '../../../../assets/icons/liquio_intel_logo.svg';
 import { getConfig } from 'core/helpers/configLoader';
-
-// This v4-era open/onClose + renderInput API doesn't match the installed
-// v5 DatePicker's real props (same mismatch documented for
-// components/KeyboardDatePicker/index.tsx) — cast to a loose component type
-// rather than migrating to v5's real API, which would change behavior.
-const DatePicker = DatePickerRaw as unknown as React.ComponentType<Record<string, unknown>>;
 
 const styles = (theme: Record<string, unknown>) => ({
   pointer: {
@@ -101,7 +92,6 @@ const styles = (theme: Record<string, unknown>) => ({
     marginTop: 0,
     marginBottom: 0
   },
-  clearDateIcon: {},
   additionalFiltersActionsWrapper: {
     position: 'absolute' as const,
     bottom: -35,
@@ -168,9 +158,6 @@ const ProcessesMetrics = ({ title, loading: loadingOrigin, location, actions }: 
 
   const [loading, setLoading] = React.useState(loadingOrigin);
 
-  const [openTo, setOpenTo] = React.useState(false);
-  const [openFrom, setOpenFrom] = React.useState(false);
-
   const [list, setList] = React.useState<ProcessMetricRow[]>([]);
   const [filters, setFilters] = React.useState<Record<string, unknown>>({});
   const [search, setSearch] = React.useState('');
@@ -218,38 +205,6 @@ const ProcessesMetrics = ({ title, loading: loadingOrigin, location, actions }: 
     fetchData();
   }, [actions, filters]);
 
-  const renderInput = ({
-    params,
-    onClick,
-    type
-  }: {
-    params: Record<string, unknown>;
-    onClick: (open: boolean) => void;
-    type: string;
-  }) => (
-    <>
-      <TextField
-        {...params}
-        variant="outlined"
-        onClick={() => onClick(true)}
-        {...(filters[type]
-          ? {
-              InputProps: {
-                endAdornment: (
-                  <IconButton
-                    className={classes.clearDateIcon}
-                    onClick={() => handleChange(type, null)}
-                  >
-                    <ClearIcon />
-                  </IconButton>
-                )
-              }
-            }
-          : {})}
-      />
-    </>
-  );
-
   const filteredList = list.filter(
     ({ name }) => name.toUpperCase().indexOf(search.toUpperCase()) !== -1
   );
@@ -279,50 +234,23 @@ const ProcessesMetrics = ({ title, loading: loadingOrigin, location, actions }: 
           variant={'outlined'}
         />
 
-        <DatePicker
-          open={openFrom}
+        <DateFilterPicker
           className={classNames(classes.filterElement, classes.datePicker)}
           label={t('dateFrom')}
-          value={(filters['dateFrom'] as string) || null}
-          onChange={(newValue: { format: (fmt: string) => string } | null) => {
-            handleChange('dateFrom', newValue ? newValue.format('YYYY-MM-DD') : null);
-          }}
-          maxDateMessage={t('maxDateMessage')}
-          invalidDateMessage={t('invalidDateMessage')}
-          maxDate={moment().format('YYYY-MM-DD')}
-          disableHighlightToday={true}
-          renderInput={(params: Record<string, unknown>) =>
-            renderInput({
-              params,
-              onClick: setOpenFrom,
-              type: 'dateFrom'
-            })
-          }
-          onClose={() => setOpenFrom(false)}
+          value={filters.dateFrom as string | null}
+          onChange={(date) => handleChange('dateFrom', date?.format('YYYY-MM-DD') ?? null)}
+          clearable={true}
+          disableFuture={true}
         />
 
-        <DatePicker
-          open={openTo}
+        <DateFilterPicker
           className={classNames(classes.filterElement, classes.datePicker)}
           label={t('dateTo')}
-          value={(filters['dateTo'] as string) || null}
-          onChange={(newValue: { format: (fmt: string) => string } | null) => {
-            handleChange('dateTo', newValue ? newValue.format('YYYY-MM-DD') : null);
-          }}
-          maxDateMessage={t('maxDateMessage')}
-          invalidDateMessage={t('invalidDateMessage')}
-          minDateMessage={t('minDateMessage')}
-          minDate={(filters?.dateFrom as string) || ''}
-          maxDate={moment().format('YYYY-MM-DD')}
-          disableHighlightToday={true}
-          renderInput={(params: Record<string, unknown>) =>
-            renderInput({
-              params,
-              onClick: setOpenTo,
-              type: 'dateTo'
-            })
-          }
-          onClose={() => setOpenTo(false)}
+          value={filters.dateTo as string | null}
+          onChange={(date) => handleChange('dateTo', date?.format('YYYY-MM-DD') ?? null)}
+          clearable={true}
+          disableFuture={true}
+          minDate={filters.dateFrom as string | null}
         />
 
         {bpmnAi ? (

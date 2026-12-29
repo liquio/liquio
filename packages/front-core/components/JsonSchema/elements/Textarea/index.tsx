@@ -17,6 +17,7 @@ import SaveIcon from '@mui/icons-material/SaveOutlined';
 import { quillFormats } from 'components/JsonSchema/elements/Textarea/settings';
 import ElementContainer from 'components/JsonSchema/components/ElementContainer';
 import sanitize from 'components/JsonSchema/elements/Textarea/sanitize';
+import linkTooltipLabels from 'components/JsonSchema/elements/Textarea/linkTooltipLabels';
 import renderHTML from 'helpers/renderHTML';
 import 'react-quill-new/dist/quill.snow.css';
 
@@ -613,7 +614,7 @@ const Textarea = (props: TextareaProps) => {
 
   const renderElement = React.useCallback(() => {
     return (
-      <div className="text-editor">
+      <div className="text-editor" style={linkTooltipLabels(t)}>
         {customToolbar()}
         <div onKeyDownCapture={onKeyDownCapture}>
           <ReactQuill
@@ -646,6 +647,7 @@ const Textarea = (props: TextareaProps) => {
     handleTextChange,
     value,
     onKeyDownCapture,
+    t,
   ]);
 
   const renderSample = React.useMemo(() => {

@@ -644,7 +644,7 @@ class SingleKeyRegister extends React.Component<SingleKeyRegisterProps, SingleKe
   };
 
   getQueryParamsOutsideSchema = () => {
-    const { rootDocument, originDocument, search, indexedSort, useOrigin } =
+    const { rootDocument, originDocument, search, indexedSort, useOrigin, stepName, path } =
       this.props;
 
     let addition: Record<string, unknown> = {};
@@ -654,6 +654,8 @@ class SingleKeyRegister extends React.Component<SingleKeyRegisterProps, SingleKe
         search,
         useOrigin ? originDocument.data : rootDocument.data,
         objectPath,
+        // Where the values beside the control are, as in the row of an array
+        ([stepName] as Array<string | number | null | undefined>).concat(path.slice(0, -1)),
       );
 
       if (searchQuery instanceof Error) return;

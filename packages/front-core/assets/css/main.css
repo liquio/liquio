@@ -273,23 +273,23 @@ a:-webkit-any-link:focus-visible {
 }
 
 .text-editor .ql-snow .ql-tooltip[data-mode="link"]::before {
-  content: "Вкажіть посилання:";
+  content: var(--ql-link-enter);
 }
 
-.text-editor .ql-tooltip.ql-flip::before {
-  content: "Відкрити URL:";
+.text-editor .ql-snow .ql-tooltip::before {
+  content: var(--ql-link-visit);
 }
 
 .text-editor .ql-snow .ql-tooltip a.ql-action::after {
-  content: "Редагувати";
+  content: var(--ql-link-edit);
 }
 
 .text-editor .ql-snow .ql-tooltip.ql-editing a.ql-action::after {
-  content: "Зберегти";
+  content: var(--ql-link-save);
 }
 
 .text-editor .ql-snow .ql-tooltip a.ql-remove::before {
-  content: "Видалити";
+  content: var(--ql-link-remove);
 }
 
 .text-editor .ql-snow .ql-color-picker .ql-picker-label,

@@ -573,6 +573,8 @@ export default {
     TimerSeconds: 'Seconds',
     NoEncryptionCertificate:
       'No encryption certificate found. Contact your certificate authority.',
+    StepIndex: '{{index}}. {{title}}',
+    Check: 'Unnamed step',
   },
   CreateTaskDialog: {
     SelectTemplate: 'Select a service',
@@ -842,7 +844,23 @@ export default {
     FailImportingData: 'Failed to import data',
     HandlingUserExists:
       'Failed to take the task: another user is already handling it',
-    FailToGetUserSettings: 'Failed to load user settings'
+    FailToGetUserSettings: 'Failed to load user settings',
+    AImodelsGetGreetingMessageError: "Failed to get the assistant's greeting",
+    AImodelsGetHotActionPromptsError: 'Failed to get the quick prompts',
+    AImodelsPromptError: 'Failed to get an answer from the assistant',
+    AImodelsGetAssistantSessionIdError: 'Failed to start the assistant session',
+    AImodelsGetBuilderSessionIdError: 'Failed to start the builder session',
+    AImodelsGetChatHistoryError: 'Failed to get the chat history',
+    AImodelsGetBuilderHistoryError: 'Failed to get the builder history',
+    AImodelsAssistantChatHistoryError: "Failed to delete the assistant's chat history",
+    AImodelsDeleteCodeGenerationChatHistoryError:
+      'Failed to delete the code generation history',
+    AImodelsSendAnomaliesAnalyzeError: 'Failed to send the data for anomaly analysis',
+    AImodelsSendSchemaToGenerateTechSpecsError:
+      'Failed to send the schema for the technical specification',
+    GetFavoritesError: 'Failed to get favorites',
+    AddFavoritesError: 'Failed to add to favorites',
+    DeleteFavoritesError: 'Failed to remove from favorites'
   },
   Geolocation: {
     ButtonTextDetermining: 'Determining... (click to cancel)',
@@ -1135,6 +1153,11 @@ export default {
     selectRow: 'Select row',
     SearchBy: 'Search by',
     Registry: 'Registry',
+    LinkTooltipEnterLink: 'Enter link:',
+    LinkTooltipSave: 'Save',
+    LinkTooltipVisitUrl: 'Visit URL:',
+    LinkTooltipEdit: 'Edit',
+    LinkTooltipRemove: 'Remove',
   },
   TasksListSearch: {
     TasksListSearch: 'Search by tasks',
@@ -1687,7 +1710,7 @@ export default {
     BtnPrevMonth: 'Previous Month',
     BtnNextMonth: 'Next Month',
     January: 'January',
-    February: 'Fury',
+    February: 'February',
     March: 'March',
     April: 'April',
     May: 'May',
@@ -2214,7 +2237,9 @@ export default {
     ImportRegisterKeys: 'Import Registry Keys',
     Key: 'Key {{value}}',
     Register: 'Register {{value}}',
-    RegistrySearchPlaceholder: 'Registry search'
+    RegistrySearchPlaceholder: 'Registry search',
+    KeyName: 'Name',
+    KeyDescription: 'Description'
   },
   KeyListAdminPage: {
     display: 'Display',
@@ -2306,7 +2331,11 @@ export default {
     Task: 'Task',
     WorkflowIncomingMessage: 'Incoming Message',
     WorkflowOutgoingMessage: 'Outgoing Message',
-    Gateway: 'Gateway'
+    Gateway: 'Gateway',
+    Event: 'Event',
+    Error: 'Error',
+    Warning: 'Error',
+    Restart: 'Restarted'
   },
   ProcessesListPage: {
     SearchLogs: 'Search Logs',
@@ -2450,7 +2479,8 @@ export default {
     restartFromPointDescription:
       'To restart from a point, you need to filter the processes by a single template',
     taskTemplateId: 'Task: {{value}}',
-    JournalPageTitle: 'Process log'
+    JournalPageTitle: 'Process log',
+    Manager: 'Process manager'
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Role Changes',
@@ -3376,7 +3406,8 @@ export default {
     organizerPhone: "Organizer's Phone Number:",
     fairAddress: 'Fair Address',
     notFoundTittle: 'Fair addresses will be available later',
-    notFoundDiscription: 'We are currently preparing the schedule for the fairs. The list of addresses will appear here as soon as it is approved. Please check back later.'
+    notFoundDiscription: 'We are currently preparing the schedule for the fairs. The list of addresses will appear here as soon as it is approved. Please check back later.',
+    status: 'Status'
   },
   KibanaReports: {
     KibanaReports: 'Kibana',

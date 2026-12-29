@@ -530,7 +530,9 @@ export default {
     TimerMinutes: 'Minuten',
     TimerSeconds: 'Seconden',
     NoEncryptionCertificate:
-      'Geen versleutelingscertificaat gevonden. Neem contact op met uw certificeringsinstantie.'
+      'Geen versleutelingscertificaat gevonden. Neem contact op met uw certificeringsinstantie.',
+    StepIndex: '{{index}}. {{title}}',
+    Check: 'Naamloze stap'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Selecteer een dienst',
@@ -804,7 +806,25 @@ export default {
     FailImportingData: 'Kan de gegevens niet importeren',
     HandlingUserExists:
       'Kan de taak niet overnemen: een andere gebruiker behandelt deze al',
-    FailToGetUserSettings: 'Kan de gebruikersinstellingen niet laden'
+    FailToGetUserSettings: 'Kan de gebruikersinstellingen niet laden',
+    AImodelsGetGreetingMessageError: 'Kan de begroeting van de assistent niet laden',
+    AImodelsGetHotActionPromptsError: 'Kan de snelle prompts niet laden',
+    AImodelsPromptError: 'Kan geen antwoord van de assistent ophalen',
+    AImodelsGetAssistantSessionIdError: 'Kan de assistentsessie niet starten',
+    AImodelsGetBuilderSessionIdError: 'Kan de Builder-sessie niet starten',
+    AImodelsGetChatHistoryError: 'Kan de chatgeschiedenis niet laden',
+    AImodelsGetBuilderHistoryError: 'Kan de Builder-geschiedenis niet laden',
+    AImodelsAssistantChatHistoryError:
+      'Kan de chatgeschiedenis van de assistent niet verwijderen',
+    AImodelsDeleteCodeGenerationChatHistoryError:
+      'Kan de geschiedenis van de codegeneratie niet verwijderen',
+    AImodelsSendAnomaliesAnalyzeError:
+      'Kan de gegevens voor de anomalieanalyse niet verzenden',
+    AImodelsSendSchemaToGenerateTechSpecsError:
+      'Kan het schema voor de technische specificatie niet verzenden',
+    GetFavoritesError: 'Kan de favorieten niet laden',
+    AddFavoritesError: 'Kan niet aan favorieten toevoegen',
+    DeleteFavoritesError: 'Kan niet uit favorieten verwijderen'
   },
   Geolocation: {
     ButtonTextDetermining: 'Bepalen... (klik om te annuleren)',
@@ -1094,7 +1114,12 @@ export default {
     selectAll: 'Alles selecteren',
     selectRow: 'Rij selecteren',
     SearchBy: 'Zoeken op',
-    Registry: 'Register'
+    Registry: 'Register',
+    LinkTooltipEnterLink: 'Link invoeren:',
+    LinkTooltipSave: 'Opslaan',
+    LinkTooltipVisitUrl: 'URL openen:',
+    LinkTooltipEdit: 'Bewerken',
+    LinkTooltipRemove: 'Verwijderen'
   },
   TasksListSearch: {
     TasksListSearch: 'Zoeken op taken',
@@ -2182,7 +2207,9 @@ export default {
     ImportRegisterKeys: 'Registersleutels importeren',
     Key: 'Sleutel {{value}}',
     Register: 'Register {{value}}',
-    RegistrySearchPlaceholder: 'Register zoeken'
+    RegistrySearchPlaceholder: 'Register zoeken',
+    KeyName: 'Naam',
+    KeyDescription: 'Beschrijving'
   },
   KeyListAdminPage: {
     display: 'Weergave',
@@ -2274,7 +2301,11 @@ export default {
     Task: 'Taak',
     WorkflowIncomingMessage: 'Inkomend bericht',
     WorkflowOutgoingMessage: 'Uitgaand bericht',
-    Gateway: 'Gateway'
+    Gateway: 'Gateway',
+    Event: 'Gebeurtenis',
+    Error: 'Fout',
+    Warning: 'Fout',
+    Restart: 'Opnieuw gestart'
   },
   ProcessesListPage: {
     SearchLogs: 'Logs zoeken',
@@ -2416,7 +2447,8 @@ export default {
     restartFromPointDescription:
       'Om vanaf een punt opnieuw te starten, moet u processen filteren op één sjabloon',
     taskTemplateId: 'Taak: {{value}}',
-    JournalPageTitle: 'Proceslogboek'
+    JournalPageTitle: 'Proceslogboek',
+    Manager: 'Procesbeheerder'
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Rolwijzigingen',
@@ -3368,7 +3400,8 @@ export default {
     fairAddress: 'Adres van de beurs',
     notFoundTittle: 'Beursadressen zullen later beschikbaar zijn',
     notFoundDiscription:
-      'We bereiden momenteel het schema voor de beurzen voor. De lijst met adressen verschijnt hier zodra deze is goedgekeurd. Kom later nog eens terug.'
+      'We bereiden momenteel het schema voor de beurzen voor. De lijst met adressen verschijnt hier zodra deze is goedgekeurd. Kom later nog eens terug.',
+    status: 'Status'
   },
   KibanaReports: {
     KibanaReports: 'Kibana',

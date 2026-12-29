@@ -26,6 +26,7 @@ import StringElement from 'components/JsonSchema/elements/StringElement';
 import { ReactComponent as CalendarIcon } from 'application/modules/messages/pages/Message/assets/ic_calendar.svg';
 import { ReactComponent as ClearIcon } from 'application/modules/messages/pages/Message/assets/clear.svg';
 import evaluate from 'helpers/evaluate';
+import usePickerAdapter from 'helpers/usePickerAdapter';
 import CloseIcon from '@mui/icons-material/Close';
 import MobileDetect from 'mobile-detect';
 import styles from './styles';
@@ -237,53 +238,45 @@ const RenderDatePickers = ({
   getMinDate: (item: Filter) => unknown;
 }) => {
   const [error, setError] = React.useState(false);
+  const { toPicker, fromPicker, getLocaleText } = usePickerAdapter();
+  const dateFormat = getDateFormat(filter);
+  const text = requestFilters[filterKey] as string;
+
+  // The same object for the same text, so a date that is being typed is kept
+  const value = React.useMemo(() => toPicker(text, dateFormat), [text, dateFormat]);
+
   return (
     <DatePicker
-      value={
-        (requestFilters[filterKey]
-          ? moment(requestFilters[filterKey] as string, getDateFormat(filter)).format(
-              'YYYY-MM-DD',
-            )
-          : null) as never
-      }
-      // The installed date-picker adapter is Dayjs (see App.tsx's
-      // LocalizationProvider), but this file works with `moment` throughout
-      // — a pre-existing mismatch that happens to work at runtime because
-      // Dayjs implements the same `isValid()`/`toDate()` method names
-      // moment does. Preserved as-is rather than converted to Dayjs.
-      onChange={((value: moment.Moment | null) => {
-        if (value && value.isValid()) {
+      value={value}
+      format={dateFormat}
+      onChange={(newValue, { validationError }) => {
+        const picked = newValue && fromPicker(newValue);
+
+        if (picked && picked.isValid() && !validationError) {
           setError(false);
           onFilterChange({
             ...requestFilters,
-            [filterKey]: value
-              ? moment(value.toDate()).format(getDateFormat(filter))
-              : null,
+            [filterKey]: picked.format(dateFormat),
           });
         } else {
           setError(true);
         }
-      }) as never}
-      {...({
-        error,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        renderInput: (params: any) => (
-          <TextField
-            {...params}
-            variant="standard"
-            autoComplete="off"
-            inputProps={{
-              ...params.inputProps,
-              placeholder: t('DatePlaceholder'),
-            }}
-          />
-        ),
-        components: { OpenPickerIcon: CalendarIcon },
-      } as unknown as Record<string, unknown>)}
+      }}
+      closeOnSelect={true}
+      localeText={getLocaleText(dateFormat, t('DatePlaceholder'))}
+      slots={{ openPickerIcon: CalendarIcon }}
+      slotProps={{
+        textField: {
+          variant: 'standard',
+          autoComplete: 'off',
+          // Otherwise the field marks only what its own validation finds
+          ...(error ? { error } : {}),
+        },
+      }}
       label={filter?.description}
       className={classes.disableTransition}
-      maxDate={getMaxDate(filter) as never}
-      minDate={getMinDate(filter) as never}
+      maxDate={toPicker(getMaxDate(filter), dateFormat) ?? undefined}
+      minDate={toPicker(getMinDate(filter), dateFormat) ?? undefined}
     />
   );
 };

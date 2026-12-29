@@ -1,9 +1,9 @@
 import React from 'react';
 import { translate } from 'react-translate';
 import { Tooltip, IconButton } from '@mui/material';
-import { GridActionsCellItem } from '@mui/x-data-grid';
 
 import ConfirmDialogRaw from 'components/ConfirmDialog';
+import ActionsCellItem from 'components/DataGridPremium/components/ActionsCellItem';
 import { ReactComponent as DeleteIcon } from 'components/FileDataTable/assets/ic_delete.svg';
 
 const ConfirmDialog = ConfirmDialogRaw as unknown as React.ComponentType<Record<string, unknown>>;
@@ -41,12 +41,7 @@ const DeleteUserAction = ({ t, user, handleDelete, load, isDataTable = false }: 
             <DeleteIcon />
           </IconButton>
         ) : (
-          <GridActionsCellItem
-            icon={<DeleteIcon />}
-            label={t('Delete')}
-            aria-label={t('Delete')}
-            onClick={handleOpen}
-          />
+          <ActionsCellItem icon={<DeleteIcon />} label={t('Delete')} onClick={handleOpen} />
         )}
       </Tooltip>
 

@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
-import { createLanguage } from 'application/actions/multiLang';
+import { createLanguage, getLanguages } from 'application/actions/multiLang';
 import renderWithTheme from 'core/testHelpers/renderWithTheme';
 import enGB from 'core/translation/en-GB';
 import TranslationsPage from './index';
@@ -39,7 +39,7 @@ vi.mock('layouts/LeftSidebar', () => ({
   Content: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
 }));
 
-const addLanguage = async (code: string) => {
+const renderPage = () =>
   renderWithTheme(
     <TranslatorProvider translations={enGB}>
       <Provider store={createStore(() => ({ app: {}, auth: { info: {} } }))}>
@@ -47,6 +47,9 @@ const addLanguage = async (code: string) => {
       </Provider>
     </TranslatorProvider>
   );
+
+const addLanguage = async (code: string) => {
+  renderPage();
   fireEvent.click(screen.getByRole('button', { name: 'Edit Language Keys' }));
   const dialog = await screen.findByRole('dialog');
   fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: code } });
@@ -74,5 +77,34 @@ describe('new language code', () => {
     await addLanguage('EN');
 
     await waitFor(() => expect(createLanguage).toHaveBeenCalledWith({ code: 'en', name: {}, isActive: true }));
+  });
+});
+
+describe('new translation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      measureText: () => ({ width: 0 })
+    } as never);
+  });
+
+  it('labels the field of each language with its code, also beside an element of that ID', async () => {
+    vi.mocked(getLanguages).mockReturnValue([{ code: 'en' }, { code: 'uk' }] as never);
+    const namesake = document.body.appendChild(document.createElement('div'));
+    namesake.id = 'en';
+    // A browser gives an element with an ID as a global of that name; jsdom doesn't
+    vi.stubGlobal('en', namesake);
+
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Add translation' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(await within(dialog).findByRole('textbox', { name: 'en' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox', { name: 'uk' })).toBeInTheDocument();
+    expect(within(dialog).queryByText(/\[object/)).not.toBeInTheDocument();
+    // The quotes that keep the code from being read as a name are never shown
+    expect(dialog.innerHTML).not.toContain('&quot;en&quot;');
+    namesake.remove();
+    vi.unstubAllGlobals();
   });
 });

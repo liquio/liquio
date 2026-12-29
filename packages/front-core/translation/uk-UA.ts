@@ -384,7 +384,7 @@ export default {
     'User names are not equal.':
       'ПІБ, вказане у вашому електронному ключі, не збігається з ПІБ у списку підписантів. Зверніться, будь ласка, до ініціатора підписання для виправлення помилки.',
     "Can't update - document contains signatures.":
-      'Вiдбулась помилка при оновленнi даних, виправити яку неможливо, оскільки документ вже підписаний',
+      'Відбулась помилка при оновленні даних, виправити яку неможливо, оскільки документ вже підписаний',
     DeleteSignatures: 'Відкликати підпис',
     MaxSizeError:
       'Ви намагаєтесь підписати завеликий файл. Максимальний розмір файлів для підписання 50МБ.',
@@ -490,7 +490,9 @@ export default {
     TimerMinutes: 'Хвилини',
     TimerSeconds: 'Секунди',
     NoEncryptionCertificate:
-      'Сертифікат шифрування відстуній. Зверніться до вашого АЦСК'
+      'Сертифікат шифрування відстуній. Зверніться до вашого АЦСК',
+    StepIndex: '{{index}}. {{title}}',
+    Check: 'Крок без назви'
   },
   CreateTaskDialog: {
     SelectTemplate: 'Виберіть послугу',
@@ -784,7 +786,23 @@ export default {
     FailImportingData: 'Не вдалося імпортувати дані',
     HandlingUserExists:
       'Не вдалося взяти задачу в роботу: її вже опрацьовує інший користувач',
-    FailToGetUserSettings: 'Не вдалося отримати налаштування користувача'
+    FailToGetUserSettings: 'Не вдалося отримати налаштування користувача',
+    AImodelsGetGreetingMessageError: 'Не вдалося отримати привітання асистента',
+    AImodelsGetHotActionPromptsError: 'Не вдалося отримати швидкі підказки',
+    AImodelsPromptError: 'Не вдалося отримати відповідь від асистента',
+    AImodelsGetAssistantSessionIdError: 'Не вдалося розпочати сесію асистента',
+    AImodelsGetBuilderSessionIdError: 'Не вдалося розпочати сесію конструктора',
+    AImodelsGetChatHistoryError: 'Не вдалося отримати історію чату',
+    AImodelsGetBuilderHistoryError: 'Не вдалося отримати історію конструктора',
+    AImodelsAssistantChatHistoryError: 'Не вдалося видалити історію чату асистента',
+    AImodelsDeleteCodeGenerationChatHistoryError:
+      'Не вдалося видалити історію генерації коду',
+    AImodelsSendAnomaliesAnalyzeError: 'Не вдалося надіслати дані для аналізу аномалій',
+    AImodelsSendSchemaToGenerateTechSpecsError:
+      'Не вдалося надіслати схему для технічної специфікації',
+    GetFavoritesError: 'Не вдалося отримати обране',
+    AddFavoritesError: 'Не вдалося додати до обраних',
+    DeleteFavoritesError: 'Не вдалося видалити з обраних'
   },
   Geolocation: {
     ButtonTextDefault: 'Визначити моє розташування',
@@ -1077,6 +1095,11 @@ export default {
     selectRow: 'Обрати рядок',
     SearchBy: 'Шукати за',
     Registry: 'Реєстр',
+    LinkTooltipEnterLink: 'Вкажіть посилання:',
+    LinkTooltipSave: 'Зберегти',
+    LinkTooltipVisitUrl: 'Відкрити URL:',
+    LinkTooltipEdit: 'Редагувати',
+    LinkTooltipRemove: 'Видалити',
   },
   VerifiedUserInfo: {
     VerifiedUserPartialInfo: 'Часткові дані з ДМС',
@@ -2209,7 +2232,7 @@ export default {
     IsTest: 'Тестовий реєстр',
     Cancel: 'Скасувати',
     Save: 'Зберегти',
-    CreateNew: 'Cтворити',
+    CreateNew: 'Створити',
     DeleteRegister: 'Видалити',
     DeletePrompt: 'Підтвердження видалення',
     DeletePropmtDescription:
@@ -2262,6 +2285,8 @@ export default {
     Key: 'Ключ {{value}}',
     Register: 'Реєстр {{value}}',
     RegistrySearchPlaceholder: 'Пошук по реєстрам',
+    KeyName: 'Назва',
+    KeyDescription: 'Опис',
   },
   KeyListAdminPage: {
     WhoCanChange: 'Хто може вчиняти дії з записами',
@@ -2354,6 +2379,10 @@ export default {
     WorkflowIncomingMessage: 'Вхідне повідомлення',
     WorkflowOutgoingMessage: 'Вихідне повідомлення',
     Gateway: 'Шлюз',
+    Event: 'Подія',
+    Error: 'Помилка',
+    Warning: 'Помилка',
+    Restart: 'Перезапущено',
   },
   ProcessesListPage: {
     SearchLogs: 'Пошук по логах',
@@ -2499,6 +2528,7 @@ export default {
     ExportToPdf: 'Експортувати в PDF',
     ExportToXlsx: 'Експортувати в XLSX',
     JournalPageTitle: 'Журнал процесу',
+    Manager: 'Менеджер процесів',
   },
   UserAccessJournalPage: {
     UserAccessJournal: 'Зміни ролей',
@@ -2707,7 +2737,7 @@ export default {
     UserUnits: 'Підрозділи',
     UnitMember: 'Входить до підрозділів',
     UnitHead: 'Керівник підрозділів',
-    Cancel: 'Cкасувати',
+    Cancel: 'Скасувати',
     UnActive: 'Неактивний',
     WrongUserName: 'Помилка в ПІБ',
     Save: 'Зберегти',
@@ -3522,7 +3552,8 @@ export default {
     organizerPhone: 'Номер телефону організатора ярмарку:',
     fairAddress: 'Адреса ярмарку',
     notFoundTittle: 'Адреси ярмарків будуть доступні пізніше',
-    notFoundDiscription: 'Зараз ми готуємо графік проведення ярмарків. Список адрес з’явиться тут, щойно він буде затверджений. Будь ласка, перевірте сторінку пізніше.'
+    notFoundDiscription: 'Зараз ми готуємо графік проведення ярмарків. Список адрес з’явиться тут, щойно він буде затверджений. Будь ласка, перевірте сторінку пізніше.',
+    status: 'Статус'
   },
   GeojsonMap: {
     Chose: 'Обрати',
@@ -3936,7 +3967,7 @@ export default {
     Disable: 'Вимкнути',
     InvalidCode: 'Невірний код',
     Secret:
-      'Або cкопіюйте цей ключ і вставте його в програму для автентифікації',
+      'Або скопіюйте цей ключ і вставте його в програму для автентифікації',
     CopyKey: 'Скопіювати ключ'
   },
   StripeKYC: {

@@ -1,26 +1,18 @@
-import React, { Component } from 'react';
+import React from 'react';
 import classNames from 'classnames';
-import { IconButton, TextField } from '@mui/material';
 import withStyles from '@mui/styles/withStyles';
-import { DesktopDatePicker as DesktopDatePickerRaw } from '@mui/x-date-pickers/DesktopDatePicker';
+import { DesktopDatePicker } from '@mui/x-date-pickers/DesktopDatePicker';
+import type { DateValidationError, PickerChangeHandlerContext, PickerValidDate } from '@mui/x-date-pickers/models';
 import { Theme } from '@mui/material/styles';
 import { translate } from 'react-translate';
-import ClearIcon from '@mui/icons-material/Clear';
-import EventIcon from '@mui/icons-material/Event';
-import moment, { Moment } from 'moment';
+import { Moment } from 'moment';
 
 import setComponentsId from 'helpers/setComponentsId';
-import { today, filterFormat } from 'helpers/humanDateFormat';
-
-// This file uses the legacy `@material-ui/pickers`-era prop surface
-// (keyboard, autoOk, cancelLabel, disableToolbar, leftArrowButtonProps,
-// rightArrowButtonProps, shouldDisableDate) which no longer exists on
-// the installed @mui/x-date-pickers' DesktopDatePicker — a real
-// version/API mismatch, not a conversion artifact.
-const DesktopDatePicker = DesktopDatePickerRaw as unknown as React.ComponentType<Record<string, unknown>>;
+import { filterFormat } from 'helpers/humanDateFormat';
+import usePickerAdapter from 'helpers/usePickerAdapter';
 
 const defaultFormat = 'DD.MM.YYYY';
-const defaultMinDate = moment('01.01.1900', defaultFormat);
+const defaultMinDate = '01.01.1900';
 
 type AppTheme = Theme & { listBackground?: Record<string, unknown>; header?: { background?: string } };
 
@@ -34,10 +26,6 @@ const styles = (theme: AppTheme) => ({
         fontSize: 13
       }
     }
-  },
-  deleteIconBtn: {
-    width: 30,
-    height: 30
   },
   dateContainerWrapperDark: {
     width: '100%'
@@ -80,344 +68,146 @@ interface CustomDatePickerProps {
   classes: Record<string, string>;
   setId?: (elementName: string) => string;
   t: (key: string, params?: Record<string, unknown>) => string;
-  onChange: (value: string | Moment) => void;
+  onChange: (value: string) => void;
   date?: Date | string;
   incomingFormat?: string;
   id?: number | string;
-  label?: string;
+  label?: React.ReactNode;
   error?: string | boolean;
   helperText?: string;
-  minDate?: Date | string | Record<string, unknown>;
-  maxDate?: Date | string | Record<string, unknown>;
-  margin?: string;
-  required?: boolean;
+  minDate?: Date | string | Moment | null;
+  maxDate?: Date | string | Moment | null;
+  margin?: 'none' | 'dense' | 'normal';
   fullWidth?: boolean;
   darkTheme?: boolean;
-  disableToolbar?: boolean;
-  value?: unknown;
   allowedDays?: string[];
   disabledDays?: string[];
 }
 
-interface CustomDatePickerState {
-  date: Moment;
-  dateText: string;
-  error: string;
-  minDate: string;
-  maxDate: string | null;
-  open: boolean;
-  opening: boolean;
-}
+const CustomDatePicker = ({
+  classes,
+  setId,
+  t,
+  onChange,
+  date = '',
+  incomingFormat = filterFormat,
+  id = '',
+  label = '',
+  error = '',
+  helperText = '',
+  minDate = '',
+  maxDate = '',
+  margin = 'normal',
+  fullWidth = true,
+  darkTheme = false,
+  allowedDays,
+  disabledDays,
+}: CustomDatePickerProps) => {
+  const { toMoment, toPicker, fromPicker, getLocaleText } = usePickerAdapter();
 
-class CustomDatePicker extends Component<CustomDatePickerProps, CustomDatePickerState> {
-  static defaultProps: Partial<CustomDatePickerProps> = {
-    setId: undefined,
-    date: '',
-    incomingFormat: filterFormat,
-    id: '',
-    label: '',
-    error: '',
-    helperText: '',
-    minDate: '',
-    maxDate: '',
-    margin: 'normal',
-    required: true,
-    fullWidth: true,
-    darkTheme: false,
-    disableToolbar: false
-  };
+  const parsedDate = toMoment(date, incomingFormat);
+  const dateKey = parsedDate ? parsedDate.format(defaultFormat) : String(date || '');
+  const min = toMoment(minDate, incomingFormat) || toMoment(defaultMinDate, defaultFormat);
+  const max = toMoment(maxDate, incomingFormat);
+  const minError = () => t('MinDateError', { date: min?.format(defaultFormat) });
+  const maxError = () => t('MaxDateError', { date: max?.format(defaultFormat) });
 
-  constructor(props: CustomDatePickerProps) {
-    super(props);
+  // The field keeps what is typed; only a changed `date` prop replaces it.
+  const [value, setValue] = React.useState(() => toPicker(date, incomingFormat));
+  const [inputError, setInputError] = React.useState('');
+  const [shownKey, setShownKey] = React.useState(dateKey);
 
-    const { date, incomingFormat, error, minDate, maxDate } = props;
-
-    this.state = {
-      date: date ? moment(date, incomingFormat) : today(),
-      dateText: date ? this.getIncomingDate(date) : '',
-      error: (error as string) || '',
-      minDate: minDate ? this.getIncomingDate(minDate) : defaultMinDate.format(defaultFormat),
-      maxDate: maxDate ? this.getIncomingDate(maxDate) : null,
-      open: false,
-      opening: false
-    };
+  if (dateKey !== shownKey) {
+    setShownKey(dateKey);
+    setValue(toPicker(date, incomingFormat));
+    setInputError('');
   }
 
-  getIncomingDate = (date: Date | string | Record<string, unknown>) => {
-    const { incomingFormat } = this.props;
-    return moment(date as string, incomingFormat).format(defaultFormat);
+  const getDateError = () => {
+    if (!date) {
+      if (!error) return '';
+      return typeof error === 'string' ? error : helperText;
+    }
+    if (!parsedDate) return t('FormatError');
+    if (parsedDate.isBefore(min, 'day')) return minError();
+    if (max && parsedDate.isAfter(max, 'day')) return maxError();
+    return '';
   };
 
-  onChange = (date: Moment | null) => {
-    const { onChange, incomingFormat } = this.props;
-    const dateText = date ? date.format(defaultFormat) : '';
-    const dateTextFormatted = date ? date.format(incomingFormat) : '';
+  const shownError = inputError || getDateError();
 
-    this.setState(
-      {
-        date: date as Moment,
-        dateText
-      },
-      () => onChange(dateTextFormatted)
-    );
-  };
+  const handleChange = (
+    newValue: PickerValidDate | null,
+    { validationError }: PickerChangeHandlerContext<DateValidationError>,
+  ) => {
+    setValue(newValue);
 
-  handleDelete = () => {
-    const { onChange } = this.props;
-
-    this.setState(
-      {
-        dateText: '',
-        error: ''
-      },
-      () => {
-        onChange('');
-      }
-    );
-  };
-
-  validateDate = (value: string, update?: boolean) => {
-    const { t, onChange, required } = this.props;
-    const { minDate, maxDate } = this.state;
-    const isValid = moment(value, defaultFormat, true).isValid();
-
-    let error = '';
-
-    if ((required && !isValid) || (!required && value && !isValid)) {
-      error = t('FormatError');
-    } else if (isValid) {
-      if (moment(value, defaultFormat).toDate() < moment(minDate, defaultFormat).toDate()) {
-        error = t('MinDateError', { date: minDate });
-      } else if (moment(value, defaultFormat).toDate() > moment(maxDate as string, defaultFormat).toDate()) {
-        error = t('MaxDateError', { date: maxDate });
-      } else if (update) {
-        this.onChange(moment(value, defaultFormat));
-      }
+    if (!newValue) {
+      setInputError('');
+      onChange('');
+      return;
     }
 
-    if (!value.length && update) {
-      onChange(value);
-    }
+    const picked = fromPicker(newValue);
 
-    this.setState({
-      dateText: value,
-      error
-    });
-  };
-
-  onInputChange = ({ target: { value } }: { target: { value: string } }) => this.validateDate(value, true);
-
-  componentWillReceiveProps = (nextProps: CustomDatePickerProps) => {
-    const { date, minDate, maxDate, error, helperText, incomingFormat } = nextProps;
-
-    this.setState({
-      date: moment(date || new Date(), incomingFormat),
-      minDate: minDate ? this.getIncomingDate(minDate) : defaultMinDate.format(defaultFormat),
-      maxDate: maxDate ? this.getIncomingDate(maxDate) : null
-    });
-
-    if ((date as string).length > 0) {
-      this.validateDate(this.getIncomingDate(date as string));
-    } else if (error) {
-      this.setState({ error: (typeof error === 'string' ? error : helperText) as string });
+    if (!picked.isValid() || validationError === 'invalidDate') {
+      setInputError(t('FormatError'));
+    } else if (validationError === 'minDate') {
+      setInputError(minError());
+    } else if (validationError === 'maxDate' && max) {
+      setInputError(maxError());
     } else {
-      this.setState({ dateText: '' });
+      setInputError('');
+      onChange(picked.format(incomingFormat));
     }
   };
 
-  checkLabelDate = () => {
-    const { t } = this.props;
-    const { date } = this.state;
-
-    if (moment(date).format(defaultFormat) === moment().format(defaultFormat)) {
-      return t('ChooseLabelData');
-    }
-
-    return t('LabelData', {
-      date: moment(date).format(defaultFormat)
-    });
+  const disableDate = (day: PickerValidDate) => {
+    const text = fromPicker(day).format(defaultFormat);
+    if (allowedDays?.length) return !allowedDays.includes(text);
+    return !!disabledDays?.includes(text);
   };
 
-  handleClosePicker = () => this.setState({ open: false, opening: false });
+  const pickerId = setId ? setId(`date-picker ${id}`) : setComponentsId('date-picker')(` ${id} `);
 
-  disableDate = (day: Moment) => {
-    const { allowedDays, disabledDays } = this.props;
-    if (allowedDays && (allowedDays || []).length) {
-      return !allowedDays.includes(day.format('DD.MM.YYYY'));
-    }
-    if (disabledDays && (disabledDays || []).length) {
-      return disabledDays.includes(day.format('DD.MM.YYYY'));
-    }
-  };
-
-  handleOpenPicker = () => {
-    this.setState({ open: true }, () => this.onOpen());
-  };
-
-  onOpen = () => {
-    const { minDate } = this.state;
-
-    if (minDate) {
-      setTimeout(() => {
-        this.setState({ opening: true });
-      }, 100);
-    }
-  };
-
-  getPickerValue = () => {
-    const { value } = this.props;
-    const { date, opening } = this.state;
-
-    if (opening) {
-      return null;
-    }
-
-    if (value) {
-      return date;
-    }
-
-    return null;
-  };
-
-  renderInput = (params: Record<string, unknown>) => {
-    const { classes, darkTheme, t, helperText } = this.props;
-    const { dateText, error } = this.state;
-    return (
-      <TextField
-        {...params}
-        variant={darkTheme ? 'outlined' : 'standard'}
-        classes={{
-          root: classNames({
-            [classes.focuses]: darkTheme,
-            [classes.labelText]: true
-          })
-        }}
-        inputProps={{
-          ...(params.inputProps as Record<string, unknown>),
-          placeholder: t('Mask')
-        }}
-        error={!!error}
-        helperText={typeof error === 'string' && !!error ? error : helperText}
-        InputProps={{
-          endAdornment:
-            dateText && dateText.length ? (
-              <IconButton
-                onClick={this.handleDelete}
-                className={classNames({
-                  [classes.deleteIconBtn]: true
-                })}
-                aria-label={t('ClearInputBtn')}
-                tabIndex={0}
-                size="large"
-              >
-                <ClearIcon />
-              </IconButton>
-            ) : (
-              <IconButton
-                onClick={this.handleOpenPicker}
-                className={classNames({
-                  [classes.deleteIconBtn]: true
-                })}
-                tabIndex={0}
-                size="large"
-                aria-label={t('ChooseLabelData')}
-              >
-                <EventIcon />
-              </IconButton>
-            )
+  return (
+    <div
+      className={classNames({
+        [classes.dateContainerWrapperDark]: darkTheme,
+      })}
+    >
+      <DesktopDatePicker
+        label={label || t('Label')}
+        format={defaultFormat}
+        value={value}
+        onChange={handleChange}
+        minDate={toPicker(min, defaultFormat) ?? undefined}
+        maxDate={toPicker(max, defaultFormat) ?? undefined}
+        shouldDisableDate={disableDate}
+        disableHighlightToday={true}
+        localeText={getLocaleText(defaultFormat)}
+        slotProps={{
+          field: { clearable: true },
+          clearButton: { 'aria-label': t('ClearInputBtn'), title: t('ClearInputBtn') },
+          textField: {
+            id: pickerId,
+            variant: darkTheme ? 'outlined' : 'standard',
+            margin,
+            fullWidth,
+            error: !!shownError || !!error,
+            helperText: shownError || helperText,
+            className: classNames(classes.dateContainer, classes.labelText, {
+              [classes.darkThemeLabel]: darkTheme,
+              [classes.dateContainerDark]: darkTheme,
+              [classes.errorIcon]: !!error,
+            }),
+            ...(darkTheme ? { InputProps: { className: classes.underlineThemeLabel } } : {}),
+          },
         }}
       />
-    );
-  };
-
-  render = () => {
-    const {
-      t,
-      classes,
-      label,
-      id,
-      helperText,
-      margin,
-      fullWidth,
-      darkTheme,
-      disableToolbar,
-      setId,
-      error: errorProps
-    } = this.props;
-
-    const { dateText, error, minDate, maxDate, open } = this.state;
-
-    const pickerId = setId ? setId(`date-picker ${id}`) : setComponentsId('date-picker')(` ${id} `);
-
-    const dateLimits: { minDate?: Moment; maxDate?: Moment } = {};
-
-    if (minDate) {
-      dateLimits.minDate = moment(minDate, defaultFormat);
-    }
-
-    if (maxDate) {
-      dateLimits.maxDate = moment(maxDate, defaultFormat);
-    }
-
-    return (
-      <div
-        className={classNames({
-          [classes.dateContainerWrapperDark]: !!darkTheme
-        })}
-      >
-        <DesktopDatePicker
-          {...dateLimits}
-          open={open}
-          className={classNames({
-            [classes.dateContainer]: true,
-            [classes.darkThemeLabel]: !!darkTheme,
-            [classes.dateContainerDark]: !!darkTheme,
-            [classes.errorIcon]: !!errorProps
-          })}
-          fullWidth={fullWidth}
-          label={label || t('Label')}
-          margin={margin}
-          format={defaultFormat}
-          cancelLabel={t('Cancel')}
-          helperText={typeof error === 'string' && !!error ? error : helperText}
-          onChange={this.onChange}
-          value={this.getPickerValue()}
-          onOpen={this.onOpen}
-          error={!!error}
-          keyboard={true}
-          autoOk={true}
-          disableToolbar={disableToolbar}
-          id={pickerId}
-          inputFormat={defaultFormat}
-          InputProps={{
-            value: dateText,
-            onChange: this.onInputChange,
-            classes: {
-              underline: classNames({
-                [classes.underlineThemeLabel]: !!darkTheme
-              })
-            }
-          }}
-          inputProps={{
-            tabIndex: '0',
-            role: 'textbox',
-            'aria-label': this.checkLabelDate()
-          }}
-          leftArrowButtonProps={{
-            'aria-label': t('BtnPrevMonth')
-          }}
-          rightArrowButtonProps={{
-            'aria-label': t('BtnNextMonth')
-          }}
-          disableHighlightToday={true}
-          renderInput={this.renderInput}
-          onClose={this.handleClosePicker}
-          shouldDisableDate={this.disableDate}
-        />
-      </div>
-    );
-  };
-}
+    </div>
+  );
+};
 
 const styled = withStyles(styles)(CustomDatePicker as never);
 
