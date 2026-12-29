@@ -740,7 +740,8 @@ export default class RegistersController extends Controller {
     let upload: ImportUpload | undefined;
     try {
       upload = await receiveImportUpload(req, { maxBytes: parseUploadLimit(this.config.server.maxBulkBodySize) });
-      this.responseData(res, await this.registerStreamImportBusiness.import(upload, { clearRecords: !!clearRecords, user }));
+      const options = { clearRecords: !!clearRecords, user, accessInfo: req.accessInfo };
+      this.responseData(res, await this.registerStreamImportBusiness.import(upload, options));
     } catch (error) {
       const status = error.httpStatusCode ?? 500;
       // The rest of an unread body would hold up the next request of the connection.

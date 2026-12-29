@@ -59,10 +59,18 @@ describe('Register stream export and import', () => {
     ),
   });
 
-  /** Records without what differs between two encryptions of one value. */
+  /** The import takes these from the request, not from the file. */
+  const restorableMeta = (meta: unknown) =>
+    Object.fromEntries(Object.entries(meta).filter(([name]) => !['user', 'person', 'historyMeta'].includes(name)));
+
+  /** Records without what differs between two encryptions of one value, and without what the import does not restore. */
   const comparable = async (current: Snapshot) => ({
     ...current,
-    records: current.records.map((record) => (record.is_encrypted ? { ...record, data: 'encrypted' } : record)),
+    records: current.records.map((record) => ({
+      ...record,
+      meta: restorableMeta(record.meta),
+      ...(record.is_encrypted ? { data: 'encrypted' } : {}),
+    })),
   });
 
   const wipe = async () => {
@@ -423,6 +431,122 @@ describe('Register stream export and import', () => {
       ]);
       expect(answer.clearRecordsSkipped).toBe(true);
       expect((await snapshot()).records).toEqual(before.records);
+    });
+  });
+
+  describe('identity of the writes', () => {
+    const header = Buffer.from(JSON.stringify({ userId: 'real-user', userName: 'Real Name' })).toString('base64');
+    const person = { id: 'real-user', name: 'Real Name' };
+    const historyMeta = { accessInfo: { userId: 'real-user', userName: 'Real Name', assertedBy: 'test' } };
+    const forged = {
+      person: { id: 'forged-user', name: 'Forged Name' },
+      historyMeta: { accessInfo: { userId: 'forged-user', userName: 'Forged Name', assertedBy: 'forged-service' } },
+    };
+    const createdId = recordId(10);
+    let ids: { first: string; second: string; secret: string };
+    let file: string;
+
+    beforeEach(async () => {
+      await wipe();
+      ids = await fill();
+      const exported = await exportFile();
+      const structure = JSON.parse(exported.slice(0, exported.indexOf(REGISTER_SEPARATOR)));
+      // `first` is updated, `createdId` is created, the other records of the register are not in the file.
+      const shared = { registerId: REGISTER_ID, keyId: parentKeyId, data: { f: 'new' }, meta: { ...forged, other: 'kept' }, ...forged };
+      file = fileOf(structure, [
+        { id: ids.first, ...shared },
+        { id: createdId, ...shared },
+      ]);
+      await h.getDb().query('DELETE FROM history WHERE register_id = :registerId', { replacements: { registerId: REGISTER_ID } });
+    }, 30000);
+
+    afterEach(() => {
+      h.getConfig().auth.trustedCallers = ['test'];
+    });
+
+    const importWithHeader = async (query = ''): Promise<Answer> => (await send(file, query).set('access-info', header).expect(200)).body.data;
+
+    const storedMeta = async (id: string) =>
+      (await select<{ meta: Record<string, unknown> }>('SELECT meta FROM records WHERE id = :id', { id }))[0].meta;
+
+    const historyRows = (id: string, operation: string) =>
+      select<{ person: object; meta: object }>(
+        'SELECT person, meta FROM history WHERE record_id = :id AND operation = :operation ORDER BY created_at DESC',
+        { id, operation },
+      );
+
+    const expectNothingForged = async () => {
+      const stored = [
+        ...(await select('SELECT meta FROM records WHERE register_id = :registerId', { registerId: REGISTER_ID })),
+        ...(await select('SELECT person, meta FROM history WHERE register_id = :registerId', { registerId: REGISTER_ID })),
+      ];
+      expect(JSON.stringify(stored)).not.toMatch(/forged/i);
+    };
+
+    const expectWithoutIdentity = async () => {
+      for (const [id, operation] of [
+        [ids.first, 'update'],
+        [createdId, 'create'],
+      ]) {
+        const meta = await storedMeta(id);
+        expect(meta).not.toHaveProperty('person');
+        expect(meta.historyMeta).toEqual({ accessInfo: {} });
+        expect((await historyRows(id, operation))[0]).toEqual({ person: { id: null, name: null }, meta: { accessInfo: {} } });
+      }
+      await expectNothingForged();
+    };
+
+    it('stores the person and access info of the request, not of the file', async () => {
+      const answer = await importWithHeader();
+
+      expectNoFailures(answer);
+      expect(answer.updated.records).toEqual([ids.first]);
+      expect(answer.created.records).toEqual([createdId]);
+      for (const [id, operation] of [
+        [ids.first, 'update'],
+        [createdId, 'create'],
+      ]) {
+        expect(await storedMeta(id)).toEqual(expect.objectContaining({ person, historyMeta, other: 'kept' }));
+        expect((await historyRows(id, operation))[0]).toEqual({ person, meta: historyMeta });
+      }
+      await expectNothingForged();
+    });
+
+    it('records the person of the request for a deletion', async () => {
+      const answer = await importWithHeader('?clear_records=true');
+
+      expect(answer.deleted.records.sort()).toEqual([ids.second, ids.secret].sort());
+      expect(await historyRows(ids.second, 'delete')).toEqual([{ person, meta: historyMeta }]);
+    });
+
+    it('stores no identity without access info', async () => {
+      expectNoFailures(await importFile(file));
+
+      await expectWithoutIdentity();
+    });
+
+    it('ignores the access info of an untrusted caller', async () => {
+      h.getConfig().auth.trustedCallers = [];
+
+      expectNoFailures(await importWithHeader());
+
+      await expectWithoutIdentity();
+    });
+
+    it('restores the other meta fields of a record', async () => {
+      await h.getDb().query('UPDATE records SET meta = CAST(CAST(meta AS jsonb) || CAST(:extra AS jsonb) AS json) WHERE id = :id', {
+        replacements: { extra: JSON.stringify({ source: { system: 'a' }, tags: ['b'] }), id: ids.first },
+      });
+      await h.clearRedisCache();
+      const exported = await exportFile();
+      const before = await storedMeta(ids.first);
+      await wipe();
+
+      expectNoFailures(await importFile(exported));
+
+      const after = await storedMeta(ids.first);
+      expect(after).toEqual(expect.objectContaining({ source: { system: 'a' }, tags: ['b'] }));
+      expect(restorableMeta(after)).toEqual(restorableMeta(before));
     });
   });
 

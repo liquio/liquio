@@ -297,19 +297,20 @@ describe('RegistersController.streamExport', () => {
 });
 
 describe('RegistersController.streamImport', () => {
-  const run = async (importResult: () => Promise<object>) => {
+  const run = async (importResult: () => Promise<object>, accessInfo?: object) => {
     const close = jest.fn().mockResolvedValue(undefined);
     jest.mocked(receiveImportUpload).mockResolvedValue({ read: jest.fn(), close });
     const save = jest.fn();
+    const importUpload = jest.fn(importResult);
     const controller: RegistersController = Object.create(RegistersController.prototype);
     Object.assign(controller, {
       config: { server: {}, log: {} },
       log: { save },
-      registerStreamImportBusiness: { import: jest.fn(importResult) },
+      registerStreamImportBusiness: { import: importUpload },
     });
     const app = express();
     app.post('/', (req: Request, res: Response) => {
-      Object.assign(req, { auth: { user: 'tester' } });
+      Object.assign(req, { auth: { user: 'tester' }, accessInfo });
       return controller.streamImport(req, res);
     });
     const server = app.listen(0, '127.0.0.1');
@@ -323,7 +324,7 @@ describe('RegistersController.streamImport', () => {
         request.on('error', reject);
         request.end('file');
       });
-      return { ...answer, close, save };
+      return { ...answer, close, save, importUpload };
     } finally {
       server.close();
     }
@@ -334,6 +335,12 @@ describe('RegistersController.streamImport', () => {
     expect(status).toBe(200);
     expect(JSON.parse(body)).toEqual({ data: { clearRecordsSkipped: false } });
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes the access info of the request to the import', async () => {
+    const accessInfo = { userId: 'u1', userName: 'User One', assertedBy: 'tester' };
+    const { importUpload } = await run(async () => ({}), accessInfo);
+    expect(importUpload).toHaveBeenCalledWith(expect.anything(), { clearRecords: false, user: 'tester', accessInfo });
   });
 
   it('closes the upload after a damaged file', async () => {

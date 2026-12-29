@@ -1,3 +1,5 @@
+import { types } from 'node:util';
+
 import { Sandbox } from '@liquio/back-core';
 
 import KeyModel from '../models/key';
@@ -57,7 +59,18 @@ export class StreamImportRegisterError extends PublicError {
 type RegisterInput = Parameters<RegisterModel['create']>[0];
 type KeyInput = Parameters<KeyModel['create']>[0];
 type RecordInput = Parameters<RecordModel['create']>[0];
-type FileRecord = RecordInput & { meta?: { person?: RecordInput['person']; historyMeta?: unknown } };
+
+interface AccessInfo {
+  userId?: string;
+  userName?: string;
+  assertedBy?: string;
+}
+
+/** Who the written records are attributed to: always the caller of the request, never the file. */
+interface Identity {
+  person?: { id?: string; name?: string };
+  historyMeta: { accessInfo: AccessInfo };
+}
 
 interface FileKey {
   id?: number;
@@ -80,7 +93,15 @@ interface SavedKey {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+/** What may be logged about an error: its texts can quote record data. */
+function describeError(error: unknown): { error?: string; code?: string } {
+  // Errors of the sandbox come from another realm and fail `instanceof`.
+  if (!(error instanceof Error) && !types.isNativeError(error)) return {};
+  const { original } = error as Error & { original?: { code?: unknown } };
+  const code = original?.code;
+  // Only an SQLSTATE: other codes are not from the database.
+  return { error: error.name, ...(typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) ? { code } : {}) };
+}
 
 function readId(value: unknown, name: string): number | undefined {
   if (value === undefined || value === null) return undefined;
@@ -126,8 +147,18 @@ export class RegisterStreamImportBusiness extends Business {
     return RegisterStreamImportBusiness.singleton;
   }
 
-  /** Throws an error with httpStatusCode when nothing was saved. Failures of single keys and records are in the result. Does not close `upload`. */
-  async import(upload: ImportUpload, { clearRecords, user }: { clearRecords: boolean; user: string }): Promise<StreamImportResult> {
+  /**
+   * Throws an error with httpStatusCode when nothing was saved. Failures of single keys and records are in the result. Does not close `upload`.
+   * `accessInfo` is `req.accessInfo`: set by the auth controller for trusted callers only, `assertedBy` included.
+   */
+  async import(
+    upload: ImportUpload,
+    { clearRecords, user, accessInfo }: { clearRecords: boolean; user: string; accessInfo?: AccessInfo },
+  ): Promise<StreamImportResult> {
+    const identity: Identity = {
+      person: accessInfo && { id: accessInfo.userId, name: accessInfo.userName },
+      historyMeta: { accessInfo: accessInfo ?? {} },
+    };
     const file = await this.checkFile(upload);
     const result: StreamImportResult = {
       created: { registers: [], keys: [], records: [] },
@@ -139,12 +170,12 @@ export class RegisterStreamImportBusiness extends Business {
 
     const registerId = await this.saveRegister(file.register, user, result);
     const keys = await this.saveKeys(file.keys, registerId, user, result);
-    await this.saveRecords(upload, keys, registerId, user, result);
+    await this.saveRecords(upload, keys, registerId, user, identity, result);
 
     if (clearRecords) {
       // A reduced file lacks what its exporter could not see. A file without records may be a structure-only export; after a failure the database may hold what the file has not restored.
       result.clearRecordsSkipped = file.isReduced || !file.recordsCount || result.failed.keys.length > 0 || result.failed.records.length > 0;
-      if (!result.clearRecordsSkipped) await this.deleteOtherRecords(keys, user, result);
+      if (!result.clearRecordsSkipped) await this.deleteOtherRecords(keys, user, identity, result);
     }
 
     return result;
@@ -236,7 +267,7 @@ export class RegisterStreamImportBusiness extends Business {
       result.created.registers.push(createdId);
       return createdId;
     } catch (error) {
-      this.log.save('stream-import-register-error', { registerId: id, error: errorMessage(error) });
+      this.log.save('stream-import-register-error', { registerId: id, ...describeError(error) });
       throw new StreamImportRegisterError();
     }
   }
@@ -267,7 +298,7 @@ export class RegisterStreamImportBusiness extends Business {
         (existing ? result.updated : result.created).keys.push(savedId);
         saved.set(savedId, { id: savedId, isEncrypted: !!data.isEncrypted, toSearchString: data.toSearchString });
       } catch (error) {
-        this.log.save('stream-import-key-error', { keyId: id, error: errorMessage(error) });
+        this.log.save('stream-import-key-error', { keyId: id, ...describeError(error) });
         fail(KEY_MESSAGES.save);
       }
     }
@@ -280,12 +311,13 @@ export class RegisterStreamImportBusiness extends Business {
     keys: Map<number, SavedKey>,
     registerId: number,
     user: string,
+    { person, historyMeta }: Identity,
     result: StreamImportResult,
   ): Promise<void> {
     for await (const item of readRegisterStream(upload.read())) {
       if (item.type !== 'record') continue;
 
-      const record = item.value as FileRecord; // Parsed JSON; the database validates the values.
+      const record = item.value as RecordInput; // Parsed JSON; the database validates the values.
       const id = record.id === undefined || record.id === null ? undefined : String(record.id);
       const keyId = Number(record.keyId);
       const fail = (message: string) => result.failed.records.push({ id: id ?? null, keyId, operation: 'save', message });
@@ -313,17 +345,17 @@ export class RegisterStreamImportBusiness extends Business {
           allowTokens,
           signature,
           ...this.calculateSearchStrings(key, data, id),
-          person: record.meta?.person,
+          person,
           isEncrypted: key.isEncrypted,
           user,
         };
-        const historyMeta = record.meta?.historyMeta;
+        // The model puts `person` and `historyMeta` over those of the file's `meta`.
         const saved = existing
-          ? await this.recordModel.update(id, values, true, historyMeta as Parameters<RecordModel['update']>[3])
+          ? await this.recordModel.update(id, values, true, historyMeta)
           : await this.recordModel.create({ ...values, id }, true, historyMeta);
         (existing ? result.updated : result.created).records.push(saved.data.id);
       } catch (error) {
-        this.log.save('stream-import-record-error', { recordId: id, keyId, error: errorMessage(error) });
+        this.log.save('stream-import-record-error', { recordId: id, keyId, ...describeError(error) });
         fail(RECORD_MESSAGES.save);
       }
     }
@@ -337,19 +369,24 @@ export class RegisterStreamImportBusiness extends Business {
         values = Array.isArray(calculated) ? calculated : [calculated];
       }
     } catch (error) {
-      this.log.save('stream-import-search-string-error', { recordId, keyId: key.id, error: errorMessage(error) });
+      this.log.save('stream-import-search-string-error', { recordId, keyId: key.id, ...describeError(error) });
     }
     // `null`, not `undefined`: the model keeps the stored value of an `undefined` field.
     const [searchString, searchString2, searchString3] = [0, 1, 2].map((index) => (values[index] ?? null) as string | null);
     return { searchString, searchString2, searchString3 };
   }
 
-  private async deleteOtherRecords(keys: Map<number, SavedKey>, user: string, result: StreamImportResult): Promise<void> {
+  private async deleteOtherRecords(
+    keys: Map<number, SavedKey>,
+    user: string,
+    { person, historyMeta }: Identity,
+    result: StreamImportResult,
+  ): Promise<void> {
     const imported = new Set([...result.created.records, ...result.updated.records]);
 
     for (const keyId of keys.keys()) {
       const fail = (id: string | null, error: unknown) => {
-        this.log.save('stream-import-delete-error', { recordId: id, keyId, error: errorMessage(error) });
+        this.log.save('stream-import-delete-error', { recordId: id, keyId, ...describeError(error) });
         result.failed.records.push({ id, keyId, operation: 'delete', message: RECORD_MESSAGES.delete });
       };
 
@@ -365,7 +402,7 @@ export class RegisterStreamImportBusiness extends Business {
       for (const id of ids) {
         if (imported.has(id)) continue;
         try {
-          await this.recordModel.delete(id, user);
+          await this.recordModel.delete(id, user, person, historyMeta);
           result.deleted.records.push(id);
         } catch (error) {
           fail(id, error);

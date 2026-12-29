@@ -52,7 +52,8 @@ const setup = () => {
   const business: RegisterStreamImportBusiness = Object.create(RegisterStreamImportBusiness.prototype);
   Object.assign(business, { log, registerModel, keyModel, recordModel, sandbox });
 
-  const run = (text: string, clearRecords = false) => business.import(uploadOf(text), { clearRecords, user: 'tester' });
+  const run = (text: string, clearRecords = false, accessInfo?: { userId: string; userName: string; assertedBy: string }) =>
+    business.import(uploadOf(text), { clearRecords, user: 'tester', accessInfo });
   const writes = [
     registerModel.create,
     registerModel.update,
@@ -122,7 +123,7 @@ describe('RegisterStreamImportBusiness', () => {
     const result = await run(fileOf([key(10, { isEncrypted: true })], [record('r1')]));
 
     expect(result.updated.keys).toEqual([10]);
-    expect(recordModel.create).toHaveBeenCalledWith(expect.objectContaining({ isEncrypted: true }), true, undefined);
+    expect(recordModel.create).toHaveBeenCalledWith(expect.objectContaining({ isEncrypted: true }), true, { accessInfo: {} });
   });
 
   it('keeps the encryption state when the file does not have it', async () => {
@@ -178,14 +179,12 @@ describe('RegisterStreamImportBusiness', () => {
 
     const result = await run(fileOf([key(10)], [record('r1')]));
 
-    expect(recordModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({ searchString: null, searchString2: null, searchString3: null }),
-      true,
-      undefined,
-    );
+    expect(recordModel.create).toHaveBeenCalledWith(expect.objectContaining({ searchString: null, searchString2: null, searchString3: null }), true, {
+      accessInfo: {},
+    });
     expect(result.created.records).toEqual(['r1']);
     expect(result.failed.records).toEqual([]);
-    expect(log.save.mock.calls).toEqual([['stream-import-search-string-error', { recordId: 'r1', keyId: 10, error: 'bad function' }]]);
+    expect(log.save.mock.calls).toEqual([['stream-import-search-string-error', { recordId: 'r1', keyId: 10, error: 'Error' }]]);
   });
 
   it('lists a record that could not be deleted and deletes the others', async () => {
@@ -261,12 +260,74 @@ describe('RegisterStreamImportBusiness', () => {
     expect(keyModel.create).not.toHaveBeenCalled();
   });
 
-  it('logs IDs and messages only', async () => {
-    const { run, recordModel, log } = setup();
-    recordModel.create.mockRejectedValueOnce(Object.assign(new Error('Validation error'), { errors: [{ value: 'value-r1' }] }));
+  it('passes the person and access info of the request to create, update and delete, not those of the file', async () => {
+    const { run, recordModel } = setup();
+    recordModel.model.findByPk.mockImplementation(async (id: string) => (id === 'r2' ? { register_id: 1, key_id: 10 } : null));
+    recordModel.getByKeyId.mockResolvedValue({ data: [{ id: 'old' }] });
+    const forged = { person: { id: 'forged' }, historyMeta: { accessInfo: { userId: 'forged' } } };
+    const accessInfo = { userId: 'u1', userName: 'User One', assertedBy: 'tester' };
+    const person = { id: 'u1', name: 'User One' };
 
-    await run(fileOf([key(10)], [record('r1')]));
+    await run(fileOf([key(10)], [record('r1', 10, { meta: forged, ...forged }), record('r2', 10, { meta: forged })]), true, accessInfo);
 
-    expect(log.save.mock.calls).toEqual([['stream-import-record-error', { recordId: 'r1', keyId: 10, error: 'Validation error' }]]);
+    expect(recordModel.create).toHaveBeenCalledWith(expect.objectContaining({ person }), true, { accessInfo });
+    expect(recordModel.update).toHaveBeenCalledWith('r2', expect.objectContaining({ person }), true, { accessInfo });
+    expect(recordModel.delete).toHaveBeenCalledWith('old', 'tester', person, { accessInfo });
+  });
+
+  type Mocks = ReturnType<typeof setup>;
+
+  const secret = 'value-r1';
+  const databaseError = () =>
+    Object.assign(new Error(`invalid input ${secret}`), {
+      name: 'SequelizeDatabaseError',
+      errors: [{ value: secret }],
+      sql: `INSERT ${secret}`,
+      parameters: [secret],
+      original: Object.assign(new Error(secret), { code: '22P02', detail: secret }),
+    });
+
+  const logCases: [string, (mocks: Mocks, error: unknown) => void, object][] = [
+    ['register', ({ registerModel }, error) => registerModel.create.mockRejectedValue(error), { registerId: 1 }],
+    ['key', ({ keyModel }, error) => keyModel.create.mockRejectedValue(error), { keyId: 10 }],
+    ['record', ({ recordModel }, error) => recordModel.create.mockRejectedValue(error), { recordId: 'r1', keyId: 10 }],
+    [
+      'search-string',
+      ({ sandbox }, error) =>
+        sandbox.evalWithArgs.mockImplementation(() => {
+          throw error;
+        }),
+      { recordId: 'r1', keyId: 10 },
+    ],
+    [
+      'delete',
+      ({ recordModel }, error) => {
+        recordModel.getByKeyId.mockResolvedValue({ data: [{ id: 'old' }] });
+        recordModel.delete.mockRejectedValue(error);
+      },
+      { recordId: 'old', keyId: 10 },
+    ],
+  ];
+
+  const logOf = async (arrange: (mocks: Mocks, error: unknown) => void, error: unknown) => {
+    const mocks = setup();
+    arrange(mocks, error);
+    // A refused register rejects the import; the log is what is checked here.
+    await mocks.run(fileOf([key(10)], [record('r1')]), true).catch(() => undefined);
+    return mocks.log.save.mock.calls;
+  };
+
+  it.each(logCases)('logs the IDs, name and code of a %s error, no texts', async (entry, arrange, ids) => {
+    const calls = await logOf(arrange, databaseError());
+
+    expect(calls).toContainEqual([`stream-import-${entry}-error`, { ...ids, error: 'SequelizeDatabaseError', code: '22P02' }]);
+    expect(JSON.stringify(calls)).not.toContain(secret);
+  });
+
+  it.each(logCases)('does not log a thrown %s value that is not an Error', async (entry, arrange, ids) => {
+    const calls = await logOf(arrange, `failed on ${secret}`);
+
+    expect(calls).toContainEqual([`stream-import-${entry}-error`, ids]);
+    expect(JSON.stringify(calls)).not.toContain(secret);
   });
 });

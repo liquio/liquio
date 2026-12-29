@@ -48,7 +48,7 @@ For untrusted callers `GET /records/:id` also enforces key readability (`accessM
 
 ## Stream export and import
 
-`GET /registers/:id/stream-export?with_data=true` writes a register to a file, `POST /registers/stream-import` restores it: the register, its keys (functions, parent keys, access mode, encryption) and records (data, meta, access tokens, signature). IDs are kept and search strings are calculated by the key functions. Creation and update dates and authors are not restored. A full round trip needs a caller in `auth.trustedCallers`: other callers get a reduced export.
+`GET /registers/:id/stream-export?with_data=true` writes a register to a file, `POST /registers/stream-import` restores it: the register, its keys (functions, parent keys, access mode, encryption) and records (data, meta, access tokens, signature). IDs are kept and search strings are calculated by the key functions. Creation and update dates and authors are not restored, nor are the `person` and access info of the file (`meta.person` and `meta.historyMeta` of a record). A full round trip needs a caller in `auth.trustedCallers`: other callers get a reduced export.
 
 The stream import can replace and delete data, so it is restricted:
 - with `auth.strict: true` it needs a caller in `auth.trustedCallers`. Add the services that call it to `trustedCallers` before enabling `strict`;
@@ -57,6 +57,8 @@ The stream import can replace and delete data, so it is restricted:
 The file is the register description as JSON, then each record as JSON, each after a separator, then an end mark with the number of records. The end mark of a reduced export also has `"reduced":true`, even when nothing was hidden. A file without records may hold the description alone. Send it as `multipart/form-data` or as a raw body; `application/json` is answered with 415. Files exported before the separators and the end mark were introduced (they contain `undefined`) are refused and must be exported again.
 
 The whole file is checked before anything is saved; a damaged or self-contradicting file is answered with 400. Saving is not one transaction: if the service stops halfway, import the same file again.
+
+The caller of the import is the author of what it writes. For every record it creates, updates or deletes, `person` and the access info of the history come from the `access-info` header, which is honoured only from `auth.trustedCallers`; without it they are empty.
 
 The answer lists what was `created`, `updated` and `deleted`. Keys and records that could not be saved or deleted are listed in `failed`, so check it even for status 200. With `clear_records=true`, records of the file's keys that are not in the file are deleted. Nothing is deleted when anything failed, the file has no records or it is a reduced export, and `clearRecordsSkipped` is then `true`. A reduced file still overwrites the records it holds, without the hidden fields.
 
