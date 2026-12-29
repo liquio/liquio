@@ -248,7 +248,14 @@ describe('UnitAccess Controller', () => {
     it('accepts the token issued to a Basic login', async () => {
       const issued = await ctx.app.request().post('/auth/bearer').set('Authorization', `Basic ${BASIC_RAW}`).expect(200);
 
+      expect(jsonwebtoken.decode(issued.body.data.access_token)).toMatchObject({ typ: 'service' });
       await read(issued.body.data.access_token).expect(200);
+    });
+
+    it('does not accept the service token as a user session', async () => {
+      const issued = await ctx.app.request().post('/auth/bearer').set('Authorization', `Basic ${BASIC_RAW}`).expect(200);
+
+      await ctx.app.request().get('/auth/me').set('token', issued.body.data.access_token).expect(401);
     });
   });
 

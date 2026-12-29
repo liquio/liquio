@@ -127,6 +127,8 @@ describe('AuthController', () => {
     it('should issue Bearer with jti and a fixed expiry', () => {
       const payload: any = token.decrypt(token.generateBearer('admin-api'));
 
+      expect(payload.typ).toBe('service');
+      expect(payload.user).toBe('admin-api');
       expect(payload.jti).toEqual(expect.any(String));
       expect(payload.iat).toEqual(expect.any(Number));
       expect(payload.exp - payload.iat).toBe(86400);
@@ -188,7 +190,8 @@ describe('AuthController', () => {
       };
 
       it.each([
-        ['without jti', { user: 'admin-api' }],
+        ['without typ and jti', { user: 'admin-api' }],
+        ['without typ', { user: 'admin-api', jti: 'jti-1' }],
         ['with typ service', { user: 'admin-api', typ: 'service' }],
       ])('accepts a service token %s', async (_name, payload) => {
         const next = jest.fn();
@@ -219,6 +222,30 @@ describe('AuthController', () => {
         ['a user together with authTokens', { user: 'admin-api', authTokens: {} }],
       ])('rejects %s', async (_name, payload) => {
         await expectWrongType(sign(payload));
+      });
+
+      it.each([
+        ['sign-challenge', 'sign-challenge'],
+        ['in another case', 'Service'],
+        ['empty', ''],
+        ['null', null],
+        ['a number', 1],
+      ])('rejects a user with typ %s', async (_name, typ) => {
+        await expectWrongType(sign({ user: 'admin-api', typ }));
+      });
+
+      it.each([
+        ['without user', {}],
+        ['together with userId', { user: 'admin-api', userId: 'user-1' }],
+        ['together with authTokens', { user: 'admin-api', authTokens: {} }],
+      ])('rejects typ service %s', async (_name, payload) => {
+        await expectWrongType(sign({ ...payload, typ: 'service' }));
+      });
+
+      it('does not issue user tokens with typ service', () => {
+        const userToken = token.generate({ authUserInfo: { userId: 'user-1' }, authTokens: { accessToken: 'a', refreshToken: 'r' } });
+
+        expect(token.decrypt(userToken)).not.toHaveProperty('typ');
       });
 
       it.each([

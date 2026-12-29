@@ -7,14 +7,20 @@ const DEFAULT_JWT_OPTIONS = {
   expiresIn: '1d',
 };
 
+const SERVICE_TOKEN_TYPE = 'service';
+
 export interface ServiceTokenPayload {
   user: string;
+  typ?: typeof SERVICE_TOKEN_TYPE;
   jti?: string;
 }
 
-// A service token carries a text `user` and no user session fields.
+// A service token carries a text `user` and no user session fields. Its `typ` claim, when present, names a service token.
 export function isServiceTokenPayload(payload: unknown): payload is ServiceTokenPayload {
   if (typeof payload !== 'object' || payload === null || Array.isArray(payload) || 'userId' in payload || 'authTokens' in payload) {
+    return false;
+  }
+  if ('typ' in payload && payload.typ !== SERVICE_TOKEN_TYPE) {
     return false;
   }
   return 'user' in payload && typeof payload.user === 'string' && payload.user !== '';
@@ -71,6 +77,7 @@ export class Token {
     // Define token data.
     const tokenData = {
       user: userInfo,
+      typ: SERVICE_TOKEN_TYPE,
     };
 
     // Bearer tokens are not renewable: lifetime is fixed at issue time. Optional `bearer.maxAgeSeconds` overrides the default lifetime.
