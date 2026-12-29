@@ -5,7 +5,6 @@ sidebar:
   order: 1
 ---
 
-import { Aside } from '@astrojs/starlight/components';
 import { version } from '../../../../release';
 import { payoneVersion, xroadVersion } from '../../../../plugins';
 
@@ -22,7 +21,7 @@ A [plugin](/liquio/concepts/glossary/#plugin) is an npm package that a service i
 | Package | Version | Service | What it does | Works with this release |
 | --- | --- | --- | --- | --- |
 | `@liquio/task-payone-plugin` | {payoneVersion} | `task` | Payments with the PAYONE hosted checkout. | Yes |
-| `@liquio/event-xroad-plugin` | {xroadVersion} | `event` | Sends SOAP requests to an X-Road server. | No, see [the limitation](#x-road-plugin) |
+| `@liquio/event-xroad-plugin` | {xroadVersion} | `event` | Sends SOAP requests to an X-Road server. | Yes |
 
 ## PAYONE plugin
 
@@ -31,12 +30,6 @@ The PAYONE plugin supports redirect checkout, payment status and cancel. It does
 To install it, see [Install a plugin on Kubernetes](/liquio/configuration/plugins/kubernetes/).
 
 For the payment settings, see the <a href={`https://github.com/liquio/liquio/blob/v${version}/packages/task-payone-plugin/README.md`}>README of the plugin</a>.
-
-## X-Road plugin
-
-<Aside type="caution" title="Current limitation">
-  `event` cannot load version {xroadVersion} of this plugin. The plugin is built for version 0.1 of the plugin SDK, and `event` in this release uses version 1.0. The package installs, then the log of `event` shows `plugin-load-error` with `requires @liquio/plugin-sdk ^0.1.0, host runs 1.0.0`. No setting changes this. Do not set an external service of `event` to use this plugin (`providerType` `plugin`): because the plugin is not loaded, `event` then fails to start.
-</Aside>
 
 ## Custom plugins
 
