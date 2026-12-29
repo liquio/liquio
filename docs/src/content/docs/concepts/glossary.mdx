@@ -39,7 +39,7 @@ The set of fields that a user sees and fills in. Its fields are described by a [
 
 ## Gateway
 
-A point in a [process](#process) where paths split or join. For example, a process can take one path for an approved request and another for a rejected one. The library card service has no gateway.
+A point in a [process](#process) where paths split or join. For example, a process can take one path for an approved request and another for a rejected one. The library card service has no gateway. The [second tutorial](/liquio/tutorials/bpmn-elements/) uses parallel and exclusive gateways.
 
 ## Helm chart
 
@@ -100,6 +100,10 @@ A description, written as JSON, of the fields that data can have and their types
 ## Secret
 
 A Kubernetes object that stores passwords, keys and tokens. Liquio services read their secret settings from Secrets. Back them up together with the data.
+
+## Sequence flow
+
+An arrow on a [process](#process) diagram. It joins two elements and sets which one runs next. A [gateway](#gateway) with a condition chooses one of its sequence flows.
 
 ## Service
 

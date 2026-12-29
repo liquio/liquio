@@ -1,0 +1,582 @@
+---
+title: 'Tutorial: BPMN elements'
+description: Build a service with gateways, events and a task for a group that the process makes itself.
+sidebar:
+  order: 2
+---
+
+Build the [service](/liquio/concepts/glossary/#service) **Book request** by hand. A person asks for a library book, two librarians' checks run at the same time, and only that person can confirm the pick-up, within a time limit.
+
+It takes about an hour.
+
+## What is built
+
+```text
+Start
+→ Request a book (applicant)
+→ parallel gateway ─┬─ Check the catalogue (Librarians)
+                    └─ Check the budget    (Librarians)
+→ closing gateway
+→ exclusive gateway "Approved?"
+     No (default) → notification → end "Rejected"
+     Yes          → unit event: create the group "Book pick-up"
+                  → user event: add the applicant to the group
+                  → parallel gateway
+                      ├─ Confirm pick-up (the group) → request event: save the record ──┐
+                      └─ delay, 1 hour → stop event: cancel Confirm pick-up            │
+                                       → Put the book back (Librarians) ───────────────┤
+                                                user event: remove the applicant  ←────┘
+                                                → end "Finished"
+```
+
+| Element | What it shows here |
+|---|---|
+| Parallel [gateway](/liquio/concepts/glossary/#gateway) | Two tasks run at the same time, and the process waits for both |
+| Exclusive gateway | One path is taken, by a condition |
+| [Event](/liquio/concepts/glossary/#event) of the type **notification** | The applicant gets a message |
+| Events of the types **unit** and **user** | The process makes a group and changes its members |
+| Events of the types **delay** and **stop** | A time limit, and cancelling a task |
+| Event of the type **request** | A record is saved |
+
+## Prerequisites
+
+Finish the [Quick start](/liquio/start/quick-start/) and [the first tutorial](/liquio/tutorials/first-service/). Liquio must be running, and the register `Library` must exist. The [key files](/liquio/concepts/glossary/#key-file) and their passwords are for use on a local computer only.
+
+Liquio gives each new part its own number. Write each number down when it appears. In the code on this page, replace these words with those numbers:
+
+| Word | Number |
+|---|---|
+| `REGISTER_ID` | The number of the register `Library` |
+| `KEY_ID` | The number of the key `Book requests` |
+| `LIBRARIANS_ID` | The number of the unit `Librarians` |
+| `REQUEST_TASK_ID` | The number of the task **Request a book** |
+| `CATALOGUE_TASK_ID` | The number of the task **Check the catalogue** |
+| `BUDGET_TASK_ID` | The number of the task **Check the budget** |
+| `PICKUP_TASK_ID` | The number of the task **Confirm pick-up** |
+| `UNIT_EVENT_ID` | The number of the event that creates the group |
+
+## Create the unit Librarians
+
+The librarians are a [unit](/liquio/concepts/glossary/#unit). Their tasks appear in the cabinet under **Department Tasks**. The unit **System admin** does not have this menu, so do not use it for these tasks.
+
+1. Sign in to the [admin panel](/liquio/concepts/glossary/#admin-panel) at `http://localhost:8082` with `config/admin.p12` and the password `admin`. If the cabinet is signed in as `demo`, select **Exit** there first. The admin panel opens.
+2. Open `http://localhost:8082/users/units`. The list of units appears.
+3. Select **Create**. The **Creating unit** window opens.
+4. Enter `Librarians` in **Unit Name**.
+5. Select **Save**. The page of the new unit opens.
+6. Write down the number at the end of the page address. This is `LIBRARIANS_ID`.
+7. Select **Add users**. A window with a search field opens.
+8. Search for `Admin`. The user whose name has `Admin` appears.
+9. Select the add icon in that row. Close the window. The user is in the list of the unit.
+10. Select the tab **interface**. The settings of the cabinet menu appear.
+11. Under **Tasks**, turn **Department tasks** on. The switch is on.
+12. Select **Save**. The setting is saved.
+
+## Create the register key
+
+A [register key](/liquio/concepts/glossary/#register-key) holds [records](/liquio/concepts/glossary/#record). This one is in the [register](/liquio/concepts/glossary/#register) `Library`.
+
+1. Open `http://localhost:8082/registry` and select the register `Library`. Its list of keys appears. Write down the number of the register if it is not at hand. This is `REGISTER_ID`.
+2. Select **Create**. The **Key settings** window opens.
+3. Enter `Book requests` in **Name**.
+4. Check that **Contains personal data** is on.
+5. Under **Schema**, select **Edit visual**. A code editor opens.
+6. Replace all the text with this code, then select **×**. The editor closes.
+
+   ```json
+   {
+     "type": "object",
+     "properties": {
+       "fullName": { "type": "string", "description": "Full name", "public": true },
+       "email": { "type": "string", "description": "Email", "public": true },
+       "bookTitle": { "type": "string", "description": "Book title", "public": true }
+     },
+     "required": ["fullName", "email", "bookTitle"]
+   }
+   ```
+
+7. Under **ToString function**, select **Edit javascript**, replace all the text with this code and select **×**.
+
+   ```js
+   (record) => record.data.fullName + ' (' + record.data.bookTitle + ')';
+   ```
+
+8. Under **ToSearchString function**, select **Edit javascript**, replace all the text with this code and select **×**.
+
+   ```js
+   (record) => { return [record.data.fullName, record.data.email, record.data.bookTitle]; }
+   ```
+
+9. Select **Save**. The key appears in the list.
+10. Write down the number under the name `Book requests`. This is `KEY_ID`.
+11. In the row of the key, select the **Access** icon. The **Edit access rights to the key** window opens.
+12. In **Unit**, select **Librarians**.
+13. Turn on **View**.
+14. Select **Save**. The window closes.
+
+## Build the first part of the process
+
+This part ends at the decision: the request, two checks, and the gateways around them.
+
+In all steps below, to name an element, double-click it on the diagram, type the name and select an empty place. The name appears on the diagram. To join two elements, select the connect tool in the toolbar, which has arrows as its icon, then the first element, then the second one.
+
+### Create the process and its elements
+
+1. Open `http://localhost:8082/workflow`. The list of [processes](/liquio/concepts/glossary/#process) appears.
+2. Select **Create**, enter `Book request` in **Process Name** and select **Continue**. A diagram with a start event opens.
+3. In the toolbar, select the rectangle and place it to the right of the start event. A [task](/liquio/concepts/glossary/#task) appears. Name it `Request a book`.
+4. Select the task. Write down its number from the panel on the right. This is `REQUEST_TASK_ID`.
+5. In the toolbar, select the diamond and place it to the right of the task. A gateway appears.
+6. Select the gateway. The panel shows its number and **Type**.
+7. Select the wrench icon beside the gateway. A menu of gateway types opens.
+8. Choose the parallel gateway, a diamond with a plus. The diamond shows a plus.
+9. Select the gateway again. Check that **Type** in the panel is **parallel**. If it is not, choose **parallel**.
+10. In the panel, select **Close Gateway**. A second diamond with a plus appears to the right. It is the closing gateway: it waits for all the arrows that lead to it.
+11. If an arrow joins the two diamonds directly, select it and delete it with the trash icon. The arrow disappears.
+12. Move the closing gateway further right, so there is room for two tasks.
+13. Add two tasks between the two diamonds, one above the other. Name them `Check the catalogue` and `Check the budget`.
+14. Select each of these tasks and write down its number. These are `CATALOGUE_TASK_ID` and `BUDGET_TASK_ID`.
+15. In the toolbar, select the diamond and place it to the right of the closing gateway. Name it `Approved?` and select it once, so the panel gives it a number. It stays an exclusive gateway, with **Type** set to **exclusive**.
+16. Join the elements: the start event to **Request a book**, **Request a book** to the first parallel gateway, the first parallel gateway to each check, each check to the closing gateway, and the closing gateway to **Approved?**.
+17. Select **Save** at the top right. The button becomes inactive.
+
+:::note
+Liquio runs a closing gateway only if **Close Gateway** created it. A plain second diamond with a plus does not wait for both arrows.
+:::
+
+### Add the form of the request
+
+1. Select **Request a book**. In the panel, select **Edit form**. If a visual editor appears, select the `{ }` tab.
+2. Replace all the text with this code, select **Save** in the editor, then **×**. The editor closes.
+
+   ```json
+   {
+     "title": "Request a book",
+     "type": "object",
+     "pdfRequired": false,
+     "signRequired": false,
+     "forceRedirect": true,
+     "calcTriggers": [],
+     "finalScreen": { "title": "() => `<p>Your request has been sent.</p>`", "subtitle": "  " },
+     "properties": {
+       "request": {
+         "type": "object",
+         "description": "Your request",
+         "properties": {
+           "fullName": { "type": "string", "description": "Full name" },
+           "email": { "type": "string", "description": "Email" },
+           "bookTitle": { "type": "string", "description": "Book title" }
+         },
+         "required": ["fullName", "email", "bookTitle"]
+       }
+     }
+   }
+   ```
+
+Leave **Performers and Signers** of this task as it is. By default, the person who starts the process does the task.
+
+### Add the forms of the two checks
+
+1. Select **Check the catalogue**, then **Edit form**. Replace all the text with this code, select **Save**, then **×**.
+
+   ```json
+   {
+     "title": "Check the catalogue",
+     "type": "object",
+     "pdfRequired": false,
+     "signRequired": false,
+     "forceRedirect": true,
+     "calcTriggers": [],
+     "finalScreen": { "title": "() => `<p>The check is saved.</p>`", "subtitle": "  " },
+     "properties": {
+       "check": {
+         "type": "object",
+         "description": "Catalogue check",
+         "properties": {
+           "result": {
+             "type": "string",
+             "control": "select",
+             "description": "Is the book in the catalogue?",
+             "options": [
+               { "id": "yes", "name": "Yes" },
+               { "id": "no", "name": "No" }
+             ]
+           }
+         },
+         "required": ["result"]
+       }
+     }
+   }
+   ```
+
+2. Select **Check the budget**, then **Edit form**. Replace all the text with this code, select **Save**, then **×**.
+
+   ```json
+   {
+     "title": "Check the budget",
+     "type": "object",
+     "pdfRequired": false,
+     "signRequired": false,
+     "forceRedirect": true,
+     "calcTriggers": [],
+     "finalScreen": { "title": "() => `<p>The check is saved.</p>`", "subtitle": "  " },
+     "properties": {
+       "check": {
+         "type": "object",
+         "description": "Budget check",
+         "properties": {
+           "result": {
+             "type": "string",
+             "control": "select",
+             "description": "Is there money for the loan?",
+             "options": [
+               { "id": "yes", "name": "Yes" },
+               { "id": "no", "name": "No" }
+             ]
+           }
+         },
+         "required": ["result"]
+       }
+     }
+   }
+   ```
+
+## Send the checks to the librarians
+
+**Performers and Signers** sets who does a task. All the rules in it add up, so replace the whole text and keep no earlier rule.
+
+1. Select **Check the catalogue**. In the panel, select **Performers and Signers**. A code editor opens.
+2. Replace all the text with this code, with the number in place of `LIBRARIANS_ID`, then select **×**. The editor closes.
+
+   ```json
+   [{ "performerUnits": [LIBRARIANS_ID] }]
+   ```
+
+3. Do the same for **Check the budget**.
+4. Select **Save** at the top right. The button becomes inactive.
+
+## Add the decision
+
+The [exclusive gateway](/liquio/concepts/glossary/#gateway) takes one of its outgoing arrows, which are its [sequence flows](/liquio/concepts/glossary/#sequence-flow). Liquio checks the conditions in turn and takes the first one that is true. If none is true, it takes the default branch. Here the default is **No**, so an unclear answer never approves a request.
+
+### Add the two ways out
+
+1. In the toolbar, select the circle with a double line and place it below **Approved?**. If the **Select a type:** window opens, select **notification**. Otherwise, select the circle and check that **Event Type** is **notification**. Name it `Rejected notice`.
+2. In the toolbar, select the circle with a thick line and place it beside that event. An end event appears. Name it `Rejected`.
+3. Join **Approved?** to the notification event, and the notification event to the end event.
+4. Add an intermediate event to the right of **Approved?** and choose the type **unit**. Name it `Create group`.
+5. Join **Approved?** to **Create group**.
+6. Name the arrow to the notification `No`, and the arrow to **Create group** `Yes`.
+
+### Set the condition
+
+1. Select an empty place, then select **Approved?**. The panel lists a condition for each arrow, under the names `No` and `Yes`.
+2. Select **Yes**. A code editor opens. Enter this code with the numbers in place, then select **×**.
+
+   ```js
+   (documents) => documents.find((d) => d.documentTemplateId === CATALOGUE_TASK_ID).data.check.result === 'yes' && documents.find((d) => d.documentTemplateId === BUDGET_TASK_ID).data.check.result === 'yes'
+   ```
+
+3. Do not open the editor of **No**. Its condition stays empty.
+4. In **Default branch**, choose **No**.
+5. Select **Save** at the top right. The button becomes inactive.
+
+### Set up the notification
+
+1. Select **Rejected notice**. In the panel, select **Event schema**. A code editor opens.
+2. Replace all the text with this code, with the number in place of `REQUEST_TASK_ID`, then select **×**.
+
+   ```json
+   {
+     "emailsByUserId": "(documents) => [documents.find((d) => d.documentTemplateId === REQUEST_TASK_ID).createdBy]",
+     "subject": "() => 'Book request rejected'",
+     "fullText": "() => 'Your book request was rejected.'"
+   }
+   ```
+
+3. Select **Save** at the top right. The button becomes inactive.
+
+The message goes to the person who started the process.
+
+## Make the group and add the applicant
+
+The pick-up must be open to the applicant only. The process makes a [unit](/liquio/concepts/glossary/#unit) for each request and puts the applicant in it.
+
+:::caution
+The events of the types **unit** and **user** change real access rights. Let only trusted people edit a process that has them.
+
+The user who is added comes from `createdBy`, which Liquio sets. Never take the user from a form field: an applicant could enter the number of another person. Give the group no base unit, no heads and no rights to a register, and put no personal data in its name. Adding a member of a unit also adds that person to every base unit of it.
+:::
+
+1. Select **Create group**. Check that **Event Type** is **unit**.
+2. In the panel, select **Event schema**. Replace all the text with this code and select **×**.
+
+   ```json
+   {
+     "eventUnitType": "create",
+     "name": "() => 'Book pick-up'",
+     "menuConfig": { "navigation": { "tasks": { "UnitInboxTasks": true } } }
+   }
+   ```
+
+3. Write down the number of this event from the panel. This is `UNIT_EVENT_ID`. The group gets the **Department Tasks** menu.
+4. Add an intermediate event to the right of **Create group** and choose the type **user**. Name it `Add to group`.
+5. Join **Create group** to **Add to group**.
+6. Select **Add to group**, select **Event schema**, replace all the text with this code with the numbers in place, and select **×**.
+
+   ```json
+   {
+     "eventUserType": "addMember",
+     "unitId": "(documents, events) => events.find((e) => e.eventTemplateId === UNIT_EVENT_ID).data.result.create.unitId",
+     "userId": "(documents) => documents.find((d) => d.documentTemplateId === REQUEST_TASK_ID).createdBy"
+   }
+   ```
+
+7. Select **Save** at the top right. The button becomes inactive.
+
+## Add the pick-up task
+
+After the group exists, the process splits again. This gateway has no closing gateway: the first branch to finish ends the process.
+
+1. Add a gateway to the right of **Add to group**. Change it to the parallel gateway with the wrench icon, as before. Do not select **Close Gateway**.
+2. Join **Add to group** to the gateway.
+3. Above and to the right of the gateway, add a task. Name it `Confirm pick-up`. Join the gateway to it.
+4. Select **Confirm pick-up**. Write down its number. This is `PICKUP_TASK_ID`.
+5. Select **Edit form**, replace all the text with this code, select **Save**, then **×**.
+
+   ```json
+   {
+     "title": "Confirm pick-up",
+     "type": "object",
+     "pdfRequired": false,
+     "signRequired": false,
+     "forceRedirect": true,
+     "calcTriggers": [],
+     "finalScreen": { "title": "() => `<p>The pick-up is confirmed.</p>`", "subtitle": "  " },
+     "properties": {
+       "pickup": {
+         "type": "object",
+         "description": "Pick-up",
+         "properties": {
+           "received": {
+             "type": "string",
+             "control": "select",
+             "description": "Did you get the book?",
+             "options": [{ "id": "yes", "name": "Yes, I have it" }]
+           }
+         },
+         "required": ["received"]
+       }
+     }
+   }
+   ```
+
+6. Select **Performers and Signers**. Replace all the text with this code, with the number in place of `UNIT_EVENT_ID`, and select **×**. The default rule for the applicant must not stay, because all rules add up.
+
+   ```json
+   [{ "calcPerformerUnits": "(documents, user, units, events) => events.find((e) => e.eventTemplateId === UNIT_EVENT_ID).data.result.create.unitId" }]
+   ```
+
+7. Select **Save** at the top right. The button becomes inactive.
+
+## Add the save, the time limit and the stop
+
+### Save the record
+
+1. To the right of **Confirm pick-up**, add an intermediate event of the type **request**. Name it `Save request`.
+2. Join **Confirm pick-up** to it.
+3. Select it, select **Event schema**, replace all the text with this code with the numbers in place, and select **×**.
+
+   ```json
+   {
+     "saveToRegisters": {
+       "registerId": REGISTER_ID,
+       "keyId": KEY_ID,
+       "map": {
+         "fullName": "documents.REQUEST_TASK_ID.data.request.fullName",
+         "email": "documents.REQUEST_TASK_ID.data.request.email",
+         "bookTitle": "documents.REQUEST_TASK_ID.data.request.bookTitle"
+       }
+     }
+   }
+   ```
+
+### Limit the time and cancel the task
+
+A **delay** event waits, then the process goes on. A **stop** event cancels tasks and events that are still open.
+
+1. Below **Confirm pick-up**, add an intermediate event of the type **delay**. Name it `Time limit`. Join the gateway to it.
+2. Select it, select **Event schema**, replace all the text with this code and select **×**.
+
+   ```json
+   { "delay": "1h" }
+   ```
+
+3. To the right of **Time limit**, add an intermediate event of the type **stop**. Name it `Cancel pick-up`. Join **Time limit** to it.
+4. Select it, select **Event schema**, replace all the text with this code with the number in place, and select **×**. The empty list of events means that no event is cancelled.
+
+   ```json
+   { "taskTemplateIdsFilter": [PICKUP_TASK_ID], "eventTemplateIdsFilter": [] }
+   ```
+
+5. To the right of **Cancel pick-up**, add a task. Name it `Put the book back`. Join **Cancel pick-up** to it.
+6. Select it, then **Edit form**. Replace all the text with this code, select **Save**, then **×**.
+
+   ```json
+   {
+     "title": "Put the book back",
+     "type": "object",
+     "pdfRequired": false,
+     "signRequired": false,
+     "forceRedirect": true,
+     "calcTriggers": [],
+     "finalScreen": { "title": "() => `<p>The book is back.</p>`", "subtitle": "  " },
+     "properties": {
+       "shelf": {
+         "type": "object",
+         "description": "Shelf",
+         "properties": {
+           "returned": {
+             "type": "string",
+             "control": "select",
+             "description": "Is the book back on the shelf?",
+             "options": [{ "id": "yes", "name": "Yes" }]
+           }
+         },
+         "required": ["returned"]
+       }
+     }
+   }
+   ```
+
+7. Select **Performers and Signers** of this task, replace all the text with this code, with the number in place of `LIBRARIANS_ID`, and select **×**.
+
+   ```json
+   [{ "performerUnits": [LIBRARIANS_ID] }]
+   ```
+
+8. Select **Save** at the top right. The button becomes inactive.
+
+## Remove the applicant and finish
+
+Both branches end at one event that removes the applicant from the group.
+
+1. To the right of **Save request**, add an intermediate event of the type **user**. Name it `Remove from group`.
+2. Join **Save request** to it, and join **Put the book back** to it.
+3. Select **Remove from group**, select **Event schema**, replace all the text with this code with the numbers in place, and select **×**.
+
+   ```json
+   {
+     "eventUserType": "removeMember",
+     "unitId": "(documents, events) => events.find((e) => e.eventTemplateId === UNIT_EVENT_ID).data.result.create.unitId",
+     "userId": "(documents) => documents.find((d) => d.documentTemplateId === REQUEST_TASK_ID).createdBy"
+   }
+   ```
+
+4. Add an end event to the right of it. Name it `Finished`. Join the event to it.
+5. Select an empty place on the diagram. The panel shows the process settings.
+6. Turn **Stop Process** off.
+7. Select **Save** at the top right. The button becomes inactive.
+
+## Run 1: the book is picked up
+
+To change the user in the runs, select **Exit** and sign in with the other key file. `admin` uses `config/admin.p12` with the password `admin`. `demo` uses `config/demo.p12` with the password `demo`. In the admin panel, **Exit** is in the menu under the user name.
+
+`demo` sends a request. `demo` has no **Department Tasks** yet.
+
+1. Select the user name at the top right, then **Exit**. The admin panel closes.
+2. Open `http://localhost:8081` and sign in with `config/demo.p12` and the password `demo`. The [cabinet](/liquio/concepts/glossary/#cabinet) opens, without **Department Tasks** in the menu.
+3. Select **Order service**, then **Book request**. The form opens.
+4. Enter `Jane Doe` in **Full name**, `jane.doe@example.com` in **Email** and `The Old Library` in **Book title**.
+5. Select **Finish**. **Your request has been sent.** appears.
+6. Select **Exit**. Sign in with `config/admin.p12` and the password `admin`. The cabinet opens, with **Department Tasks** in the menu.
+7. Open **Department Tasks**. Two tasks appear: **Check the catalogue** and **Check the budget**. They run at the same time.
+8. Open **Check the catalogue**, choose **Yes** and select **Finish**. The task leaves the list.
+9. Open **Check the budget**, choose **Yes** and select **Finish**. The list is empty: the closing gateway and the exclusive gateway have passed the request on, and `admin` has no **Confirm pick-up** task.
+10. Select **Exit**. Sign in as `demo`. **Department Tasks** is now in the menu. If it is not, reload the page, or sign out and in again.
+11. Open **Department Tasks**. **Confirm pick-up** is there. Open it, choose **Yes, I have it** and select **Finish**.
+12. Reload the page. **Department Tasks** is gone: the applicant was removed from the group.
+13. Select **Exit**, sign in as `admin` and open `http://localhost:8081/registry`. Select **Book requests**. The [record](/liquio/concepts/glossary/#record) with `Jane Doe` appears.
+
+## Run 2: the book is not picked up
+
+1. Sign in to the cabinet as `demo` and send a second request, as in Run 1. Use the book title `The Second Book`.
+2. Sign in as `admin` and finish both checks with **Yes**.
+3. Sign in as `demo`. Open **Department Tasks** and check that **Confirm pick-up** is there. Do not open it. Select **Exit**.
+4. Open `http://localhost:8082`, sign in as `admin`, then open `http://localhost:8082/workflow/journal`. The list of [applications](/liquio/concepts/glossary/#application) appears.
+5. Open the newest **Book request**. Its log shows the steps. The delay event is waiting.
+6. In the row of the delay, select the **Skip** icon and confirm. The delay ends now, so you do not wait an hour.
+7. The process goes on within about a minute, not at once. Wait, then reload the page until **Put the book back** appears in the log.
+8. Exit the admin panel. Sign in to the cabinet as `demo` and open **Department Tasks**. **Confirm pick-up** is gone: the **stop** event cancelled it. The menu is still there, because `demo` is still in the group.
+9. Sign in as `admin`. Open **Department Tasks**, open **Put the book back**, choose **Yes** and select **Finish**. The process ends.
+10. Sign in as `demo` again. **Department Tasks** is gone.
+11. As `admin`, open `http://localhost:8081/registry` and select **Book requests**. There is still only the record of Run 1.
+
+## Run 3: the request is rejected
+
+1. Sign in as `demo` and send a third request, with the book title `The Third Book`.
+2. Sign in as `admin`. In **Department Tasks**, finish one check with **No** and the other with **Yes**.
+3. Sign in as `demo` and open `http://localhost:8081/messages`. The message **Book request rejected** is there.
+4. Check the menu. There is no **Department Tasks**: no group was made.
+
+## Look at the log and clean up
+
+1. Exit the cabinet. Open `http://localhost:8082`, sign in as `admin`, then open `http://localhost:8082/workflow/journal`. The three requests are in the list.
+2. Open each one. Its log shows which events ran.
+3. Open `http://localhost:8082/users/units`. There are two units named **Book pick-up**, one for each approved request. They have no members.
+4. Tick both, select the delete icon and confirm. They disappear.
+
+The group limits only who can open and do the task in the cabinet. It does not hide the request from administrators, who still see it in the process log.
+
+## Other elements in short
+
+- Other event types: `process`, `meta`, `clearing` and `file`.
+- Inclusive gateway: Liquio takes all its branches and does not check conditions.
+- Two arrows out of a task or an event: only the first one is followed. To split the path, use a gateway.
+- Any end event finishes the whole process and cancels what is still open.
+
+## Troubleshooting
+
+### Nobody can open Confirm pick-up
+
+The function or the number in **Performers and Signers** is wrong. The page shows no error. It is only in the log of the `task` service. In the `liquio` directory, run:
+
+```bash
+docker compose -f compose.yaml -f compose.release.yaml logs task
+```
+
+Check `UNIT_EVENT_ID`, correct the text and send a new request.
+
+### The process waits at the closing gateway
+
+One of the two checks is still open. Finish it in **Department Tasks**.
+
+### The process stops after the checks with an error
+
+There is no message and no group, and the log of the request at `http://localhost:8082/workflow/journal` shows an error of the gateway. The condition of **Yes** could not be calculated:
+
+- A task number in the condition is wrong. Check `CATALOGUE_TASK_ID` and `BUDGET_TASK_ID`.
+- The second diamond was not made with **Close Gateway**, so the process went on after the first check.
+
+Correct the process, save it and send a new request.
+
+### The request took the No branch
+
+The condition of **Yes** was not true. Check that both checks were answered with **Yes**. If they were, check that the condition is filled in and belongs to the arrow **Yes**.
+
+### Department Tasks is missing
+
+- For `admin`, check that the user is in **Librarians** and that **Department tasks** is on in the tab **interface** of the unit. Sign out and in again.
+- For `demo`, check the `menuConfig` text of **Create group** and the number `UNIT_EVENT_ID`. Also look at the log of the request: with a wrong `UNIT_EVENT_ID` in **Add to group**, that event fails and the process stops there with an error.
+
+The [process](/liquio/concepts/glossary/#process) log at `http://localhost:8082/workflow/journal` shows the steps of each request and their errors.
+
+## Result
+
+- A [unit](/liquio/concepts/glossary/#unit) `Librarians` that checks requests.
+- A [process](/liquio/concepts/glossary/#process) with parallel and exclusive [gateways](/liquio/concepts/glossary/#gateway), joined by [sequence flows](/liquio/concepts/glossary/#sequence-flow).
+- A group that the process makes for each request, with a task that only its member can do.
+- A time limit, a stopped task and a message to the applicant.
+- A [record](/liquio/concepts/glossary/#record) for each book that was picked up.
+
+Next, read how the parts of Liquio work together in [How Liquio works](/liquio/concepts/overview/), or look up a term in the [Glossary](/liquio/concepts/glossary/).

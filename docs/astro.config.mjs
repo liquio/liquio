@@ -6,6 +6,8 @@ export default defineConfig({
   site: 'https://liquio.github.io',
   base: '/liquio',
   trailingSlash: 'always',
+  // Released versions link to the old address. Astro adds the base to the source only.
+  redirects: { '/start/first-service/': '/liquio/tutorials/first-service/' },
   // src/release.ts and src/plugins.ts read files outside docs/. Never allow '..': config/ in the repo root holds secrets.
   vite: { server: { fs: { allow: ['.', '../helm-chart', '../packages/task-payone-plugin', '../packages/event-xroad-plugin'] } } },
   integrations: [
@@ -21,7 +23,8 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/liquio/liquio' }],
       sidebar: [
         { label: 'Get started', items: [{ autogenerate: { directory: 'start' } }] },
-        { label: 'Deploy', items: [{ autogenerate: { directory: 'deploy' } }] },
+        { label: 'Tutorials', items: [{ autogenerate: { directory: 'tutorials' } }] },
+        { label: 'Deploy',items: [{ autogenerate: { directory: 'deploy' } }] },
         {
           label: 'Configuration',
           items: [
