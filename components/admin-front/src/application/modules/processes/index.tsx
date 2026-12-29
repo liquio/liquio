@@ -7,7 +7,6 @@ export default {
     {
       path: '/process/:processId',
       component: ProcessesPage,
-      title: 'ProcessesPageTitle',
       access: {
         isUnitedUser: false,
         unitHasAccessTo: 'navigation.process.Process'

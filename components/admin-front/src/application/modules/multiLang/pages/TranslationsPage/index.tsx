@@ -219,7 +219,10 @@ const TranslationsPage = ({ loading: loadingProp, location, title }: Translation
         type: 'string',
         darkTheme: true,
         variant: 'outlined',
-        description: item.code,
+        // The form evaluates a description as code: a bare `en` would name the page element
+        // with that ID, a string literal is only the text
+        description: JSON.stringify(item.code),
+        ariaLabel: item.code,
         notRequiredLabel: '',
         checkRequired: '(a, b, c, value) => Object.keys(value).length < 2'
       };

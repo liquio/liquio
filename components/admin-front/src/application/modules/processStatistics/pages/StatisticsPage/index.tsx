@@ -1,5 +1,4 @@
-import ClearIcon from '@mui/icons-material/Clear';
-import { Button, IconButton, TextField } from '@mui/material';
+import { Button } from '@mui/material';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -7,7 +6,6 @@ import TableContainer from '@mui/material/TableContainer';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { makeStyles } from '@mui/styles';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import classNames from 'classnames';
 import moment from 'moment';
 import React from 'react';
@@ -17,17 +15,13 @@ import { bindActionCreators, Dispatch } from 'redux';
 
 import { addMessage } from 'actions/error';
 import { requestStatistics, requestStatisticsById } from 'application/actions/processStatistics';
+import DateFilterPicker from 'application/components/DateFilterPicker';
 import StringElement from 'components/JsonSchema/elements/StringElement';
 import Select from 'components/Select';
 import Message from 'components/Snackbars/Message';
 import storage from 'helpers/storage';
 import asModulePage from 'hooks/asModulePage';
 import LeftSidebarLayout from 'layouts/LeftSidebar';
-
-// This component's DatePicker usage predates the installed @mui/x-date-pickers
-// v5 API (renderInput/disableMaskedInput/disableHighlightToday) — same
-// mismatch documented in components/KeyboardDatePicker/index.tsx.
-const DatePickerAny = DatePicker as unknown as React.ComponentType<Record<string, unknown>>;
 
 const styles = (theme: Record<string, never> & { buttonHoverBg?: string; palette?: { primary?: { main?: string } }; borderColor?: string }) => ({
   pageWrapper: {
@@ -297,27 +291,6 @@ const StatisticsPage = ({ title, loading: loadingOrigin, location, actions }: St
     setTriggered(true);
   };
 
-  const renderInput = ({ params, type }: { params: Record<string, unknown>; type: string }) => (
-    <TextField
-      {...params}
-      variant="outlined"
-      {...(filters[type]
-        ? {
-            InputProps: {
-              endAdornment: (
-                <IconButton
-                  className={(classes as Record<string, string>).clearDateIcon}
-                  onClick={() => handleChange(type, null)}
-                >
-                  <ClearIcon />
-                </IconButton>
-              )
-            }
-          }
-        : {})}
-    />
-  );
-
   const translatedOptions = options.map((option) => ({
     ...option,
     label: t(option.label as string) || option.label
@@ -353,31 +326,18 @@ const StatisticsPage = ({ title, loading: loadingOrigin, location, actions }: St
 
             if (type === 'date') {
               return (
-                <DatePickerAny
-                  format="YYYY-MM-DD"
+                <DateFilterPicker
                   className={classNames(classes.filterField, classes.datePicker)}
                   key={description}
                   label={description}
-                  value={filters[name] || null}
-                  onChange={(newValue: { format: (fmt: string) => string } | null) =>
-                    handleChange(name, newValue ? newValue.format('YYYY-MM-DD') : null)
-                  }
-                  helperText={
-                    isError
-                      ? t('RequiredField')
-                      : t('ForExample', {
-                          filter: helper
-                        })
-                  }
-                  error={isError ? { message: t('RequiredField') } : false}
-                  disableMaskedInput={true}
-                  disableHighlightToday={true}
-                  renderInput={(params: Record<string, unknown>) =>
-                    renderInput({
-                      params,
-                      type: name
-                    })
-                  }
+                  value={filters[name] as string | null}
+                  onChange={(date) => handleChange(name, date?.format('YYYY-MM-DD') ?? null)}
+                  clearable={true}
+                  textFieldProps={{
+                    helperText: isError ? t('RequiredField') : t('ForExample', { filter: helper }),
+                    // Left out otherwise, to keep the picker's own error state
+                    ...(isError ? { error: true } : {})
+                  }}
                 />
               );
             }
