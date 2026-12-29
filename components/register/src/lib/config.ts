@@ -12,6 +12,8 @@ export const config: RegisterConfig = ConfigLoader.load<RegisterConfig>({
   secretPath: SECRET_PATH ?? null,
   envPrefix: `${LIQUIO_CONFIG_PREFIX}_`,
   schema: buildRegisterConfigSchema(),
+  // Without it the stream import and the bulk routes would depend on every installation setting a limit.
+  defaults: { server: { maxBulkBodySize: '256mb' } },
 }).toObject();
 
 export interface RegisterConfig {
@@ -109,7 +111,7 @@ export interface RegisterConfig {
     maxBodySize: string;
     /**
      * JSON body limit for authenticated bulk/import routes and size limit of stream import uploads.
-     * Unset: `maxBodySize` for JSON bodies, no limit for stream import.
+     * A size such as `256mb` (the default).
      */
     maxBulkBodySize?: string;
     requestTimeout?: number;

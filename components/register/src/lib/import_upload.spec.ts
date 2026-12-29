@@ -7,7 +7,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import bodyParser from 'body-parser';
 
-import { getLog } from './context';
 import {
   type ImportUpload,
   MalformedUploadError,
@@ -19,12 +18,34 @@ import {
   UploadTooLargeError,
 } from './import_upload';
 
-jest.mock('./context', () => {
-  const log = { save: jest.fn() };
-  return { getLog: () => log };
-});
-
 const BOUNDARY = '----WebKitFormBoundary7MA4YWxkTrZu0gW';
+const TEMPLATES = path.resolve(__dirname, '../../../../config-templates/register');
+
+/** `server.maxBulkBodySize` as loaded from a configuration directory that doesn't set it. */
+function loadDefaultLimit(): string {
+  const envBackup = { ...process.env };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'import-upload-config-'));
+  try {
+    fs.cpSync(TEMPLATES, dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'auth.json'), JSON.stringify({ tokens: ['Basic dGVzdDp0ZXN0LXBhc3MtMTIzNA=='], limitedAccess: [] }));
+    const server = JSON.parse(fs.readFileSync(path.join(dir, 'server.json'), 'utf8'));
+    delete server.maxBulkBodySize;
+    fs.writeFileSync(path.join(dir, 'server.json'), JSON.stringify(server));
+    process.env.CONFIG_PATH = dir;
+    delete process.env.SECRET_PATH;
+    delete process.env.LIQUIO_CONFIG_PREFIX;
+    delete process.env.LIQUIO_CFG_REGISTER_server;
+    let limit = '';
+    jest.isolateModules(() => {
+      limit = require('./config').config.server.maxBulkBodySize;
+    });
+    return limit;
+  } finally {
+    process.env = envBackup;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 const FILE_CONTENT = '{"name":"Реєстр"}\r\n{"a":1}';
 
 interface Outcome {
@@ -74,7 +95,7 @@ describe('import upload', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  async function send({ maxBytes, headers, chunks = [], end = true, afterWrite, prepare }: SendOptions): Promise<Outcome> {
+  async function send({ maxBytes = Number.MAX_SAFE_INTEGER, headers, chunks = [], end = true, afterWrite, prepare }: SendOptions): Promise<Outcome> {
     const outcome = new Promise<Outcome>((resolve) => {
       server.once('request', async (request: IncomingMessage, res: ServerResponse) => {
         await prepare?.(request, res);
@@ -259,7 +280,7 @@ describe('import upload', () => {
       expectError(outcome, UploadTooLargeError, 413);
     });
 
-    it('accepts a large body without a limit', async () => {
+    it('stores a large body under the limit', async () => {
       const body = Buffer.alloc(2 * 1024 * 1024, 'abcdefg');
 
       const outcome = await send({ chunks: [body] });
@@ -332,15 +353,18 @@ describe('import upload', () => {
     it.each([
       ['256mb', 268435456],
       ['1024', 1024],
-      [undefined, undefined],
+      ['1 KB', 1024],
     ])('reads %s', (value, expected) => {
       expect(parseUploadLimit(value)).toBe(expected);
-      expect(getLog().save).not.toHaveBeenCalled();
     });
 
-    it('logs an unreadable value and sets no limit', () => {
-      expect(parseUploadLimit('abc')).toBeUndefined();
-      expect(getLog().save).toHaveBeenCalledTimes(1);
+    it('refuses an upload over the default limit without reading the body', async () => {
+      const maxBytes = parseUploadLimit(loadDefaultLimit());
+
+      const outcome = await send({ maxBytes, headers: { 'content-length': 268435457 }, end: false });
+
+      expectError(outcome, UploadTooLargeError, 413, 'Import file is too large. Max 268435456 bytes.');
+      expect(outcome.request.readableDidRead).toBe(false);
     });
   });
 });

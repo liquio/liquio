@@ -1,3 +1,10 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+
 import express from 'express';
 import supertest from 'supertest';
 
@@ -13,6 +20,59 @@ const makeApp = () => {
 };
 
 const payload = (chars: number) => ({ data: 'x'.repeat(chars) });
+
+const TEMPLATES = path.resolve(__dirname, '../../../../config-templates/register');
+
+/** `server.maxBulkBodySize` as loaded from a configuration directory that doesn't set it. */
+function loadDefaultLimit(): string {
+  const envBackup = { ...process.env };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'body-parser-config-'));
+  try {
+    fs.cpSync(TEMPLATES, dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'auth.json'), JSON.stringify({ tokens: ['Basic dGVzdDp0ZXN0LXBhc3MtMTIzNA=='], limitedAccess: [] }));
+    const server = JSON.parse(fs.readFileSync(path.join(dir, 'server.json'), 'utf8'));
+    delete server.maxBulkBodySize;
+    fs.writeFileSync(path.join(dir, 'server.json'), JSON.stringify(server));
+    process.env.CONFIG_PATH = dir;
+    delete process.env.SECRET_PATH;
+    delete process.env.LIQUIO_CONFIG_PREFIX;
+    delete process.env.LIQUIO_CFG_REGISTER_server;
+    let limit = '';
+    jest.isolateModules(() => {
+      limit = require('./config').config.server.maxBulkBodySize;
+    });
+    return limit;
+  } finally {
+    process.env = envBackup;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Status for a body of the given length. The parser answers 413 by the declared length, after discarding the body. */
+async function statusFor(app: express.Express, route: string, length: number): Promise<number> {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const { port } = server.address() as AddressInfo;
+  const headers = { authorization: TOKEN, 'content-type': 'application/json', 'content-length': length };
+  const client = http.request({ port, host: '127.0.0.1', method: 'POST', path: route, headers, agent: false });
+  const chunk = Buffer.alloc(1024 * 1024, ' ');
+  function* body() {
+    for (let left = length; left > 0; left -= chunk.length) yield chunk.subarray(0, left);
+  }
+  try {
+    return await new Promise<number>((resolve, reject) => {
+      client.on('error', reject);
+      client.on('response', (response) => {
+        response.resume();
+        resolve(response.statusCode ?? 0);
+      });
+      Readable.from(body()).pipe(client);
+    });
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
 
 describe('createBodyParserMiddleware (RG-25)', () => {
   it('rejects an oversized body on an ordinary route with 413', async () => {
@@ -44,6 +104,15 @@ describe('createBodyParserMiddleware (RG-25)', () => {
     const response = await supertest(makeApp()).post('/records/bulk').set('Authorization', TOKEN).send(payload(20000));
     expect(response.status).toBe(413);
   });
+
+  it('limits bulk and ordinary routes with the default bulk limit', async () => {
+    const app = express();
+    app.use(createBodyParserMiddleware({ defaultLimit: '10mb', bulkLimit: loadDefaultLimit(), tokens: [TOKEN] }));
+
+    expect(await statusFor(app, '/records/bulk', 268435457)).toBe(413);
+    expect(await statusFor(app, '/records', 10 * 1024 * 1024 + 1)).toBe(413);
+    // Loading the configuration compiles its modules.
+  }, 30000);
 
   it('matches only the bulk routes', () => {
     expect(isBulkRoute('POST', '/records/bulk')).toBe(true);

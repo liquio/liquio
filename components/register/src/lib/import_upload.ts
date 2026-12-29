@@ -6,7 +6,6 @@ import path from 'node:path';
 
 import bytes from 'bytes';
 
-import { getLog } from './context';
 import { PublicError } from './public_error';
 
 export interface ImportUpload {
@@ -74,25 +73,19 @@ const LF = '\n'.charCodeAt(0);
 const SPACE = ' '.charCodeAt(0);
 const TAB = '\t'.charCodeAt(0);
 
-/** Bytes, or undefined for no limit (unset or unreadable value; an unreadable one is logged). Same units as the JSON body limit. */
-export function parseUploadLimit(value: string | undefined): number | undefined {
-  if (!value) return undefined;
+/** Bytes. The value has passed the config check; there is no value that means "no limit". */
+export function parseUploadLimit(value: string): number {
   // body-parser reads `maxBulkBodySize` with the same function.
-  const limit = bytes.parse(value);
-  if (limit === null) {
-    getLog().save('import-upload-limit-unreadable', { value }, 'error');
-    return undefined;
-  }
-  return limit;
+  return bytes.parse(value);
 }
 
-async function* readBody(req: IncomingMessage, maxBytes: number | undefined): AsyncGenerator<Buffer> {
+async function* readBody(req: IncomingMessage, maxBytes: number): AsyncGenerator<Buffer> {
   let received = 0;
   try {
     // The request must survive an early exit: the caller still has to answer on its connection.
     for await (const chunk of req.iterator({ destroyOnReturn: false })) {
       received += chunk.length;
-      if (maxBytes !== undefined && received > maxBytes) throw new UploadTooLargeError(maxBytes);
+      if (received > maxBytes) throw new UploadTooLargeError(maxBytes);
       yield chunk;
     }
   } catch (error) {
@@ -233,10 +226,10 @@ async function* readStorage(file: fs.promises.FileHandle, size: number): AsyncGe
 }
 
 /** Resolves when the whole request body is stored. On any error the storage is already released. */
-export async function receiveImportUpload(req: IncomingMessage, options: { maxBytes?: number }): Promise<ImportUpload> {
+export async function receiveImportUpload(req: IncomingMessage, options: { maxBytes: number }): Promise<ImportUpload> {
   const { maxBytes } = options;
   const boundary = readBoundary(req.headers['content-type'] ?? '');
-  if (maxBytes !== undefined && Number(req.headers['content-length']) > maxBytes) throw new UploadTooLargeError(maxBytes);
+  if (Number(req.headers['content-length']) > maxBytes) throw new UploadTooLargeError(maxBytes);
 
   let file: fs.promises.FileHandle;
   try {

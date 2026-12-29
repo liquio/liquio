@@ -304,7 +304,7 @@ describe('RegistersController.streamImport', () => {
     const importUpload = jest.fn(importResult);
     const controller: RegistersController = Object.create(RegistersController.prototype);
     Object.assign(controller, {
-      config: { server: {}, log: {} },
+      config: { server: { maxBulkBodySize: '256mb' }, log: {} },
       log: { save },
       registerStreamImportBusiness: { import: importUpload },
     });

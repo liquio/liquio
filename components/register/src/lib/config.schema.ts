@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import bytes from 'bytes';
 import { z } from 'zod';
 import type { SandboxConfig } from '@liquio/back-core';
 
@@ -24,6 +25,13 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 // Ports, timeouts and sizes may arrive as numbers or as strings (environment overrides).
 const numeric = () => z.custom<number>((v) => typeof v === 'number' || typeof v === 'string', { message: 'must be a number or a string' });
 const flag = () => z.custom<boolean>((v) => typeof v === 'boolean' || typeof v === 'string', { message: 'must be a boolean or a string' });
+// `bytes.parse` reads `256m` or `256MiB` as 256 bytes, so the form is checked first. It must be a finite size of at least 1 byte.
+const isSize = (v: unknown): boolean => {
+  if (typeof v !== 'string' || !/^(?:\d+(?: *b)?|\d+(?:\.\d+)? *[kmgtp]b)$/i.test(v)) return false;
+  const size = bytes.parse(v);
+  return Number.isFinite(size) && size >= 1;
+};
+const size = () => z.custom<string>(isSize, { message: 'must be a size such as 256mb.' });
 // Accepts anything, the moved rules below report problems with their own messages.
 const anything = <T>() => z.custom<T>(() => true);
 
@@ -99,7 +107,7 @@ export function buildRegisterConfigSchema(env: string | undefined = process.env.
         hostname: z.string(),
         port: numeric(),
         maxBodySize: z.string(),
-        maxBulkBodySize: z.string().optional(),
+        maxBulkBodySize: size().optional(),
         requestTimeout: numeric().optional(),
         headersTimeout: numeric().optional(),
         customer: z.string(),
