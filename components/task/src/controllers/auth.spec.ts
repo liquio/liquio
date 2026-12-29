@@ -1,3 +1,5 @@
+import jsonwebtoken from 'jsonwebtoken';
+
 import { AuthController } from './auth';
 import { Token } from '../lib/token';
 import { routes } from '../services/router/routes';
@@ -168,6 +170,88 @@ describe('AuthController', () => {
 
       expect(redis.get).not.toHaveBeenCalled();
       expect(next).toHaveBeenCalled();
+    });
+
+    describe('token type', () => {
+      const sign = (payload: object) => jsonwebtoken.sign(payload, 's3cret', { expiresIn: '1d' });
+
+      const expectWrongType = async (bearer: string) => {
+        const next = jest.fn();
+        const req: any = {};
+
+        await controller.handleBearerAuthToken(bearer, req, {}, next);
+
+        expect(controller.responseError).toHaveBeenCalledWith({}, 'Wrong bearer token type.', 401);
+        expect(next).not.toHaveBeenCalled();
+        expect(req).not.toHaveProperty('basicAuthUser');
+        expect(req).not.toHaveProperty('isBearerAuth');
+      };
+
+      it.each([
+        ['without jti', { user: 'admin-api' }],
+        ['with typ service', { user: 'admin-api', typ: 'service' }],
+      ])('accepts a service token %s', async (_name, payload) => {
+        const next = jest.fn();
+        const req: any = {};
+
+        await controller.handleBearerAuthToken(sign(payload), req, {}, next);
+
+        expect(req).toEqual({ basicAuthUser: 'admin-api', isBearerAuth: true });
+        expect(next).toHaveBeenCalled();
+      });
+
+      it('rejects a user token', async () => {
+        const userToken = token.generate({ authUserInfo: { userId: 'user-1' }, authTokens: { accessToken: 'a', refreshToken: 'r' } });
+
+        await expectWrongType(userToken);
+      });
+
+      it.each([
+        ['a sign challenge', { typ: 'sign-challenge', timestamp: 1, random: 'abc' }],
+        ['a download token', { fileId: 'file-1', userId: 'user-1' }],
+        ['a token without user', {}],
+        ['an empty user', { user: '' }],
+        ['a numeric user', { user: 1 }],
+        ['an object user', { user: { name: 'admin-api' } }],
+        ['an array user', { user: ['admin-api'] }],
+        ['a user together with userId', { user: 'admin-api', userId: 'user-1' }],
+        ['a user together with a null userId', { user: 'admin-api', userId: null }],
+        ['a user together with authTokens', { user: 'admin-api', authTokens: {} }],
+      ])('rejects %s', async (_name, payload) => {
+        await expectWrongType(sign(payload));
+      });
+
+      it.each([
+        ['a text payload', 'admin-api'],
+        ['a null payload', 'null'],
+      ])('rejects %s', async (_name, payload) => {
+        await expectWrongType(jsonwebtoken.sign(payload, 's3cret'));
+      });
+
+      it('does not look up revocation for a rejected token', async () => {
+        await expectWrongType(sign({ userId: 'user-1', jti: 'jti-1' }));
+
+        expect(redis.get).not.toHaveBeenCalled();
+      });
+
+      it('keeps the payload of a rejected user token out of the log', async () => {
+        const save = jest.fn();
+        setAppContext({ log: { save } as any, config: {} as any });
+        jest.mocked(controller.responseError).mockRestore();
+        const res: any = { req: { originalUrl: '/unit-access', method: 'GET' }, status: jest.fn(), send: jest.fn(), set: jest.fn() };
+        res.status.mockReturnValue(res);
+        const authTokens = { accessToken: 'made-up-access-token', refreshToken: 'made-up-refresh-token' };
+        const userToken = token.generate({ authUserInfo: { userId: 'user-1' }, authTokens });
+
+        await controller.handleBearerAuthToken(userToken, { headers: {} }, res, jest.fn());
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(save).toHaveBeenCalled();
+        const logged = JSON.stringify(save.mock.calls);
+        for (const secret of [userToken, authTokens.accessToken, authTokens.refreshToken]) {
+          expect(logged).not.toContain(secret);
+        }
+      });
     });
   });
 

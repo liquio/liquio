@@ -7,6 +7,19 @@ const DEFAULT_JWT_OPTIONS = {
   expiresIn: '1d',
 };
 
+export interface ServiceTokenPayload {
+  user: string;
+  jti?: string;
+}
+
+// A service token carries a text `user` and no user session fields.
+export function isServiceTokenPayload(payload: unknown): payload is ServiceTokenPayload {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload) || 'userId' in payload || 'authTokens' in payload) {
+    return false;
+  }
+  return 'user' in payload && typeof payload.user === 'string' && payload.user !== '';
+}
+
 /**
  * Token.
  */

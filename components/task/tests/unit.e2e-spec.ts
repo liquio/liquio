@@ -1,4 +1,5 @@
 import { getIdApiClient } from '@liquio/back-core';
+import jsonwebtoken from 'jsonwebtoken';
 
 import { UnitRulesModel } from '../src/models/unit_rules';
 import { TestApp } from './test-app';
@@ -223,6 +224,31 @@ describe('UnitAccess Controller', () => {
   describe('GET /unit-access', () => {
     it('requires basic auth credentials', async () => {
       await ctx.app.request().get('/unit-access').expect(401);
+    });
+  });
+
+  describe('GET /unit-access with a Bearer token', () => {
+    const BASIC_RAW = 'dW5pdHM6dW5pdHM='; // fake "units:units"
+    const read = (bearer: string) => ctx.app.request().get('/unit-access').set('Authorization', `Bearer ${bearer}`);
+
+    beforeAll(() => {
+      getConfig().basic_auth.tokens.push(BASIC_RAW);
+    });
+
+    it.each([
+      ['a user token', () => ctx.app.generateUserToken('unit-member').jwt],
+      ['a sign challenge', () => jsonwebtoken.sign({ typ: 'sign-challenge', timestamp: Date.now(), random: 'abc' }, getConfig().auth.jwtSecret)],
+    ])('rejects %s', async (_name, makeToken) => {
+      const response = await read(makeToken());
+
+      expect(response.status).toBe(401);
+      expect(response.body.error.message).toBe('Wrong bearer token type.');
+    });
+
+    it('accepts the token issued to a Basic login', async () => {
+      const issued = await ctx.app.request().post('/auth/bearer').set('Authorization', `Basic ${BASIC_RAW}`).expect(200);
+
+      await read(issued.body.data.access_token).expect(200);
     });
   });
 

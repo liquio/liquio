@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { getIdApiClient, IdApiClient } from '@liquio/back-core';
 
 import { Controller } from './controller';
-import { Token } from '../lib/token';
+import { isServiceTokenPayload, Token } from '../lib/token';
 import { UserAccess } from '../lib/user_access';
 import { UnitModel } from '../models/unit';
 import { LdapUnitSync } from '../services/ldap_unit_sync';
@@ -698,11 +698,15 @@ export class AuthController extends Controller {
    */
   async handleBearerAuthToken(token, req, res, next) {
     // Parse token.
-    let tokenData;
+    let tokenData: unknown;
     try {
       tokenData = this.token.decrypt(token);
     } catch (error) {
       return this.responseError(res, error, 401);
+    }
+
+    if (!isServiceTokenPayload(tokenData)) {
+      return this.responseError(res, 'Wrong bearer token type.', 401);
     }
 
     // Check revocation. Tokens issued before `jti` was introduced have no id and stay valid until they expire.
