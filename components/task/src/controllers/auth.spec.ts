@@ -339,6 +339,18 @@ describe('AuthController', () => {
       expect(responseError).not.toHaveBeenCalled();
     });
 
+    it('lets a user through a route that needs no rule, unless a rule limits it', async () => {
+      (controller as any).config = { basic_auth: { tokens: [], scopedRoutes: true, protectedRoutes } };
+      const next = jest.fn();
+      await controller.checkScopedBasicAuth(makeReq('/auth/bearer', 'POST', 'anyone'), {}, next, true);
+      expect(next).toHaveBeenCalledTimes(1);
+
+      const nextDenied = jest.fn();
+      await controller.checkScopedBasicAuth(makeReq('/tasks/by-other-system', 'POST', 'anyone'), {}, nextDenied, true);
+      expect(nextDenied).not.toHaveBeenCalled();
+      expect(responseError).toHaveBeenCalledWith({}, 'Protected route. Not allowed for this user.', 403);
+    });
+
     it('should enforce the rules on every basicAuth route when scopedRoutes is on', async () => {
       (controller as any).config = { basic_auth: { tokens: [], scopedRoutes: true, protectedRoutes } };
       const next = jest.fn();
@@ -373,17 +385,18 @@ describe('AuthController', () => {
     };
     const check = async (user, method, path) => {
       const next = jest.fn();
-      await controller.checkScopedBasicAuth({ route: { path }, method, basicAuthUser: user } as any, {}, next);
+      const { allowBasicAuthWithoutRule } = (routes as any)[`${method} ${path}`] || {};
+      await controller.checkScopedBasicAuth({ route: { path }, method, basicAuthUser: user } as any, {}, next, allowBasicAuthWithoutRule);
       return next.mock.calls.length === 1;
     };
 
     beforeEach(() => {
-      (controller as any).config = { basic_auth: { ...shippedBasicAuth, scopedRoutes: true } };
+      (controller as any).config = { basic_auth: shippedBasicAuth };
       responseError = jest.spyOn(controller, 'responseError').mockImplementation(() => undefined as any);
     });
 
-    it('should ship with scopedRoutes off', () => {
-      expect(shippedBasicAuth.scopedRoutes).toBe(false);
+    it('should ship with scopedRoutes on', () => {
+      expect(shippedBasicAuth.scopedRoutes).toBe(true);
     });
 
     it('should only name real basicAuth routes and methods of routes.ts', () => {
@@ -406,7 +419,7 @@ describe('AuthController', () => {
       expect(responseError).not.toHaveBeenCalled();
     });
 
-    it('should deny admin-api and event on each other routes, and on any other basicAuth route', async () => {
+    it('should deny admin-api and event on each other routes, and on any other basicAuth route but POST /auth/bearer', async () => {
       expect(await check('admin-api', 'POST', '/tasks/by-other-system')).toBe(false);
       expect(await check('event', 'DELETE', '/register/cache')).toBe(false);
       expect(await check('event', 'GET', '/unit-access')).toBe(false);
@@ -421,7 +434,7 @@ describe('AuthController', () => {
         }
         const [method, path] = key.split(' ');
         for (const user of Object.keys(callerRoutes)) {
-          expect(await check(user, method, path)).toBe(false);
+          expect([key, await check(user, method, path)]).toEqual([key, key === 'POST /auth/bearer']);
         }
       }
     });

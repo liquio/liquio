@@ -8,6 +8,7 @@ import supertest from 'supertest';
 import { TASK_FIXTURES, DOCUMENT_FIXTURES, WORKFLOW_FIXTURES } from './fixtures';
 import { expectAuthRequired } from './helpers/auth_guard';
 import { TestApp } from './test-app';
+import { allowBasicUser } from './helpers/scoping';
 import { HttpRequest } from '../src/lib/http_request';
 import { getConfig, getLog, getModels } from '../src/lib/context';
 import { routes } from '../src/services/router/routes';
@@ -711,6 +712,8 @@ describe('Ping Controller', () => {
   });
 
   describe('/test/ping_with_auth', () => {
+    allowBasicUser('ping', ['GET /test/ping_with_auth']);
+
     it('requires basic auth credentials', async () => {
       await ctx.app.request().get('/test/ping_with_auth?health_check=true').expect(401);
       await ctx.app.request().post('/test/ping_with_auth?health_check=true').expect(401);
@@ -753,6 +756,8 @@ describe('Ping Controller', () => {
   });
 
   describe('GET /test/ping/services', () => {
+    allowBasicUser('ping', ['GET /test/ping/services']);
+
     it('requires basic auth credentials', async () => {
       await ctx.app.request().get('/test/ping/services').expect(401);
       await ctx.app.request().get('/test/ping/services').set('Authorization', 'Basic d3Jvbmc6d3Jvbmc=').expect(401);
@@ -773,6 +778,8 @@ describe('Ping Controller', () => {
   });
 
   describe('GET /test/ping/committed-documents/:document_template_id', () => {
+    allowBasicUser('ping', ['GET /test/ping/committed-documents/:document_template_id']);
+
     it('requires basic auth credentials', async () => {
       await ctx.app.request().get('/test/ping/committed-documents/placeholder').expect(401);
     });
@@ -797,6 +804,8 @@ describe('Ping Controller', () => {
   });
 
   describe('error disclosure', () => {
+    allowBasicUser('ping', ['GET /test/ping/committed-documents/:document_template_id']);
+
     it('does not leak SQL text of a forced 5xx', async () => {
       getConfig().basic_auth.tokens.push(BASIC_AUTH_TOKEN_RAW);
       getConfig().ping_documents = { committedDocumentsTemplateIdsToHoursMap: { known: 1 } };

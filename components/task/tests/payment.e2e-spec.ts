@@ -1,6 +1,7 @@
 import { TestApp } from './test-app';
 import { Provider } from '../src/services/payment/providers/provider';
 import { expectAuthRequired } from './helpers/auth_guard';
+import { allowBasicUser } from './helpers/scoping';
 import { PaymentService } from '../src/services/payment';
 import { getConfig, getModels } from '../src/lib/context';
 
@@ -645,6 +646,8 @@ describe('Payment Controller', () => {
   });
 
   describe('POST /payment/cancelOrder', () => {
+    allowBasicUser('test', ['POST /payment/cancelOrder']);
+
     it('requires basic auth credentials', async () => {
       await ctx.app.request().post('/payment/cancelOrder').expect(401);
     });
