@@ -12,6 +12,21 @@ import { Paths } from './paths';
 import { CalcTriggersValidator } from './calc_triggers_validator';
 import { getLog } from '../../lib/context';
 import { stripLegacySchemaId } from './legacy_schema_id';
+import { AddressPath, createAddressFieldReader, getAddressPath } from './address_fields';
+
+/** Written property with the schema path of its data path. */
+interface WrittenProperty {
+  path: string;
+  value: unknown;
+  jsonSchemaPath: string;
+}
+
+/** Readonly rules of the written paths. */
+interface ReadonlyRules {
+  getSchemas: (path: string) => unknown[];
+  isReadonly: (path: string, jsonSchemaPath: string) => boolean;
+  isCheckReadonly: (property: WrittenProperty) => boolean;
+}
 
 // Constants.
 // const CONTROL_PAYMENT_NAME = 'payment';
@@ -300,72 +315,29 @@ export class DocumentValidatorService {
         .filter((path) => triggerPath.includes(path) && this.isCalcTriggerTargetPath(path)),
     );
 
+    const { getSchemas, isReadonly, isCheckReadonly } = this.createReadonlyRules(
+      documentDataObject,
+      new Set(properties.map((property) => property.path)),
+    );
+
     // Return with removed readonly params.
     const propertiesWithoutReadonlyParams = propertiesWithJsonSchemaPaths
       // Filter changed to save every property that can be automatically defined.
-      .filter(
-        (property) => triggerTargetPaths.has(property.path) || !this.isCurrentOrParentControlsReadonly(this.jsonSchema, property.jsonSchemaPath),
-      )
-      .filter((property) => !this.isCurrentOrParentControlsCheckReadonlyTrue(this.jsonSchema, property, documentDataObject))
+      .filter((property) => triggerTargetPaths.has(property.path) || !isReadonly(property.path, property.jsonSchemaPath))
+      .filter((property) => !isCheckReadonly(property))
       .filter((property) => {
-        const jsonSchemaParts = property.jsonSchemaPath.split('.'); // ['properties', 'payment', 'verifiedUserInfo', 'externalReaderCheck', 'properties', 'calculated', 'properties', 'price']
-        let currentJsonSchemaPath = '';
-        for (const jsonSchemaPartsItem of jsonSchemaParts) {
-          // Prepare current JSON schema.
-          currentJsonSchemaPath += `.${jsonSchemaPartsItem}`;
-          const currentJsonSchemaItem = PropByPath.get(this.jsonSchema, currentJsonSchemaPath);
-          const currentControl = PropByPath.get(this.jsonSchema, `${currentJsonSchemaPath}.control`);
-
-          // Check if it is payment control.
-          if (currentControl === 'payment' || (typeof currentControl === 'string' && currentControl.startsWith('payment.'))) {
-            return false;
-          }
-
-          // Check if it is verifiedUserInfo control.
-          if (currentControl === 'verifiedUserInfo') {
-            const parentPropertyPath = property.path.slice(0, property.path.indexOf(jsonSchemaPartsItem) + jsonSchemaPartsItem.length);
-
-            // Check if it is parent property path.
-            if (parentPropertyPath === property.path) {
-              return false;
-            }
-
-            const fields = PropByPath.get(this.jsonSchema, `${currentJsonSchemaPath}.fields`);
-            const data = PropByPath.get(documentDataObject, parentPropertyPath);
-
-            const [currentField] = property.path.slice(parentPropertyPath.length + 1).split('.') || [];
-            if (Array.isArray(fields)) {
-              if (currentField === 'verified') {
-                return false;
-              }
-
-              if (currentField && fields.includes(currentField) && data?.verified?.[currentField]) {
-                return false;
-              }
-            }
-          }
-
-          // Check if it is externalReaderCheck control.
-          if (currentControl === 'externalReaderCheck') {
-            return false;
-          }
-
-          // Check if External Reader value.
-          if (typeof currentJsonSchemaItem?.value === 'string' && currentJsonSchemaItem.value.startsWith('external-reader.')) {
-            return false;
-          }
+        if (!getSchemas(property.path).every((jsonSchema) => this.isWriteAllowedByControls(jsonSchema, property, documentDataObject))) {
+          return false;
         }
 
         // Check all included properties of value to set if it is payment control.
         if (typeof property.value === 'object' && property.value !== null) {
           for (const valueToSetKey in property.value) {
-            if (PropByPath.get(this.jsonSchema, `${currentJsonSchemaPath}.properties.${valueToSetKey}.control`) === 'payment') {
-              return false;
-            }
-            if (PropByPath.get(this.jsonSchema, `${currentJsonSchemaPath}.properties.${valueToSetKey}.control`) === 'verifiedUserInfo') {
-              return false;
-            }
-            if (PropByPath.get(this.jsonSchema, `${currentJsonSchemaPath}.properties.${valueToSetKey}.control`) === 'externalReaderCheck') {
+            const controlPath = `.${property.jsonSchemaPath}.properties.${valueToSetKey}.control`;
+            const isProtected = getSchemas(`${property.path}.${valueToSetKey}`).some((jsonSchema) =>
+              ['payment', 'verifiedUserInfo', 'externalReaderCheck'].includes(PropByPath.get(jsonSchema, controlPath)),
+            );
+            if (isProtected) {
               return false;
             }
           }
@@ -397,9 +369,7 @@ export class DocumentValidatorService {
           value: PropByPath.get(documentDataObject, `${v.path}.${innerKey}`),
           jsonSchemaPath: innerJsonSchemaPath,
         };
-        const isInnerReadonly =
-          this.isCurrentOrParentControlsReadonly(this.jsonSchema, innerJsonSchemaPath) ||
-          this.isCurrentOrParentControlsCheckReadonlyTrue(this.jsonSchema, propertiesWithJsonSchemaPaths, documentDataObject);
+        const isInnerReadonly = isReadonly(propertiesWithJsonSchemaPaths.path, innerJsonSchemaPath) || isCheckReadonly(propertiesWithJsonSchemaPaths);
         if (isInnerReadonly) {
           const innerPath = `${v.path}.${innerKey}`;
           const innerPreviousValue = PropByPath.get(documentDataObject, innerPath);
@@ -416,6 +386,126 @@ export class DocumentValidatorService {
     // Normalize properties and return.
     const normalizedProperties = matchedPropertiesWithoutReadonlyParams.map((property) => ({ path: property.path, value: property.value }));
     return normalizedProperties;
+  }
+
+  /**
+   * Readonly rules of the written paths, for one call. A field written because of an `address` control is
+   * checked as if the template defined it at that place, and also follows the readonly rules of the control.
+   * @private
+   * @param {object} documentDataObject Document data object.
+   * @param {Set<string>} writtenPaths Paths of the request.
+   */
+  private createReadonlyRules(documentDataObject: unknown, writtenPaths: Set<string>): ReadonlyRules {
+    const readAddressField = createAddressFieldReader();
+    const controlCheckResults = new Map<string, boolean>();
+    // Each written path is asked about by several rules; only address paths are worth keeping. Keys of a written value
+    // are not kept: one value may hold millions of them.
+    const addressPaths = new Map<string, AddressPath>();
+    const resolve = (path: string): AddressPath | undefined => {
+      const addressPath = addressPaths.get(path) ?? getAddressPath(this.jsonSchema, path, readAddressField);
+      if (addressPath && writtenPaths.has(path)) {
+        addressPaths.set(path, addressPath);
+      }
+      return addressPath;
+    };
+    const getSchemas = (path: string): unknown[] => resolve(path)?.schemas ?? [this.jsonSchema];
+
+    // `checkReadonly` of the control sees what that of a parent sees, so it has one result per call.
+    // The control is passed as it is: its name may be one that a path lookup refuses.
+    const isControlCheckReadonly = ({ path, node }: AddressPath['controls'][number]): boolean => {
+      if (!node.checkReadonly && !node.checkReadOnly) {
+        return false;
+      }
+      if (!controlCheckResults.has(path)) {
+        const property = { path, value: PropByPath.get(documentDataObject, path), jsonSchemaPath: 'control' };
+        controlCheckResults.set(path, Boolean(this.isCurrentOrParentControlsCheckReadonlyTrue({ control: node }, property, documentDataObject)));
+      }
+      return controlCheckResults.get(path);
+    };
+
+    const isReadonly = (path: string, jsonSchemaPath: string): boolean => {
+      const addressPath = resolve(path);
+      if (!addressPath) {
+        return this.isCurrentOrParentControlsReadonly(this.jsonSchema, jsonSchemaPath);
+      }
+      return (
+        addressPath.controls.some(({ node }) => node.readonly === true || node.readOnly === true) ||
+        addressPath.schemas.some((jsonSchema) => this.isCurrentOrParentControlsReadonly(jsonSchema, jsonSchemaPath))
+      );
+    };
+
+    const isCheckReadonly = (property: WrittenProperty): boolean => {
+      const addressPath = resolve(property.path);
+      if (!addressPath) {
+        return Boolean(this.isCurrentOrParentControlsCheckReadonlyTrue(this.jsonSchema, property, documentDataObject));
+      }
+      return (
+        addressPath.controls.some(isControlCheckReadonly) ||
+        addressPath.schemas.some((jsonSchema) => this.isCurrentOrParentControlsCheckReadonlyTrue(jsonSchema, property, documentDataObject))
+      );
+    };
+
+    return { getSchemas, isReadonly, isCheckReadonly };
+  }
+
+  /**
+   * Whether no control on the path of the property forbids to write it.
+   * @private
+   * @param {object} jsonSchema JSON schema.
+   * @param {object} property Property.
+   * @param {object} documentDataObject Document data object.
+   * @returns {boolean} Is write allowed indicator.
+   */
+  private isWriteAllowedByControls(jsonSchema: unknown, property: WrittenProperty, documentDataObject: unknown): boolean {
+    const jsonSchemaParts = property.jsonSchemaPath.split('.'); // ['properties', 'payment', 'verifiedUserInfo', 'externalReaderCheck', 'properties', 'calculated', 'properties', 'price']
+    let currentJsonSchemaPath = '';
+    for (const jsonSchemaPartsItem of jsonSchemaParts) {
+      // Prepare current JSON schema.
+      currentJsonSchemaPath += `.${jsonSchemaPartsItem}`;
+      const currentJsonSchemaItem = PropByPath.get(jsonSchema, currentJsonSchemaPath);
+      const currentControl = PropByPath.get(jsonSchema, `${currentJsonSchemaPath}.control`);
+
+      // Check if it is payment control.
+      if (currentControl === 'payment' || (typeof currentControl === 'string' && currentControl.startsWith('payment.'))) {
+        return false;
+      }
+
+      // Check if it is verifiedUserInfo control.
+      if (currentControl === 'verifiedUserInfo') {
+        const parentPropertyPath = property.path.slice(0, property.path.indexOf(jsonSchemaPartsItem) + jsonSchemaPartsItem.length);
+
+        // Check if it is parent property path.
+        if (parentPropertyPath === property.path) {
+          return false;
+        }
+
+        const fields = PropByPath.get(jsonSchema, `${currentJsonSchemaPath}.fields`);
+        const data = PropByPath.get(documentDataObject, parentPropertyPath);
+
+        const [currentField] = property.path.slice(parentPropertyPath.length + 1).split('.') || [];
+        if (Array.isArray(fields)) {
+          if (currentField === 'verified') {
+            return false;
+          }
+
+          if (currentField && fields.includes(currentField) && data?.verified?.[currentField]) {
+            return false;
+          }
+        }
+      }
+
+      // Check if it is externalReaderCheck control.
+      if (currentControl === 'externalReaderCheck') {
+        return false;
+      }
+
+      // Check if External Reader value.
+      if (typeof currentJsonSchemaItem?.value === 'string' && currentJsonSchemaItem.value.startsWith('external-reader.')) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /**

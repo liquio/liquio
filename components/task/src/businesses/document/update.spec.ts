@@ -2,7 +2,7 @@ import { Sandbox } from '@liquio/back-core';
 
 import { DocumentBusiness } from './index';
 import { DocumentValidatorService } from '../../services/document_validator';
-import { getLog, getConfig, setAppContext, resetAppContext } from '../../lib/context';
+import { getLog, getConfig, getModels, setAppContext, resetAppContext } from '../../lib/context';
 
 // Wrap the real validator so constructor arguments can be asserted while its behaviour stays real.
 jest.mock('../../services/document_validator', () => {
@@ -540,6 +540,146 @@ describe('DocumentBusiness.update with checkSchemaAllowList', () => {
   it('accepts a declared path', async () => {
     await update([{ path: 'step1.fieldA', value: 'b' }]);
     expect(updateData).toHaveBeenCalled();
+  });
+
+  describe('fields written by the cabinet itself', () => {
+    const useSchema = (schema) =>
+      setAppContext({ models: { ...getModels(), documentTemplate: { findById: async () => ({ jsonSchema: schema }) } } as any });
+
+    it.each([
+      [
+        'a multilingual form',
+        { multiLanguage: true, ...jsonSchema },
+        [
+          { path: 'lang', value: 'EN' },
+          { path: 'languageCode', value: 'en' },
+        ],
+        { lang: 'EN', languageCode: 'en', step1: { fieldA: 'b' } },
+      ],
+      [
+        'an address with separate registers',
+        { properties: { step1: { properties: { fieldA: { type: 'string' }, address: { control: 'address', recordsTree: false } } } } },
+        [
+          { path: 'step1.region', value: { id: 1 } },
+          { path: 'step1.building.index', value: '01001' },
+        ],
+        { step1: { fieldA: 'b', region: { id: 1 }, building: { index: '01001' } } },
+      ],
+    ])('saves %s together with a normal field', async (_name, schema, fields, expected) => {
+      useSchema(schema);
+      await update([...fields, { path: 'step1.fieldA', value: 'b' }]);
+      expect(updateData.mock.calls[0][2]).toEqual(expected);
+    });
+
+    it.each([
+      ['a multilingual form', { multiLanguage: true, ...jsonSchema }, { path: 'lang', value: 'EN' }],
+      [
+        'an address with separate registers',
+        { properties: { step1: { properties: { fieldA: { type: 'string' }, address: { control: 'address', recordsTree: false } } } } },
+        { path: 'step1.region', value: { id: 1 } },
+      ],
+    ])('saves nothing of %s when the same call writes an unknown field', async (_name, schema, field) => {
+      useSchema(schema);
+      await expect(update([field, { path: 'step1.fieldA', value: 'b' }, { path: 'step1.unknown', value: 1 }])).rejects.toMatchObject({
+        name: 'InvalidParamsError',
+        cause: ['step1.unknown'],
+      });
+      expect(updateData).not.toHaveBeenCalled();
+    });
+
+    const inStep = (properties: object) => ({ properties: { step1: { properties: { fieldA: { type: 'string' }, ...properties } } } });
+    const address = (extra: object = {}) => ({ control: 'address', recordsTree: false, ...extra });
+    const write = (name: string, value: unknown = 'x') => ({ path: `step1.${name}`, value });
+    const writtenStep = () => updateData.mock.calls[0][2].step1;
+    const useData = (step1: object) =>
+      jest.spyOn(documentBusiness, 'findByIdAndCheckAccess').mockResolvedValue({
+        id: 'document-id',
+        documentTemplateId: 1,
+        isFinal: false,
+        data: { step1 },
+        task: { id: 'task-id', taskTemplate: { jsonSchema: {} } },
+      } as any);
+
+    const protectedDefinitions = { note: { readOnly: true }, paid: { control: 'payment' } };
+
+    it.each([
+      ['properties', { properties: protectedDefinitions }],
+      ['inject', { inject: [{ position: 'region', control: protectedDefinitions }] }],
+    ])('drops writes to the readOnly and payment fields added by %s', async (_name, extra) => {
+      useSchema(inStep({ address: address(extra) }));
+      await update([write('note'), write('paid'), write('fieldA', 'b')]);
+      expect(writtenStep()).toEqual({ fieldA: 'b' });
+    });
+
+    it.each([
+      ['checkReadonly that returns true', { checkReadonly: '() => true' }],
+      ['checkReadOnly that returns true', { checkReadOnly: '() => true' }],
+      ['verifiedUserInfo', { control: 'verifiedUserInfo' }],
+      ['externalReaderCheck', { control: 'externalReaderCheck' }],
+      ['payment.*', { control: 'payment.widget' }],
+      ['an external-reader value', { value: 'external-reader.users.name' }],
+    ])('drops a write to an added field with %s', async (_name, definition) => {
+      useSchema(inStep({ address: address({ properties: { note: definition } }) }));
+      await update([write('note'), write('fieldA', 'b')]);
+      expect(writtenStep()).toEqual({ fieldA: 'b' });
+    });
+
+    it('saves an added field whose checkReadonly returns false', async () => {
+      useSchema(inStep({ address: address({ properties: { note: { checkReadonly: '() => false' } } }) }));
+      await update([write('note')]);
+      expect(writtenStep()).toEqual({ fieldA: 'a', note: 'x' });
+    });
+
+    it.each([
+      ['is readOnly', { readOnly: true }],
+      ['has a checkReadonly that returns true', { checkReadonly: '() => true' }],
+    ])('drops all fields of an address that %s, also as a delete', async (_name, rule) => {
+      useSchema(inStep({ address: address({ ...rule, properties: { note: { type: 'string' } } }) }));
+      useData({ fieldA: 'a', city: 'old' });
+      await update([write('region'), write('building.index'), write('note'), write('city', undefined), write('fieldA', 'b')]);
+      expect(writtenStep()).toEqual({ fieldA: 'b', city: 'old' });
+    });
+
+    it.each([{ readOnly: true }, { checkReadonly: '() => true' }])(
+      'drops only the fields of the protected one of two addresses, %j',
+      async (rule) => {
+        useSchema(inStep({ home: address(rule), work: address() }));
+        await update([write('homeRegion'), write('workRegion')]);
+        expect(writtenStep()).toEqual({ fieldA: 'a', workRegion: 'x' });
+      },
+    );
+
+    it.each([
+      ['region redefined by properties', { properties: { region: { readOnly: true } } }, 'region'],
+      ['building.index redefined by properties', { properties: { building: { properties: { index: { readOnly: true } } } } }, 'building.index'],
+      [
+        'a field injected at building.korpus',
+        { inject: [{ position: 'building.korpus', control: { entrance: { readOnly: true } } }] },
+        'building.entrance',
+      ],
+    ])('drops %s', async (_name, extra, path) => {
+      useSchema(inStep({ address: address(extra) }));
+      await update([write(path), write('city')]);
+      expect(writtenStep()).toEqual({ fieldA: 'a', city: 'x' });
+    });
+
+    it.each([
+      ['a readOnly added field', { properties: { note: { readOnly: true } } }, { note: 'old', region: 'x', city: 'x' }],
+      ['the fields of a readOnly address', { readOnly: true }, { note: 'old', region: 'old', city: 'old' }],
+      ['the fields of an address with checkReadonly', { checkReadonly: '() => true' }, { note: 'old', region: 'old', city: 'old' }],
+    ])('keeps the stored values of %s in a whole step object', async (_name, extra, expected) => {
+      const definitions = { note: { type: 'string' }, ...(extra as { properties?: object }).properties };
+      useSchema(inStep({ address: address({ ...extra, properties: definitions }) }));
+      useData({ fieldA: 'a', note: 'old', region: 'old', city: 'old' });
+      await update([{ path: 'step1', value: { fieldA: 'b', note: 'x', region: 'x', city: 'x' } }]);
+      expect(writtenStep()).toEqual({ fieldA: 'b', ...expected });
+    });
+
+    it.each(['constructor', '__proto__'])('refuses the path of a control named %s and saves nothing', async (name) => {
+      useSchema({ properties: { step1: { properties: JSON.parse(`{"${name}":{"control":"address","recordsTree":false}}`) } } });
+      await expect(update([write(name)])).rejects.toMatchObject({ name: 'InvalidParamsError' });
+      expect(updateData).not.toHaveBeenCalled();
+    });
   });
 });
 
