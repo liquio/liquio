@@ -425,4 +425,85 @@ describe('Register stream export and import', () => {
       expect((await snapshot()).records).toEqual(before.records);
     });
   });
+
+  describe('access rules', () => {
+    const scopedToken = `Basic ${Buffer.from('scoped:scoped-secret').toString('base64')}`;
+    let keyId: number;
+    let hiddenRecordId: string;
+
+    beforeAll(async () => {
+      await wipe();
+      await h.getDb().query(
+        `INSERT INTO registers (id, name, description, meta, created_by, updated_by, created_at, updated_at)
+         VALUES (:registerId, 'access', 'access rules', '{}', 'test', 'test', now(), now())`,
+        { replacements: { registerId: REGISTER_ID } },
+      );
+      keyId = await createKey();
+      await h.clearRedisCache();
+      await createRecord(keyId, { f: 'public' });
+      hiddenRecordId = await createRecord(keyId, { f: 'hidden' });
+      await h.getDb().query('UPDATE records SET allow_tokens = ARRAY[:token] WHERE id = :id', {
+        replacements: { token: 'foreign-token', id: hiddenRecordId },
+      });
+      await h.clearRedisCache();
+    }, 30000);
+
+    afterEach(() => {
+      h.getConfig().auth.trustedCallers = ['test'];
+      h.getConfig().auth.strict = false;
+    });
+
+    it('keeps a record hidden from the exporter when its file is imported with clear_records', async () => {
+      h.getConfig().auth.trustedCallers = [];
+      const before = await snapshot();
+      const file = await exportFile();
+      expect(file).not.toContain(hiddenRecordId);
+
+      const answer = await importFile(file, '?clear_records=true');
+
+      expect(answer.failed).toEqual({ keys: [], records: [] });
+      expect(answer.deleted.records).toEqual([]);
+      expect(answer.clearRecordsSkipped).toBe(true);
+      expect((await snapshot()).records.map(({ id }) => id)).toEqual(before.records.map(({ id }) => id));
+    });
+
+    it('requires a trusted caller in strict mode', async () => {
+      const file = await exportFile();
+      const before = await snapshot();
+      h.getConfig().auth.strict = true;
+      h.getConfig().auth.trustedCallers = [];
+
+      const refused = await send(file).expect(403);
+      expect(refused.body.error.details.reason).toBe('destructive-route-requires-trusted-caller');
+      expect(await snapshot()).toEqual(before);
+
+      h.getConfig().auth.trustedCallers = ['test'];
+      expectNoFailures(await importFile(file));
+    });
+
+    it('refuses a caller limited to certain keys, whatever key_id it sends', async () => {
+      const { auth: config } = h.getConfig();
+      const { servicePermissions, tokens } = config;
+      config.tokens = [...tokens, scopedToken];
+      config.servicePermissions = { scoped: { routes: ['POST /registers/stream-import'], keys: [keyId] } };
+      try {
+        const otherKey = { id: 74010, registerId: REGISTER_ID, name: 'other', description: 'd', schema: {} };
+        const file = fileOf({ id: REGISTER_ID, name: 'changed', description: 'd', keys: { data: [otherKey] } });
+        const before = await snapshot();
+
+        const refused = await api()
+          .post(`/registers/stream-import?key_id=${keyId}`)
+          .set('Authorization', scopedToken)
+          .set('Content-Type', 'application/octet-stream')
+          .send(file)
+          .expect(403);
+
+        expect(refused.body.error.details.reason).toBe('key-not-allowed');
+        expect(await snapshot()).toEqual(before);
+      } finally {
+        config.tokens = tokens;
+        config.servicePermissions = servicePermissions;
+      }
+    });
+  });
 });

@@ -143,6 +143,21 @@ describe('RegistersController export/import (GITHUB-887 T08 A)', () => {
       await api().get('/registers/999999/stream-export?with_data=false').set('Authorization', auth).expect(404);
     });
 
+    it.each([
+      ['true', 2],
+      ['false', 0],
+    ])('marks the file of a caller without full access as reduced (with_data=%s)', async (withData, count) => {
+      const exportText = async () =>
+        (await api().get(`/registers/${registerId}/stream-export?with_data=${withData}`).set('Authorization', auth).expect(200)).text;
+      expect((await exportText()).endsWith(formatEndMark(count))).toBe(true);
+      h.getConfig().auth.trustedCallers = [];
+      try {
+        expect((await exportText()).endsWith(formatEndMark(count, true))).toBe(true);
+      } finally {
+        h.getConfig().auth.trustedCallers = ['test'];
+      }
+    });
+
     it('leaves a record hidden by allow tokens out of the file and the count', async () => {
       const hidden = await api()
         .post('/records')
@@ -153,9 +168,9 @@ describe('RegistersController export/import (GITHUB-887 T08 A)', () => {
       try {
         const r = await api().get(`/registers/${registerId}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
         const items = await readExport(r.text);
-        expect(items).toHaveLength(3);
+        expect(items.map((item) => item.type)).toEqual(['structure', 'record', 'record', 'reduced']);
         expect(recordValues(items)).not.toContainEqual({ f: 'hidden' });
-        expect(r.text.endsWith(formatEndMark(2))).toBe(true);
+        expect(r.text.endsWith(formatEndMark(2, true))).toBe(true);
       } finally {
         h.getConfig().auth.trustedCallers = ['test'];
         await h.getDb().query('DELETE FROM records WHERE id = :id', { replacements: { id: hidden.body.data.id } });
@@ -195,8 +210,10 @@ describe('RegistersController export/import (GITHUB-887 T08 A)', () => {
 
     const exportRecords = async (register = pagedRegisterId) => {
       const r = await api().get(`/registers/${register}/stream-export?with_data=true`).set('Authorization', auth).expect(200);
-      const records = (await readExport(r.text)).slice(1).map((item) => item.value);
-      expect(r.text.endsWith(formatEndMark(records.length))).toBe(true);
+      const items = await readExport(r.text);
+      const records = items.filter((item) => item.type === 'record').map((item) => item.value);
+      const isReduced = !h.getConfig().auth.trustedCallers?.includes('test');
+      expect(r.text.endsWith(formatEndMark(records.length, isReduced))).toBe(true);
       return records;
     };
     const distinctIds = (records: Record<string, unknown>[]) => new Set(records.map(({ id }) => id)).size;

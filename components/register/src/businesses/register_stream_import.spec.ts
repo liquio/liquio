@@ -201,6 +201,22 @@ describe('RegisterStreamImportBusiness', () => {
     expect(result.clearRecordsSkipped).toBe(false);
   });
 
+  it.each([
+    [true, true],
+    [false, false],
+  ])('saves a reduced file and deletes nothing (clear_records=%s)', async (clearRecords, isSkipped) => {
+    const { run, recordModel } = setup();
+    recordModel.getByKeyId.mockResolvedValue({ data: [{ id: 'r1' }, { id: 'hidden' }] });
+    const file = fileOf([key(10)], [record('r1')]).replace(formatEndMark(1), () => formatEndMark(1, true));
+
+    const result = await run(file, clearRecords);
+
+    expect(result.created.records).toEqual(['r1']);
+    expect(result.failed).toEqual({ keys: [], records: [] });
+    expect(recordModel.delete).not.toHaveBeenCalled();
+    expect(result.clearRecordsSkipped).toBe(isSkipped);
+  });
+
   it('writes nothing when the file is damaged at its last record', async () => {
     const { run, writes } = setup();
     const file = fileOf([key(10)], [record('r1'), record('r2')]);

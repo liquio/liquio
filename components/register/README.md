@@ -50,11 +50,15 @@ For untrusted callers `GET /records/:id` also enforces key readability (`accessM
 
 `GET /registers/:id/stream-export?with_data=true` writes a register to a file, `POST /registers/stream-import` restores it: the register, its keys (functions, parent keys, access mode, encryption) and records (data, meta, access tokens, signature). IDs are kept and search strings are calculated by the key functions. Creation and update dates and authors are not restored. A full round trip needs a caller in `auth.trustedCallers`: other callers get a reduced export.
 
-The file is the register description as JSON, then each record as JSON, each after a separator, then an end mark with the number of records. A file without records may hold the description alone. Send it as `multipart/form-data` or as a raw body; `application/json` is answered with 415. Files exported before the separators and the end mark were introduced (they contain `undefined`) are refused and must be exported again.
+The stream import can replace and delete data, so it is restricted:
+- with `auth.strict: true` it needs a caller in `auth.trustedCallers`. Add the services that call it to `trustedCallers` before enabling `strict`;
+- a user whose `auth.servicePermissions` entry has `keys` is always refused, with or without `strict`, because the file may write any key and the register itself.
+
+The file is the register description as JSON, then each record as JSON, each after a separator, then an end mark with the number of records. The end mark of a reduced export also has `"reduced":true`, even when nothing was hidden. A file without records may hold the description alone. Send it as `multipart/form-data` or as a raw body; `application/json` is answered with 415. Files exported before the separators and the end mark were introduced (they contain `undefined`) are refused and must be exported again.
 
 The whole file is checked before anything is saved; a damaged or self-contradicting file is answered with 400. Saving is not one transaction: if the service stops halfway, import the same file again.
 
-The answer lists what was `created`, `updated` and `deleted`. Keys and records that could not be saved or deleted are listed in `failed`, so check it even for status 200. With `clear_records=true`, records of the file's keys that are not in the file are deleted. Nothing is deleted when anything failed or the file has no records, and `clearRecordsSkipped` is then `true`.
+The answer lists what was `created`, `updated` and `deleted`. Keys and records that could not be saved or deleted are listed in `failed`, so check it even for status 200. With `clear_records=true`, records of the file's keys that are not in the file are deleted. Nothing is deleted when anything failed, the file has no records or it is a reduced export, and `clearRecordsSkipped` is then `true`. A reduced file still overwrites the records it holds, without the hidden fields.
 
 The upload is limited by `server.maxBulkBodySize` (256 MB in the shipped configuration; no limit when unset), and a larger one is answered with 413. It is stored in `/tmp` during the import. Under Docker Compose `/tmp` is in memory and counts towards the 512 MB limit of the container, so a limit above 256 MB or several large imports at once need more memory or disk-based storage for `/tmp`.
 

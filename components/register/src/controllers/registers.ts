@@ -723,7 +723,7 @@ export default class RegistersController extends Controller {
         }
         if (res.destroyed) return;
       }
-      res.end(formatEndMark(recordsCount));
+      res.end(formatEndMark(recordsCount, !exportAccess.full));
     } catch (error) {
       this.log.save('export-register-records-error', { error: error?.message });
       res.destroy();

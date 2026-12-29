@@ -90,6 +90,27 @@ describe('readRegisterStream', () => {
     }
   });
 
+  const withReduced = (reduced: string) =>
+    makeFile().replace(formatEndMark(records.length), () => `${END_SEPARATOR}{"records":${records.length},"reduced":${reduced}}`);
+
+  it('marks only a reduced file in the end mark', () => {
+    expect(formatEndMark(2)).toBe(`${END_SEPARATOR}{"records":2}`);
+    expect(formatEndMark(2, true)).toBe(`${END_SEPARATOR}{"records":2,"reduced":true}`);
+  });
+
+  it('tells after the records that the file is reduced', async () => {
+    const items = await read(withReduced('true'), 3);
+    expect(items).toEqual([...expected(structure, records), { type: 'reduced', value: { records: records.length, reduced: true } }]);
+  });
+
+  it('accepts an end mark with reduced false', async () => {
+    await expect(read(withReduced('false'))).resolves.toEqual(expected(structure, records));
+  });
+
+  it.each(['"yes"', '1', 'null'])('rejects reduced %s', async (value) => {
+    await expect(read(withReduced(value))).rejects.toThrow(RegisterStreamFormatError);
+  });
+
   it.each([records.length - 1, records.length + 1])('rejects the end mark count %d', async (count) => {
     await expect(read(makeFile(structure, records, count))).rejects.toThrow(RegisterStreamFormatError);
   });

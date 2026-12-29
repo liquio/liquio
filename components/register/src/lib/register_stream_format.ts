@@ -4,13 +4,16 @@ import { PublicError } from './public_error';
 
 // Stream file: <structure> REGISTER_SEPARATOR { RECORD_SEPARATOR <record> }* END_SEPARATOR {"records":<n>},
 // or the structure alone. A separator counts only between JSON documents, so record text may contain it.
+// The end mark has "reduced":true when the exporter had no full access: records or fields may be left out.
 export const REGISTER_SEPARATOR = 'export_#@ec1bc454b33d11ecb909-0242ac120002&^%_import';
 export const RECORD_SEPARATOR = 'export_*&#$5782b2c7-4f234df9&!+*&?_import-';
 export const END_SEPARATOR = 'export_&%#$7c1e40d2-9b6f4a58!*^&_import-end';
 
 export type RegisterStreamItem =
   | { type: 'structure'; value: Record<string, unknown> }
-  | { type: 'record'; position: number; value: Record<string, unknown> };
+  | { type: 'record'; position: number; value: Record<string, unknown> }
+  // After the records of a complete file that does not hold everything.
+  | { type: 'reduced'; value: Record<string, unknown> };
 
 /** Damaged file. Public message, no file content in it. */
 export class RegisterStreamFormatError extends PublicError {
@@ -22,8 +25,8 @@ export class RegisterStreamFormatError extends PublicError {
   }
 }
 
-export function formatEndMark(recordsCount: number): string {
-  return END_SEPARATOR + JSON.stringify({ records: recordsCount });
+export function formatEndMark(recordsCount: number, isReduced = false): string {
+  return END_SEPARATOR + JSON.stringify({ records: recordsCount, reduced: isReduced || undefined });
 }
 
 const byteSet = (chars: string): Set<number> => new Set(Buffer.from(chars));
@@ -150,7 +153,10 @@ export async function* readRegisterStream(chunks: AsyncIterable<Buffer>): AsyncG
     }
     const endMark = await cursor.readObject('the end mark');
     if (endMark.records !== count) throw new RegisterStreamFormatError('the end mark does not match the number of records');
+    const { reduced = false } = endMark;
+    if (typeof reduced !== 'boolean') throw new RegisterStreamFormatError('the end mark is not valid');
     if (!(await cursor.atEnd())) throw new RegisterStreamFormatError('unexpected data after the end mark');
+    if (reduced) yield { type: 'reduced', value: endMark };
   } finally {
     await iterator.return?.();
   }

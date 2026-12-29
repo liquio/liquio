@@ -69,6 +69,7 @@ interface ImportFile {
   register: RegisterInput;
   keys: FileKey[];
   recordsCount: number;
+  isReduced: boolean;
 }
 
 interface SavedKey {
@@ -141,8 +142,8 @@ export class RegisterStreamImportBusiness extends Business {
     await this.saveRecords(upload, keys, registerId, user, result);
 
     if (clearRecords) {
-      // A file without records may be a structure-only export; after a failure the database may hold what the file has not restored.
-      result.clearRecordsSkipped = !file.recordsCount || result.failed.keys.length > 0 || result.failed.records.length > 0;
+      // A reduced file lacks what its exporter could not see. A file without records may be a structure-only export; after a failure the database may hold what the file has not restored.
+      result.clearRecordsSkipped = file.isReduced || !file.recordsCount || result.failed.keys.length > 0 || result.failed.records.length > 0;
       if (!result.clearRecordsSkipped) await this.deleteOtherRecords(keys, user, result);
     }
 
@@ -156,6 +157,7 @@ export class RegisterStreamImportBusiness extends Business {
     let keys: FileKey[] = [];
     const keyIds = new Set<number>();
     let recordsCount = 0;
+    let isReduced = false;
 
     const checkRegisterId = (value: unknown, name: string) => {
       const id = readId(value, `the register ID of ${name}`);
@@ -172,6 +174,11 @@ export class RegisterStreamImportBusiness extends Business {
         if (!keyIds.has(readId(item.value.keyId, `the key ID of ${name}`))) {
           throw new RegisterStreamFormatError(`the key of ${name} is not in the file`);
         }
+        continue;
+      }
+
+      if (item.type === 'reduced') {
+        isReduced = true;
         continue;
       }
 
@@ -194,7 +201,7 @@ export class RegisterStreamImportBusiness extends Business {
       keys = sortByParent(keys);
     }
 
-    return { register, keys, recordsCount };
+    return { register, keys, recordsCount, isReduced };
   }
 
   private readKey(key: Record<string, unknown>): KeyInput {

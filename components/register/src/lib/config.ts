@@ -31,9 +31,9 @@ export interface RegisterConfig {
     /** Server-side allow tokens per verified Basic user (used for callers that are not trusted). */
     userAllowTokens?: Record<string, string[]>;
     limitedAccess?: Array<{ user: string; keys: string[] }>;
-    /** Opt-in per-user allow-list (`routes`, `keys`). Users without an entry keep full access. */
+    /** Opt-in per-user allow-list (`routes`, `keys`). Users without an entry keep full access. `keys` refuses the stream import. */
     servicePermissions?: Record<string, { routes?: string[]; keys?: Array<number | string> }>;
-    /** Opt-in: destructive routes (rollback, deletes) require `trustedCallers`. Default off. */
+    /** Opt-in: destructive routes (rollback, deletes, stream import) require `trustedCallers`. Default off. */
     strict?: boolean;
     /** Opt-out: allow the publicly known shipped default Basic token in production. Default off. */
     allowKnownDefaultToken?: boolean;
