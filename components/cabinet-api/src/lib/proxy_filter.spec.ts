@@ -62,6 +62,90 @@ describe('isMainProxyPathAllowed', () => {
     expect(allowed('/test', cfg)).toBe(false);
   });
 
+  describe('internal task routes', () => {
+    const builtIn = { mainProxyAllowPaths: 'default' as const };
+
+    it.each([
+      '/unit-access',
+      '/unit-access/5',
+      '/register/cache',
+      '/register/cache/5',
+      '/payment/cancelOrder',
+      '/payment/cancelOrder/5',
+      '/workflows/elastic-filtered',
+      '/workflows/elastic-filtered/5',
+      '/units/1',
+    ])('denies %s by default', (path) => {
+      expect(allowed(path)).toBe(false);
+    });
+
+    it.each([
+      '/Unit-Access',
+      '//register//cache/',
+      '/payment/cancelorder',
+      '/payment/%63ancelOrder',
+      '/workflows/elastic-filtered?page=1',
+      '/Units//1/?a=b',
+    ])('denies the other spelling %s', (path) => {
+      expect(allowed(path)).toBe(false);
+    });
+
+    it.each(['GET', 'POST', 'PUT', 'DELETE'])('denies %s /unit-access', (method) => {
+      expect(allowed('/unit-access', {}, method)).toBe(false);
+    });
+
+    it.each(['/units/1', '/units/1/', '/units/all', '/units/participants-as-head'])('denies GET and HEAD %s', (path) => {
+      for (const method of ['GET', 'get', 'HEAD', 'head']) {
+        expect(allowed(path, {}, method)).toBe(false);
+      }
+    });
+
+    it.each(['POST', 'PUT', 'DELETE', 'OPTIONS'])('leaves %s /units/:id to the other rules', (method) => {
+      expect(allowed('/units/1', {}, method)).toBe(true);
+    });
+
+    it('allows POST /units/participants-as-head by default', () => {
+      expect(allowed('/units/participants-as-head', {}, 'POST')).toBe(true);
+    });
+
+    it.each([
+      ['GET', '/units'],
+      ['GET', '/units/1/as-head'],
+      ['POST', '/units/1/requested-members'],
+      ['DELETE', '/units/1/members'],
+    ])('allows %s %s by default and with the built-in allow-list', (method, path) => {
+      expect(allowed(path, {}, method)).toBe(true);
+      expect(allowed(path, builtIn, method)).toBe(true);
+    });
+
+    it.each([
+      ['GET', '/workflows'],
+      ['GET', '/workflows/1'],
+      ['GET', '/registers'],
+      ['POST', '/payment/liqpay'],
+      ['GET', '/payment/liqpay/success'],
+      ['POST', '/payment/liqpay/success'],
+      ['GET', '/payment/receipt'],
+      ['POST', '/tasks/by-other-system'],
+      ['POST', '/tasks/get-user-performer-tasks'],
+    ])('allows %s %s by default', (method, path) => {
+      expect(allowed(path, {}, method)).toBe(true);
+    });
+
+    it('denies POST /payment/cancelOrder whatever the allow-list says', () => {
+      expect(allowed('/payment/cancelOrder', builtIn, 'POST')).toBe(false);
+      expect(allowed('/payment/cancelOrder', { mainProxyAllowPaths: ['/payment/cancelOrder'] }, 'POST')).toBe(false);
+    });
+
+    it('applies configured deny strings to every method, next to the built-in list', () => {
+      const cfg = { mainProxyDenyPaths: ['/internal'] };
+      for (const method of ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS']) {
+        expect(allowed('/internal/1', cfg, method)).toBe(false);
+      }
+      expect(allowed('/unit-access', cfg, 'POST')).toBe(false);
+    });
+  });
+
   describe('allow-list mode', () => {
     const cfg = { mainProxyAllowPaths: ['/tasks', '/payment/:customer/:status', '/auth/me'] };
 
@@ -187,7 +271,6 @@ describe('isMainProxyPathAllowed', () => {
       ['GET', '/user-inboxes/unread/count'],
       ['PUT', '/user-inboxes/1/is-read'],
       ['GET', '/units'],
-      ['GET', '/units/all'],
       ['GET', '/units/1/as-head'],
       ['POST', '/units/1/requested-members'],
       ['DELETE', '/units/1/members'],

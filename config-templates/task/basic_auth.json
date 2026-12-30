@@ -1,6 +1,6 @@
 {
   "tokens": [],
-  "scopedRoutes": false,
+  "scopedRoutes": true,
   "protectedRoutes": [
     {
       "route": "/some/protected-route",

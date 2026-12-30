@@ -93,7 +93,9 @@ From the [C4 diagram](../../ARCHITECTURE.md#c4-container-diagram):
 - `cabinet-api` → `id-api` (verifies auth)
 - `cabinet-api` → `task` (proxies everything not served locally via `discovery.mainProxy`, except a built-in deny-list of
   internal paths that return 404: `/external_services`, `/external-services`, `/test`, `/auth/bearer`,
-  `/external_reader/mocks-keys-by-user`; extend it with `discovery.mainProxyDenyPaths`, or restrict the proxy to
-  listed prefixes with the optional `discovery.mainProxyAllowPaths`, see below)
+  `/external_reader/mocks-keys-by-user`, `/unit-access`, `/register/cache`, `/payment/cancelOrder`,
+  `/workflows/elastic-filtered` and `/units/:id` (closed for `GET` only, `HEAD` included); extend it with
+  `discovery.mainProxyDenyPaths`, or restrict the proxy to listed prefixes with the optional
+  `discovery.mainProxyAllowPaths`, see below)
 - `cabinet-api` → PostgreSQL (`bpmn` database, shared with `admin-api`,
   `task`, `manager`, `gateway`, `event`), Redis/Dragonfly

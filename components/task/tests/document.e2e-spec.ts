@@ -20,6 +20,7 @@ import { DocumentValidatorService as DocumentValidator } from '../src/services/d
 import { Keywords } from '../src/services/document_validator/keywords';
 import { DOCUMENT_FIXTURES } from './fixtures';
 import { expectAuthRequired } from './helpers/auth_guard';
+import { allowBasicUser } from './helpers/scoping';
 import { Pkcs7EdsProvider } from '../src/lib/eds/providers/pkcs7';
 import { Eds } from '../src/lib/eds';
 import { Encryptor } from '../src/lib/encryptor';
@@ -66,6 +67,8 @@ describe('Document controller flows', () => {
   });
 
   describe('GET /external_services/documents/:id', () => {
+    allowBasicUser('docs', ['GET /external_services/documents/:id']);
+
     const read = (id: string) => ctx.app.request().get(`/external_services/documents/${id}`).set('Authorization', `Basic ${BASIC_RAW}`);
 
     it('returns the document only for an allowed template of the integration user', async () => {

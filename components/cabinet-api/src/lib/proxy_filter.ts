@@ -19,15 +19,22 @@ export type ProxyPathEntry = string | ProxyPathRule;
 
 export const ALLOW_PATHS_DEFAULT = 'default';
 
-// Denied by default. Prefixes match on a path-segment boundary (`/test` matches `/test/x`, not `/testing`).
-// `/test/ping` is served by cabinet-api itself before the proxy. `/external_reader` itself is used by the cabinet
-// front (data reads, cache reset, captcha widgets), so only its debug sub-path is denied.
-export const DEFAULT_MAIN_PROXY_DENY_PATHS = [
+// Denied by default, whatever the allow-list says. Prefixes match on a path-segment boundary (`/test` matches `/test/x`,
+// not `/testing`). `/test/ping` is served by cabinet-api itself before the proxy. `/external_reader` itself is used by the
+// cabinet front (data reads, cache reset, captcha widgets), so only its debug sub-path is denied.
+export const DEFAULT_MAIN_PROXY_DENY_PATHS: ProxyPathEntry[] = [
   '/external_services',
   '/external-services',
   '/test',
   '/auth/bearer',
   '/external_reader/mocks-keys-by-user',
+  // Service-to-service routes of `task`.
+  '/unit-access',
+  '/register/cache',
+  '/payment/cancelOrder',
+  '/workflows/elastic-filtered',
+  // `task` serves every one-segment GET with `GET /units/:id`; `POST /units/participants-as-head` stays open.
+  { path: '/units/:id$', methods: ['GET'] },
 ];
 
 // Routes of `task` used by the cabinet front (components/cabinet-front + packages/front-core), audited for SE-3930 KS-05b/05c.
@@ -132,7 +139,6 @@ export const CABINET_FRONT_PROXY_PATHS: ProxyPathEntry[] = [
   { path: '/user-inboxes/:id/is-read$', methods: ['PUT'] }, // actions/inbox.ts:19
   // Units and users.
   { path: '/units$', methods: ['GET'] }, // front-core actions/auth.ts:138
-  { path: '/units/all$', methods: ['GET'] }, // front-core actions/auth.ts:144
   { path: '/units/:id/as-head$', methods: ['GET'] }, // cabinet-front actions/users.ts:16
   { path: '/units/:id/requested-members$', methods: ['POST'] }, // cabinet-front actions/users.ts:19
   { path: '/units/:id/members$', methods: ['DELETE'] }, // cabinet-front actions/users.ts:28
@@ -204,23 +210,23 @@ function matchesPrefix(path: string, prefix: string): boolean {
   );
 }
 
-function matchesEntry(method: string, path: string, entry: ProxyPathEntry): boolean {
+// Without a method only the path of a rule is matched.
+function matchesEntry(method: string | undefined, path: string, entry: ProxyPathEntry): boolean {
   if (typeof entry === 'string') {
     return matchesPrefix(path, entry);
   }
   if (!matchesPrefix(path, entry.path) || (entry.except ?? []).some((pattern) => matchesPrefix(path, pattern))) {
     return false;
   }
-  if (!entry.methods) {
+  if (!entry.methods || method === undefined) {
     return true;
   }
-  // Preflight carries no credentials and is answered by the CORS middleware before the proxy; keep it allowed on listed paths.
-  return method === 'OPTIONS' || entry.methods.some((allowedMethod) => allowedMethod.toUpperCase() === method);
+  return entry.methods.some((allowedMethod) => allowedMethod.toUpperCase() === method);
 }
 
 /**
  * Decide whether a request may be forwarded to the main proxy.
- * @param method HTTP method; HEAD is matched as GET. Only allow-list rules with `methods` look at it.
+ * @param method HTTP method; HEAD is matched as GET. Only rules with `methods` look at it.
  * @param reqPath Request path.
  * @param cfg Discovery config.
  * @returns True if the request may be proxied.
@@ -230,15 +236,16 @@ export function isMainProxyPathAllowed(method: string, reqPath: string, cfg: Mai
   if (path === null) {
     return false;
   }
+  const upperMethod = String(method ?? '').toUpperCase();
+  const effectiveMethod = upperMethod === 'HEAD' ? 'GET' : upperMethod;
   const denyPaths = [...DEFAULT_MAIN_PROXY_DENY_PATHS, ...(cfg.mainProxyDenyPaths ?? [])];
-  if (denyPaths.some((prefix) => matchesPrefix(path, prefix))) {
+  if (denyPaths.some((entry) => matchesEntry(effectiveMethod, path, entry))) {
     return false;
   }
   const allowPaths = cfg.mainProxyAllowPaths === ALLOW_PATHS_DEFAULT ? CABINET_FRONT_PROXY_PATHS : cfg.mainProxyAllowPaths;
   if (Array.isArray(allowPaths) && allowPaths.length > 0) {
-    const upperMethod = String(method ?? '').toUpperCase();
-    const effectiveMethod = upperMethod === 'HEAD' ? 'GET' : upperMethod;
-    return allowPaths.some((entry) => matchesEntry(effectiveMethod, path, entry));
+    // A preflight carries no credentials and is answered by the CORS middleware before the proxy; allow it on listed paths.
+    return allowPaths.some((entry) => matchesEntry(effectiveMethod === 'OPTIONS' ? undefined : effectiveMethod, path, entry));
   }
   return true;
 }
