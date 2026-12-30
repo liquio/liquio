@@ -44,6 +44,11 @@ When adding a new service:
 1. Choose the appropriate directory based on service function
 2. Create `<service>.deployment.yaml` and `<service>.service.yaml`
 3. Create the configuration in `<service>.configmap.yaml`
-4. Add the image tag to the `liquio.serviceTag` list in `templates/shared/_service-helpers.tpl`. It must equal the version in `components/<service>/package.json`
-5. Update the main `values.yaml` with service configuration options
-6. Add appropriate conditional rendering with `{{- if .Values.services.<serviceName>.enabled }}`, where `<serviceName>` is the camelCase key in `values.yaml`
+4. A Deployment that mounts a ConfigMap needs the `checksum/config` pod annotation (`spec.template.metadata.annotations`), so that it restarts when the ConfigMap data changes. The `liquio.configChecksum` helper produces the value; `path` is the ConfigMap template below `templates/`:
+   ```yaml
+   checksum/config: {{ include "liquio.configChecksum" (dict "ctx" . "path" "core-services/<service>.configmap.yaml") | quote }}
+   ```
+   The bundled `postgresql` mounts a ConfigMap but has no annotation: persistence is off by default, so a restart deletes its databases
+5. Add the image tag to the `liquio.serviceTag` list in `templates/shared/_service-helpers.tpl`. It must equal the version in `components/<service>/package.json`
+6. Update the main `values.yaml` with service configuration options
+7. Add appropriate conditional rendering with `{{- if .Values.services.<serviceName>.enabled }}`, where `<serviceName>` is the camelCase key in `values.yaml`

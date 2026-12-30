@@ -17,6 +17,8 @@ spec:
       app.kubernetes.io/component: cabinet-api
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include "liquio.configChecksum" (dict "ctx" . "path" "cabinet/cabinet-api.configmap.yaml") | quote }}
       labels:
         {{- include "liquio.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: cabinet-api

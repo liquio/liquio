@@ -252,7 +252,7 @@ config:
             dialectOptions: *tls
   ```
 
-An upgrade does not restart the services when only these settings change. If Liquio already runs, restart them after the upgrade. Expected output: `restarted` for each deployment.
+Charts newer than 1.3.1 restart, by themselves, the services whose settings changed. With chart 1.3.1 and older, an upgrade does not restart the services when only these settings change: if Liquio already runs, restart them after the upgrade. Expected output: `restarted` for each deployment.
 
 ```bash
 kubectl rollout restart deployment --namespace liquio

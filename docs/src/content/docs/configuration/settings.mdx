@@ -41,7 +41,7 @@ If a key such as `config` or `networkPolicy` is already in `my-values.yaml`, add
 
    <Code lang="bash" code={`helm upgrade --install liquio oci://ghcr.io/liquio/charts/liquio --version ${version} --namespace liquio -f my-values.yaml --timeout 15m`} />
 
-2. Restart the service. The chart does not restart [pods](/liquio/concepts/glossary/#pod) when only settings change. This example restarts `id-api`. Expected output: `deployment.apps/liquio-id-api restarted`.
+2. Charts newer than 1.3.1 restart, by themselves, each service whose settings under `config` changed. With chart 1.3.1 and older, restart the service by hand, because the chart does not restart [pods](/liquio/concepts/glossary/#pod) when only settings change. This example restarts `id-api`. Expected output: `deployment.apps/liquio-id-api restarted`.
 
    ```bash
    kubectl rollout restart deployment/liquio-id-api -n liquio
@@ -65,7 +65,7 @@ Never put a password or a key into the arguments of a command. Other users of th
    ```
 
    Expected output: `secret/<name> replaced`. The next pages give the exact commands. [`jq`](https://jqlang.org/) is required.
-3. Restart the service, as in [Apply changed values](#apply-changed-values).
+3. Restart the service by hand, with every chart version: the chart does not restart a service when only its Secret changes. The commands to restart it and to wait for the restart are in [Apply changed values](#apply-changed-values).
 
 ## Outgoing connections
 

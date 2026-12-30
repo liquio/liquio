@@ -219,7 +219,7 @@ id-api authenticates its service-to-service routes with named clients (`producti
 
 `admin-api` sets user roles, blocks users and disables 2FA through id-api, so it holds `user:admin`. A named client can only set roles on the id `roles` allowlist (`config.id.assignableRoles`, default `individual`, `admin`, `admin-liquio-portal`): every role in the submitted value must be on the list, otherwise id-api answers 400. Change it if you rename the admin-api `clientId` (`admin-<clientId>`) or give users other roles through admin-api. The id config also lists `admin-api` in `users.fullReadClients`, so the admin user list can be shown without a filter.
 
-The id config keeps `basic_auth.allowLegacySharedSecret: true` by default, because callers outside the chart may still use the shared secret (`oauth.secret_key`). All callers shipped in this chart now use named clients, so **once every caller of your deployment is named, you can set `allowLegacySharedSecret` to `false`** (`config.id.config.production.basic_auth.allowLegacySharedSecret: false`) and restart id-api. id-api logs `basic-auth-legacy-shared-secret-used` while the shared secret is still used, so check the logs for it before switching it off. With the shared secret off, any caller without a client gets 401, and the legacy secret no longer limits roles or scopes.
+The id config keeps `basic_auth.allowLegacySharedSecret: true` by default, because callers outside the chart may still use the shared secret (`oauth.secret_key`). All callers shipped in this chart now use named clients, so **once every caller of your deployment is named, you can set `allowLegacySharedSecret` to `false`** (`config.id.config.production.basic_auth.allowLegacySharedSecret: false`) and upgrade. id-api logs `basic-auth-legacy-shared-secret-used` while the shared secret is still used, so check the logs for it before switching it off. With the shared secret off, any caller without a client gets 401, and the legacy secret no longer limits roles or scopes.
 
 Notes for operators with a customised setup:
 
@@ -336,7 +336,7 @@ Rollout:
 1. Upgrade with the setting off.
 2. Check the id-api logs for `authorization-without-pkce`: there should be none once browsers have reloaded the new fronts.
 3. Update or convert other public clients (`SELECT "clientId" FROM clients WHERE need_secret IS DISTINCT FROM true;`).
-4. Switch it on and restart id-api.
+4. Switch it on and upgrade.
 5. Roll back by setting it to `false`.
 
 ```yaml
@@ -375,7 +375,7 @@ config:
 
 Without a valid `client_secret`, id-api keeps the portal public and logs `default-client-not-made-confidential`. After the upgrade check that `default-client-need-secret-updated` appears, and that `default-client-not-made-confidential`, `default-client-secret-mismatch` and `Client secret key is not valid` don't.
 
-Rollback: set `need_secret: false` and restart id-api. A chart rollback alone doesn't revert the DB row; use `UPDATE clients SET need_secret = false WHERE "clientId" = 'liquio-portal';`. The callers can keep the new secret.
+Rollback: set `need_secret: false` and upgrade. A chart rollback alone doesn't revert the DB row; use `UPDATE clients SET need_secret = false WHERE "clientId" = 'liquio-portal';`. The callers can keep the new secret.
 
 Third-party apps must not reuse `liquio-portal`. This is independent of PKCE; do the portal first.
 
@@ -683,6 +683,15 @@ helm upgrade liquio ./helm-chart -f my-values.yaml
 
 This release gives `liquio-portal` its own client secret and makes it confidential; the pre-upgrade hook fails on a caller mismatch. See [Portal OAuth client](#portal-oauth-client-liquio-portal-is-confidential).
 
+### Restarts on configuration changes
+
+Each application Deployment carries a checksum of its ConfigMap data in the `checksum/config` pod annotation:
+
+- A service restarts when its ConfigMap data changes. A new chart version alone does not change the checksum.
+- The first upgrade to a chart with the checksum restarts all 17 services once.
+- A change of only a Secret made by hand still needs a manual restart.
+- The bundled PostgreSQL is not restarted by this.
+
 ### Task route scoping
 
 Route scoping is on by default: `scopedRoutes` in the task `basic_auth.json` is `true` unless `config.task.basic_auth.scopedRoutes` sets it to `false`. Each Basic or Bearer caller of `task` service routes needs a rule that names its user, otherwise `task` answers 403. `POST /auth/bearer` needs no rule unless one is configured.
@@ -734,11 +743,7 @@ config:
       scopedRoutes: false
 ```
 
-`task` reads its configuration at startup. If an upgrade changes only values (a rule or this switch), restart the `task` Deployment (for another namespace or release name, use your namespace and Deployment name):
-
-```bash
-kubectl rollout restart deployment liquio-task -n liquio
-```
+`task` reads its configuration at startup. An upgrade that changes a rule or `scopedRoutes` restarts `task`.
 
 ## Generating user certs
 
