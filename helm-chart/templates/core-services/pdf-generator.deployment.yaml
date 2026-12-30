@@ -17,6 +17,8 @@ spec:
       app.kubernetes.io/component: pdf-generator
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include "liquio.configChecksum" (dict "ctx" . "path" "core-services/pdf-generator.configmap.yaml") | quote }}
       labels:
         {{- include "liquio.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: pdf-generator

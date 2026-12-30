@@ -19,6 +19,8 @@ spec:
       app.kubernetes.io/component: manager
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include "liquio.configChecksum" (dict "ctx" . "path" "core-services/manager.configmap.yaml") | quote }}
       labels:
         {{- include "liquio.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: manager

@@ -65,3 +65,18 @@ Usage:
   "username" $username
 | toJson -}}
 {{- end }}
+
+{{/*
+SHA-256 of the `data` of a ConfigMap template, for the `checksum/config` pod annotation that restarts a
+Deployment when its configuration changes. Only `data` is hashed: the labels carry the chart version.
+`fromYaml` does not fail on invalid input, so an unreadable or empty `data` fails the render here.
+
+Usage: include "liquio.configChecksum" (dict "ctx" . "path" "core-services/task.configmap.yaml")
+*/}}
+{{- define "liquio.configChecksum" -}}
+{{- $manifest := include (print .ctx.Template.BasePath "/" .path) .ctx | fromYaml -}}
+{{- if or (hasKey $manifest "Error") (not $manifest.data) -}}
+{{- fail (printf "liquio.configChecksum: no readable, non-empty data in %s" .path) -}}
+{{- end -}}
+{{- $manifest.data | toJson | sha256sum -}}
+{{- end -}}
