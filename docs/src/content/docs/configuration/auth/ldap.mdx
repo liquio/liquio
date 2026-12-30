@@ -92,7 +92,7 @@ Do this first. When LDAP is on and the password is missing, `id-api` does not st
 
    With a public certificate, leave out `tlsOptions`. The last block lets `id-api` connect to this one address and port through the [network policies](/liquio/concepts/glossary/#network-policy).
 
-2. [Apply the values](/liquio/configuration/settings/#apply-changed-values) and restart `id-api`. The output ends with `successfully rolled out`.
+2. [Apply the values](/liquio/configuration/settings/#apply-changed-values) to `id-api`. The output ends with `successfully rolled out`.
 3. Check the log. It contains a line with `ldap-connect-success`.
 
    ```bash
@@ -157,7 +157,7 @@ The members and heads of this unit now come only from the directory:
 
 ## When access ends
 
-`sync` is off by default. After sign-in works, set `sync.isEnabled: true` in `my-values.yaml`, [apply the values](/liquio/configuration/settings/#apply-changed-values) and restart `id-api`.
+`sync` is off by default. After sign-in works, set `sync.isEnabled: true` in `my-values.yaml`, [apply the values](/liquio/configuration/settings/#apply-changed-values) to `id-api`.
 
 With `sync` on, a user who is removed from the groups, disabled or deleted loses the session within `intervalMinutes`, or at the next token refresh.
 

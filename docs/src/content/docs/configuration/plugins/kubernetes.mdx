@@ -82,7 +82,13 @@ networkPolicy:
    cd ..
    ```
 
-7. [Apply the new values](/liquio/configuration/settings/#apply-changed-values), with `my-values.yaml`, and restart `task`. The output ends with `successfully rolled out`.
+7. Run the upgrade command of [Apply changed values](/liquio/configuration/settings/#apply-changed-values), with `my-values.yaml`. Expected output: `STATUS: deployed`.
+8. Restart `task` by hand, with every chart version. The plugin list is in a Secret, and the chart does not restart a service when only its Secret changes. The output ends with `successfully rolled out`.
+
+   ```bash
+   kubectl rollout restart deployment/liquio-task -n liquio
+   kubectl rollout status deployment/liquio-task -n liquio
+   ```
 
 ## Check
 
