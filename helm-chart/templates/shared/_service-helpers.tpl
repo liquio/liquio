@@ -27,23 +27,23 @@ Per-service image tag versions managed in chart templates.
 {{- $fallback := include "liquio.imageDefaultTag" . -}}
 {{- $overrides := .Values.serviceVersions | default dict -}}
 {{- $versions := dict
-  "admin-api" "1.0.16"
-  "admin-front" "1.0.13"
-  "cabinet-api" "1.0.15"
-  "cabinet-front" "1.0.13"
-  "event" "1.0.18"
-  "external-reader" "1.0.15"
-  "filestorage" "1.0.16"
-  "gateway" "1.0.18"
+  "admin-api" "1.0.17"
+  "admin-front" "1.0.14"
+  "cabinet-api" "1.0.16"
+  "cabinet-front" "1.0.14"
+  "event" "1.0.19"
+  "external-reader" "1.0.16"
+  "filestorage" "1.0.17"
+  "gateway" "1.0.19"
   "id-api" "1.0.17"
-  "id-front" "1.0.8"
-  "manager" "1.0.18"
+  "id-front" "1.0.9"
+  "manager" "1.0.19"
   "notification" "1.0.16"
   "pdf-generator" "1.0.16"
-  "persist-link" "1.0.12"
-  "register" "1.0.17"
-  "sign-tool" "1.0.15"
-  "task" "1.0.18"
+  "persist-link" "1.0.13"
+  "register" "1.0.18"
+  "sign-tool" "1.0.16"
+  "task" "1.0.19"
 -}}
 {{- if and (kindIs "map" $overrides) (hasKey $overrides $component) -}}
 {{- index $overrides $component -}}
