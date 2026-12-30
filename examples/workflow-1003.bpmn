@@ -1,0 +1,537 @@
+{
+    "workflowTemplate": {
+        "id": 1003,
+        "workflowTemplateCategoryId": null,
+        "name": "Book request",
+        "description": "",
+        "xmlBpmnSchema": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn2:definitions xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:bpmn2=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" id=\"sample-diagram\" targetNamespace=\"http://bpmn.io/schema/bpmn\" xsi:schemaLocation=\"http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd\">\n  <bpmn2:process id=\"Process_1\" isExecutable=\"false\">\n    <bpmn2:startEvent id=\"StartEvent_1\">\n      <bpmn2:outgoing>Flow_01</bpmn2:outgoing>\n    </bpmn2:startEvent>\n    <bpmn2:task id=\"task-1003001\" name=\"Request a book\">\n      <bpmn2:incoming>Flow_01</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_02</bpmn2:outgoing>\n    </bpmn2:task>\n    <bpmn2:parallelGateway id=\"gateway-1003001\">\n      <bpmn2:incoming>Flow_02</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_03</bpmn2:outgoing>\n      <bpmn2:outgoing>Flow_04</bpmn2:outgoing>\n    </bpmn2:parallelGateway>\n    <bpmn2:task id=\"task-1003002\" name=\"Check the catalogue\">\n      <bpmn2:incoming>Flow_03</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_05</bpmn2:outgoing>\n    </bpmn2:task>\n    <bpmn2:task id=\"task-1003003\" name=\"Check the budget\">\n      <bpmn2:incoming>Flow_04</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_06</bpmn2:outgoing>\n    </bpmn2:task>\n    <bpmn2:parallelGateway id=\"gateway-1003001-end\">\n      <bpmn2:incoming>Flow_05</bpmn2:incoming>\n      <bpmn2:incoming>Flow_06</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_07</bpmn2:outgoing>\n    </bpmn2:parallelGateway>\n    <bpmn2:exclusiveGateway id=\"gateway-1003002\" name=\"Approved?\">\n      <bpmn2:incoming>Flow_07</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_08</bpmn2:outgoing>\n      <bpmn2:outgoing>Flow_09</bpmn2:outgoing>\n    </bpmn2:exclusiveGateway>\n    <bpmn2:intermediateThrowEvent id=\"event-1003001\" name=\"Rejected notice\">\n      <bpmn2:incoming>Flow_08</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_10</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:endEvent id=\"end-event-1\" name=\"Rejected\">\n      <bpmn2:incoming>Flow_10</bpmn2:incoming>\n    </bpmn2:endEvent>\n    <bpmn2:intermediateThrowEvent id=\"event-1003002\" name=\"Create group\">\n      <bpmn2:incoming>Flow_09</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_11</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:intermediateThrowEvent id=\"event-1003003\" name=\"Add to group\">\n      <bpmn2:incoming>Flow_11</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_12</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:parallelGateway id=\"gateway-1003003\">\n      <bpmn2:incoming>Flow_12</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_13</bpmn2:outgoing>\n      <bpmn2:outgoing>Flow_14</bpmn2:outgoing>\n    </bpmn2:parallelGateway>\n    <bpmn2:task id=\"task-1003004\" name=\"Confirm pick-up\">\n      <bpmn2:incoming>Flow_13</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_15</bpmn2:outgoing>\n    </bpmn2:task>\n    <bpmn2:intermediateThrowEvent id=\"event-1003004\" name=\"Save request\">\n      <bpmn2:incoming>Flow_15</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_16</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:intermediateThrowEvent id=\"event-1003005\" name=\"Time limit\">\n      <bpmn2:incoming>Flow_14</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_17</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:intermediateThrowEvent id=\"event-1003006\" name=\"Cancel pick-up\">\n      <bpmn2:incoming>Flow_17</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_18</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:task id=\"task-1003005\" name=\"Put the book back\">\n      <bpmn2:incoming>Flow_18</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_19</bpmn2:outgoing>\n    </bpmn2:task>\n    <bpmn2:intermediateThrowEvent id=\"event-1003007\" name=\"Remove from group\">\n      <bpmn2:incoming>Flow_16</bpmn2:incoming>\n      <bpmn2:incoming>Flow_19</bpmn2:incoming>\n      <bpmn2:outgoing>Flow_20</bpmn2:outgoing>\n    </bpmn2:intermediateThrowEvent>\n    <bpmn2:endEvent id=\"end-event-2\" name=\"Finished\">\n      <bpmn2:incoming>Flow_20</bpmn2:incoming>\n    </bpmn2:endEvent>\n    <bpmn2:sequenceFlow id=\"Flow_01\" sourceRef=\"StartEvent_1\" targetRef=\"task-1003001\" />\n    <bpmn2:sequenceFlow id=\"Flow_02\" sourceRef=\"task-1003001\" targetRef=\"gateway-1003001\" />\n    <bpmn2:sequenceFlow id=\"Flow_03\" sourceRef=\"gateway-1003001\" targetRef=\"task-1003002\" />\n    <bpmn2:sequenceFlow id=\"Flow_04\" sourceRef=\"gateway-1003001\" targetRef=\"task-1003003\" />\n    <bpmn2:sequenceFlow id=\"Flow_05\" sourceRef=\"task-1003002\" targetRef=\"gateway-1003001-end\" />\n    <bpmn2:sequenceFlow id=\"Flow_06\" sourceRef=\"task-1003003\" targetRef=\"gateway-1003001-end\" />\n    <bpmn2:sequenceFlow id=\"Flow_07\" sourceRef=\"gateway-1003001-end\" targetRef=\"gateway-1003002\" />\n    <bpmn2:sequenceFlow id=\"Flow_08\" name=\"No\" sourceRef=\"gateway-1003002\" targetRef=\"event-1003001\" />\n    <bpmn2:sequenceFlow id=\"Flow_09\" name=\"Yes\" sourceRef=\"gateway-1003002\" targetRef=\"event-1003002\" />\n    <bpmn2:sequenceFlow id=\"Flow_10\" sourceRef=\"event-1003001\" targetRef=\"end-event-1\" />\n    <bpmn2:sequenceFlow id=\"Flow_11\" sourceRef=\"event-1003002\" targetRef=\"event-1003003\" />\n    <bpmn2:sequenceFlow id=\"Flow_12\" sourceRef=\"event-1003003\" targetRef=\"gateway-1003003\" />\n    <bpmn2:sequenceFlow id=\"Flow_13\" sourceRef=\"gateway-1003003\" targetRef=\"task-1003004\" />\n    <bpmn2:sequenceFlow id=\"Flow_14\" sourceRef=\"gateway-1003003\" targetRef=\"event-1003005\" />\n    <bpmn2:sequenceFlow id=\"Flow_15\" sourceRef=\"task-1003004\" targetRef=\"event-1003004\" />\n    <bpmn2:sequenceFlow id=\"Flow_16\" sourceRef=\"event-1003004\" targetRef=\"event-1003007\" />\n    <bpmn2:sequenceFlow id=\"Flow_17\" sourceRef=\"event-1003005\" targetRef=\"event-1003006\" />\n    <bpmn2:sequenceFlow id=\"Flow_18\" sourceRef=\"event-1003006\" targetRef=\"task-1003005\" />\n    <bpmn2:sequenceFlow id=\"Flow_19\" sourceRef=\"task-1003005\" targetRef=\"event-1003007\" />\n    <bpmn2:sequenceFlow id=\"Flow_20\" sourceRef=\"event-1003007\" targetRef=\"end-event-2\" />\n  </bpmn2:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_1\">\n      <bpmndi:BPMNShape id=\"StartEvent_1_di\" bpmnElement=\"StartEvent_1\">\n        <dc:Bounds x=\"20\" y=\"222\" width=\"36\" height=\"36\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"task-1003001_di\" bpmnElement=\"task-1003001\">\n        <dc:Bounds x=\"110\" y=\"200\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gateway-1003001_di\" bpmnElement=\"gateway-1003001\">\n        <dc:Bounds x=\"270\" y=\"215\" width=\"50\" height=\"50\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"task-1003002_di\" bpmnElement=\"task-1003002\">\n        <dc:Bounds x=\"380\" y=\"100\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"task-1003003_di\" bpmnElement=\"task-1003003\">\n        <dc:Bounds x=\"380\" y=\"300\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gateway-1003001-end_di\" bpmnElement=\"gateway-1003001-end\">\n        <dc:Bounds x=\"540\" y=\"215\" width=\"50\" height=\"50\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gateway-1003002_di\" bpmnElement=\"gateway-1003002\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"660\" y=\"215\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"656\" y=\"195\" width=\"58\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003001_di\" bpmnElement=\"event-1003001\">\n        <dc:Bounds x=\"667\" y=\"422\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"645\" y=\"463\" width=\"80\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"end-event-1_di\" bpmnElement=\"end-event-1\">\n        <dc:Bounds x=\"767\" y=\"422\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"762\" y=\"463\" width=\"46\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003002_di\" bpmnElement=\"event-1003002\">\n        <dc:Bounds x=\"772\" y=\"222\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"756\" y=\"263\" width=\"68\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003003_di\" bpmnElement=\"event-1003003\">\n        <dc:Bounds x=\"862\" y=\"222\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"846\" y=\"263\" width=\"68\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gateway-1003003_di\" bpmnElement=\"gateway-1003003\">\n        <dc:Bounds x=\"950\" y=\"215\" width=\"50\" height=\"50\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"task-1003004_di\" bpmnElement=\"task-1003004\">\n        <dc:Bounds x=\"1040\" y=\"100\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003004_di\" bpmnElement=\"event-1003004\">\n        <dc:Bounds x=\"1192\" y=\"122\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1175\" y=\"163\" width=\"70\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003005_di\" bpmnElement=\"event-1003005\">\n        <dc:Bounds x=\"1042\" y=\"322\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1034\" y=\"363\" width=\"52\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003006_di\" bpmnElement=\"event-1003006\">\n        <dc:Bounds x=\"1132\" y=\"322\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1112\" y=\"363\" width=\"76\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"task-1003005_di\" bpmnElement=\"task-1003005\">\n        <dc:Bounds x=\"1210\" y=\"300\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"event-1003007_di\" bpmnElement=\"event-1003007\">\n        <dc:Bounds x=\"1362\" y=\"222\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1388\" y=\"190\" width=\"76\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"end-event-2_di\" bpmnElement=\"end-event-2\">\n        <dc:Bounds x=\"1452\" y=\"222\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1448\" y=\"263\" width=\"44\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_01_di\" bpmnElement=\"Flow_01\">\n        <di:waypoint x=\"56\" y=\"240\" />\n        <di:waypoint x=\"110\" y=\"240\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_02_di\" bpmnElement=\"Flow_02\">\n        <di:waypoint x=\"210\" y=\"240\" />\n        <di:waypoint x=\"270\" y=\"240\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_03_di\" bpmnElement=\"Flow_03\">\n        <di:waypoint x=\"295\" y=\"215\" />\n        <di:waypoint x=\"295\" y=\"140\" />\n        <di:waypoint x=\"380\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_04_di\" bpmnElement=\"Flow_04\">\n        <di:waypoint x=\"295\" y=\"265\" />\n        <di:waypoint x=\"295\" y=\"340\" />\n        <di:waypoint x=\"380\" y=\"340\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_05_di\" bpmnElement=\"Flow_05\">\n        <di:waypoint x=\"480\" y=\"140\" />\n        <di:waypoint x=\"565\" y=\"140\" />\n        <di:waypoint x=\"565\" y=\"215\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_06_di\" bpmnElement=\"Flow_06\">\n        <di:waypoint x=\"480\" y=\"340\" />\n        <di:waypoint x=\"565\" y=\"340\" />\n        <di:waypoint x=\"565\" y=\"265\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_07_di\" bpmnElement=\"Flow_07\">\n        <di:waypoint x=\"590\" y=\"240\" />\n        <di:waypoint x=\"660\" y=\"240\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_08_di\" bpmnElement=\"Flow_08\">\n        <di:waypoint x=\"685\" y=\"265\" />\n        <di:waypoint x=\"685\" y=\"422\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"693\" y=\"318\" width=\"16\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_09_di\" bpmnElement=\"Flow_09\">\n        <di:waypoint x=\"710\" y=\"240\" />\n        <di:waypoint x=\"772\" y=\"240\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"729\" y=\"221\" width=\"20\" height=\"14\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_10_di\" bpmnElement=\"Flow_10\">\n        <di:waypoint x=\"703\" y=\"440\" />\n        <di:waypoint x=\"767\" y=\"440\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_11_di\" bpmnElement=\"Flow_11\">\n        <di:waypoint x=\"808\" y=\"240\" />\n        <di:waypoint x=\"862\" y=\"240\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_12_di\" bpmnElement=\"Flow_12\">\n        <di:waypoint x=\"898\" y=\"240\" />\n        <di:waypoint x=\"950\" y=\"240\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_13_di\" bpmnElement=\"Flow_13\">\n        <di:waypoint x=\"975\" y=\"215\" />\n        <di:waypoint x=\"975\" y=\"140\" />\n        <di:waypoint x=\"1040\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_14_di\" bpmnElement=\"Flow_14\">\n        <di:waypoint x=\"975\" y=\"265\" />\n        <di:waypoint x=\"975\" y=\"340\" />\n        <di:waypoint x=\"1042\" y=\"340\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_15_di\" bpmnElement=\"Flow_15\">\n        <di:waypoint x=\"1140\" y=\"140\" />\n        <di:waypoint x=\"1192\" y=\"140\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_16_di\" bpmnElement=\"Flow_16\">\n        <di:waypoint x=\"1228\" y=\"140\" />\n        <di:waypoint x=\"1380\" y=\"140\" />\n        <di:waypoint x=\"1380\" y=\"222\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_17_di\" bpmnElement=\"Flow_17\">\n        <di:waypoint x=\"1078\" y=\"340\" />\n        <di:waypoint x=\"1132\" y=\"340\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_18_di\" bpmnElement=\"Flow_18\">\n        <di:waypoint x=\"1168\" y=\"340\" />\n        <di:waypoint x=\"1210\" y=\"340\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_19_di\" bpmnElement=\"Flow_19\">\n        <di:waypoint x=\"1310\" y=\"340\" />\n        <di:waypoint x=\"1380\" y=\"340\" />\n        <di:waypoint x=\"1380\" y=\"258\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_20_di\" bpmnElement=\"Flow_20\">\n        <di:waypoint x=\"1398\" y=\"240\" />\n        <di:waypoint x=\"1452\" y=\"240\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn2:definitions>\n",
+        "data": {
+            "statuses": [],
+            "entryTaskTemplateIds": [
+                {
+                    "id": "() => 1003001;",
+                    "hidden": false
+                }
+            ]
+        },
+        "isActive": false,
+        "accessUnits": [],
+        "createdAt": "2026-12-30T00:00:00.000Z",
+        "updatedAt": "2026-12-30T00:00:00.000Z"
+    },
+    "workflowTemplateCategory": null,
+    "taskTemplates": [
+        {
+            "id": 1003001,
+            "name": "Request a book",
+            "documentTemplateId": 1003001,
+            "jsonSchema": {
+                "setPermissions": [
+                    {
+                        "performerUsersIsWorkflowOwner": true
+                    }
+                ]
+            },
+            "jsonSchemaRaw": "{\n  \"setPermissions\": [\n    {\n      \"performerUsersIsWorkflowOwner\": true\n    }\n  ]\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003002,
+            "name": "Check the catalogue",
+            "documentTemplateId": 1003002,
+            "jsonSchema": {
+                "setPermissions": [
+                    {
+                        "performerUnits": []
+                    }
+                ]
+            },
+            "jsonSchemaRaw": "{\n  \"setPermissions\": [\n    {\n      \"performerUnits\": []\n    }\n  ]\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003003,
+            "name": "Check the budget",
+            "documentTemplateId": 1003003,
+            "jsonSchema": {
+                "setPermissions": [
+                    {
+                        "performerUnits": []
+                    }
+                ]
+            },
+            "jsonSchemaRaw": "{\n  \"setPermissions\": [\n    {\n      \"performerUnits\": []\n    }\n  ]\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003004,
+            "name": "Confirm pick-up",
+            "documentTemplateId": 1003004,
+            "jsonSchema": {
+                "setPermissions": [
+                    {
+                        "calcPerformerUnits": "(documents, user, units, events) => events.find((e) => e.eventTemplateId === 1003002).data.result.create.unitId"
+                    }
+                ]
+            },
+            "jsonSchemaRaw": "{\n  \"setPermissions\": [\n    {\n      \"calcPerformerUnits\": \"(documents, user, units, events) => events.find((e) => e.eventTemplateId === 1003002).data.result.create.unitId\"\n    }\n  ]\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003005,
+            "name": "Put the book back",
+            "documentTemplateId": 1003005,
+            "jsonSchema": {
+                "setPermissions": [
+                    {
+                        "performerUnits": []
+                    }
+                ]
+            },
+            "jsonSchemaRaw": "{\n  \"setPermissions\": [\n    {\n      \"performerUnits\": []\n    }\n  ]\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        }
+    ],
+    "documentTemplates": [
+        {
+            "id": 1003001,
+            "name": "Request a book",
+            "jsonSchema": {
+                "title": "Request a book",
+                "type": "object",
+                "pdfRequired": false,
+                "signRequired": false,
+                "forceRedirect": true,
+                "calcTriggers": [],
+                "finalScreen": {
+                    "title": "() => `<p>Your request has been sent.</p>`",
+                    "subtitle": "  "
+                },
+                "properties": {
+                    "request": {
+                        "type": "object",
+                        "description": "Your request",
+                        "properties": {
+                            "fullName": {
+                                "type": "string",
+                                "description": "Full name"
+                            },
+                            "email": {
+                                "type": "string",
+                                "description": "Email"
+                            },
+                            "bookTitle": {
+                                "type": "string",
+                                "description": "Book title"
+                            }
+                        },
+                        "required": [
+                            "fullName",
+                            "email",
+                            "bookTitle"
+                        ]
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"title\": \"Request a book\",\n  \"type\": \"object\",\n  \"pdfRequired\": false,\n  \"signRequired\": false,\n  \"forceRedirect\": true,\n  \"calcTriggers\": [],\n  \"finalScreen\": { \"title\": \"() => `<p>Your request has been sent.</p>`\", \"subtitle\": \"  \" },\n  \"properties\": {\n    \"request\": {\n      \"type\": \"object\",\n      \"description\": \"Your request\",\n      \"properties\": {\n        \"fullName\": { \"type\": \"string\", \"description\": \"Full name\" },\n        \"email\": { \"type\": \"string\", \"description\": \"Email\" },\n        \"bookTitle\": { \"type\": \"string\", \"description\": \"Book title\" }\n      },\n      \"required\": [\"fullName\", \"email\", \"bookTitle\"]\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "accessJsonSchema": {
+                "inboxes": {
+                    "workflowCreator": false
+                },
+                "workflowFiles": {
+                    "workflowCreator": false
+                }
+            },
+            "additionalDataToSign": null,
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003002,
+            "name": "Check the catalogue",
+            "jsonSchema": {
+                "title": "Check the catalogue",
+                "type": "object",
+                "pdfRequired": false,
+                "signRequired": false,
+                "forceRedirect": true,
+                "calcTriggers": [],
+                "finalScreen": {
+                    "title": "() => `<p>The check is saved.</p>`",
+                    "subtitle": "  "
+                },
+                "properties": {
+                    "check": {
+                        "type": "object",
+                        "description": "Catalogue check",
+                        "properties": {
+                            "result": {
+                                "type": "string",
+                                "control": "select",
+                                "description": "Is the book in the catalogue?",
+                                "options": [
+                                    {
+                                        "id": "yes",
+                                        "name": "Yes"
+                                    },
+                                    {
+                                        "id": "no",
+                                        "name": "No"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "result"
+                        ]
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"title\": \"Check the catalogue\",\n  \"type\": \"object\",\n  \"pdfRequired\": false,\n  \"signRequired\": false,\n  \"forceRedirect\": true,\n  \"calcTriggers\": [],\n  \"finalScreen\": { \"title\": \"() => `<p>The check is saved.</p>`\", \"subtitle\": \"  \" },\n  \"properties\": {\n    \"check\": {\n      \"type\": \"object\",\n      \"description\": \"Catalogue check\",\n      \"properties\": {\n        \"result\": {\n          \"type\": \"string\",\n          \"control\": \"select\",\n          \"description\": \"Is the book in the catalogue?\",\n          \"options\": [\n            { \"id\": \"yes\", \"name\": \"Yes\" },\n            { \"id\": \"no\", \"name\": \"No\" }\n          ]\n        }\n      },\n      \"required\": [\"result\"]\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "accessJsonSchema": {
+                "inboxes": {
+                    "workflowCreator": false
+                },
+                "workflowFiles": {
+                    "workflowCreator": false
+                }
+            },
+            "additionalDataToSign": null,
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003003,
+            "name": "Check the budget",
+            "jsonSchema": {
+                "title": "Check the budget",
+                "type": "object",
+                "pdfRequired": false,
+                "signRequired": false,
+                "forceRedirect": true,
+                "calcTriggers": [],
+                "finalScreen": {
+                    "title": "() => `<p>The check is saved.</p>`",
+                    "subtitle": "  "
+                },
+                "properties": {
+                    "check": {
+                        "type": "object",
+                        "description": "Budget check",
+                        "properties": {
+                            "result": {
+                                "type": "string",
+                                "control": "select",
+                                "description": "Is there money for the loan?",
+                                "options": [
+                                    {
+                                        "id": "yes",
+                                        "name": "Yes"
+                                    },
+                                    {
+                                        "id": "no",
+                                        "name": "No"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "result"
+                        ]
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"title\": \"Check the budget\",\n  \"type\": \"object\",\n  \"pdfRequired\": false,\n  \"signRequired\": false,\n  \"forceRedirect\": true,\n  \"calcTriggers\": [],\n  \"finalScreen\": { \"title\": \"() => `<p>The check is saved.</p>`\", \"subtitle\": \"  \" },\n  \"properties\": {\n    \"check\": {\n      \"type\": \"object\",\n      \"description\": \"Budget check\",\n      \"properties\": {\n        \"result\": {\n          \"type\": \"string\",\n          \"control\": \"select\",\n          \"description\": \"Is there money for the loan?\",\n          \"options\": [\n            { \"id\": \"yes\", \"name\": \"Yes\" },\n            { \"id\": \"no\", \"name\": \"No\" }\n          ]\n        }\n      },\n      \"required\": [\"result\"]\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "accessJsonSchema": {
+                "inboxes": {
+                    "workflowCreator": false
+                },
+                "workflowFiles": {
+                    "workflowCreator": false
+                }
+            },
+            "additionalDataToSign": null,
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003004,
+            "name": "Confirm pick-up",
+            "jsonSchema": {
+                "title": "Confirm pick-up",
+                "type": "object",
+                "pdfRequired": false,
+                "signRequired": false,
+                "forceRedirect": true,
+                "calcTriggers": [],
+                "finalScreen": {
+                    "title": "() => `<p>The pick-up is confirmed.</p>`",
+                    "subtitle": "  "
+                },
+                "properties": {
+                    "pickup": {
+                        "type": "object",
+                        "description": "Pick-up",
+                        "properties": {
+                            "received": {
+                                "type": "string",
+                                "control": "select",
+                                "description": "Did you get the book?",
+                                "options": [
+                                    {
+                                        "id": "yes",
+                                        "name": "Yes, I have it"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "received"
+                        ]
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"title\": \"Confirm pick-up\",\n  \"type\": \"object\",\n  \"pdfRequired\": false,\n  \"signRequired\": false,\n  \"forceRedirect\": true,\n  \"calcTriggers\": [],\n  \"finalScreen\": { \"title\": \"() => `<p>The pick-up is confirmed.</p>`\", \"subtitle\": \"  \" },\n  \"properties\": {\n    \"pickup\": {\n      \"type\": \"object\",\n      \"description\": \"Pick-up\",\n      \"properties\": {\n        \"received\": {\n          \"type\": \"string\",\n          \"control\": \"select\",\n          \"description\": \"Did you get the book?\",\n          \"options\": [{ \"id\": \"yes\", \"name\": \"Yes, I have it\" }]\n        }\n      },\n      \"required\": [\"received\"]\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "accessJsonSchema": {
+                "inboxes": {
+                    "workflowCreator": false
+                },
+                "workflowFiles": {
+                    "workflowCreator": false
+                }
+            },
+            "additionalDataToSign": null,
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003005,
+            "name": "Put the book back",
+            "jsonSchema": {
+                "title": "Put the book back",
+                "type": "object",
+                "pdfRequired": false,
+                "signRequired": false,
+                "forceRedirect": true,
+                "calcTriggers": [],
+                "finalScreen": {
+                    "title": "() => `<p>The book is back.</p>`",
+                    "subtitle": "  "
+                },
+                "properties": {
+                    "shelf": {
+                        "type": "object",
+                        "description": "Shelf",
+                        "properties": {
+                            "returned": {
+                                "type": "string",
+                                "control": "select",
+                                "description": "Is the book back on the shelf?",
+                                "options": [
+                                    {
+                                        "id": "yes",
+                                        "name": "Yes"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "returned"
+                        ]
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"title\": \"Put the book back\",\n  \"type\": \"object\",\n  \"pdfRequired\": false,\n  \"signRequired\": false,\n  \"forceRedirect\": true,\n  \"calcTriggers\": [],\n  \"finalScreen\": { \"title\": \"() => `<p>The book is back.</p>`\", \"subtitle\": \"  \" },\n  \"properties\": {\n    \"shelf\": {\n      \"type\": \"object\",\n      \"description\": \"Shelf\",\n      \"properties\": {\n        \"returned\": {\n          \"type\": \"string\",\n          \"control\": \"select\",\n          \"description\": \"Is the book back on the shelf?\",\n          \"options\": [{ \"id\": \"yes\", \"name\": \"Yes\" }]\n        }\n      },\n      \"required\": [\"returned\"]\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "accessJsonSchema": {
+                "inboxes": {
+                    "workflowCreator": false
+                },
+                "workflowFiles": {
+                    "workflowCreator": false
+                }
+            },
+            "additionalDataToSign": null,
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        }
+    ],
+    "gatewayTemplates": [
+        {
+            "id": 1003001,
+            "gatewayTypeId": 2,
+            "name": "New Gateway",
+            "description": "",
+            "jsonSchema": {},
+            "jsonSchemaRaw": "{}",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003002,
+            "gatewayTypeId": 1,
+            "name": "Approved?",
+            "description": "",
+            "jsonSchema": {
+                "formulas": [
+                    {
+                        "isDefault": true,
+                        "id": "No"
+                    },
+                    {
+                        "isDefault": false,
+                        "id": "Yes",
+                        "condition": "(documents) => documents.find((d) => d.documentTemplateId === 1003002).data.check.result === 'yes' && documents.find((d) => d.documentTemplateId === 1003003).data.check.result === 'yes'"
+                    }
+                ],
+                "isCurrentOnly": true
+            },
+            "jsonSchemaRaw": "{\n    \"formulas\": [\n        {\n            \"isDefault\": true,\n            \"id\": \"No\"\n        },\n        {\n            \"isDefault\": false,\n            \"id\": \"Yes\",\n            \"condition\": \"(documents) => documents.find((d) => d.documentTemplateId === 1003002).data.check.result === 'yes' && documents.find((d) => d.documentTemplateId === 1003003).data.check.result === 'yes'\"\n        }\n    ],\n    \"isCurrentOnly\": true\n}",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003003,
+            "gatewayTypeId": 2,
+            "name": "New Gateway",
+            "description": "",
+            "jsonSchema": {},
+            "jsonSchemaRaw": "{}",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        }
+    ],
+    "eventTemplates": [
+        {
+            "id": 1003001,
+            "eventTypeId": 1,
+            "name": "Rejected notice",
+            "description": "",
+            "jsonSchema": {
+                "emailsByUserId": "(documents) => [documents.find((d) => d.documentTemplateId === 1003001).createdBy]",
+                "subject": "() => 'Book request rejected'",
+                "fullText": "() => 'Your book request was rejected.'"
+            },
+            "jsonSchemaRaw": "{\n  \"emailsByUserId\": \"(documents) => [documents.find((d) => d.documentTemplateId === 1003001).createdBy]\",\n  \"subject\": \"() => 'Book request rejected'\",\n  \"fullText\": \"() => 'Your book request was rejected.'\"\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003002,
+            "eventTypeId": 5,
+            "name": "Create group",
+            "description": "",
+            "jsonSchema": {
+                "eventUnitType": "create",
+                "name": "() => 'Book pick-up'",
+                "menuConfig": {
+                    "navigation": {
+                        "tasks": {
+                            "UnitInboxTasks": true,
+                            "UnitClosedTasks": true
+                        }
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"eventUnitType\": \"create\",\n  \"name\": \"() => 'Book pick-up'\",\n  \"menuConfig\": { \"navigation\": { \"tasks\": { \"UnitInboxTasks\": true, \"UnitClosedTasks\": true } } }\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003003,
+            "eventTypeId": 6,
+            "name": "Add to group",
+            "description": "",
+            "jsonSchema": {
+                "eventUserType": "addMember",
+                "unitId": "(documents, events) => events.find((e) => e.eventTemplateId === 1003002).data.result.create.unitId",
+                "userId": "(documents) => documents.find((d) => d.documentTemplateId === 1003001).createdBy"
+            },
+            "jsonSchemaRaw": "{\n  \"eventUserType\": \"addMember\",\n  \"unitId\": \"(documents, events) => events.find((e) => e.eventTemplateId === 1003002).data.result.create.unitId\",\n  \"userId\": \"(documents) => documents.find((d) => d.documentTemplateId === 1003001).createdBy\"\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003004,
+            "eventTypeId": 3,
+            "name": "Save request",
+            "description": "",
+            "jsonSchema": {
+                "saveToRegisters": {
+                    "registerId": 200,
+                    "keyId": 201,
+                    "map": {
+                        "fullName": "documents.1003001.data.request.fullName",
+                        "email": "documents.1003001.data.request.email",
+                        "bookTitle": "documents.1003001.data.request.bookTitle"
+                    }
+                }
+            },
+            "jsonSchemaRaw": "{\n  \"saveToRegisters\": {\n    \"registerId\": 200,\n    \"keyId\": 201,\n    \"map\": {\n      \"fullName\": \"documents.1003001.data.request.fullName\",\n      \"email\": \"documents.1003001.data.request.email\",\n      \"bookTitle\": \"documents.1003001.data.request.bookTitle\"\n    }\n  }\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003005,
+            "eventTypeId": 2,
+            "name": "Time limit",
+            "description": "",
+            "jsonSchema": {
+                "delay": "1h"
+            },
+            "jsonSchemaRaw": "{ \"delay\": \"1h\" }",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003006,
+            "eventTypeId": 4,
+            "name": "Cancel pick-up",
+            "description": "",
+            "jsonSchema": {
+                "taskTemplateIdsFilter": [
+                    1003004
+                ],
+                "eventTemplateIdsFilter": []
+            },
+            "jsonSchemaRaw": "{ \"taskTemplateIdsFilter\": [1003004], \"eventTemplateIdsFilter\": [] }",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        },
+        {
+            "id": 1003007,
+            "eventTypeId": 6,
+            "name": "Remove from group",
+            "description": "",
+            "jsonSchema": {
+                "eventUserType": "removeMember",
+                "unitId": "(documents, events) => events.find((e) => e.eventTemplateId === 1003002).data.result.create.unitId",
+                "userId": "(documents) => documents.find((d) => d.documentTemplateId === 1003001).createdBy"
+            },
+            "jsonSchemaRaw": "{\n  \"eventUserType\": \"removeMember\",\n  \"unitId\": \"(documents, events) => events.find((e) => e.eventTemplateId === 1003002).data.result.create.unitId\",\n  \"userId\": \"(documents) => documents.find((d) => d.documentTemplateId === 1003001).createdBy\"\n}",
+            "htmlTemplate": "",
+            "createdAt": "2026-12-30T00:00:00.000Z",
+            "updatedAt": "2026-12-30T00:00:00.000Z"
+        }
+    ]
+}

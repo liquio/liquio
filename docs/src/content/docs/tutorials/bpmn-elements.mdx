@@ -5,6 +5,9 @@ sidebar:
   order: 2
 ---
 
+import { Image } from 'astro:assets';
+import diagram from '../../../assets/tutorial-bpmn-diagram.png';
+
 Build the [service](/liquio/concepts/glossary/#service) **Book request** by hand. A person asks for a library book, two librarians' checks run at the same time, and only that person can confirm the pick-up, within a time limit.
 
 It takes about an hour.
@@ -66,11 +69,11 @@ The librarians are a [unit](/liquio/concepts/glossary/#unit). Their tasks appear
 5. Select **Save**. The page of the new unit opens.
 6. Write down the number at the end of the page address. This is `LIBRARIANS_ID`.
 7. Select **Add users**. A window with a search field opens.
-8. Search for `Admin`. The user whose name has `Admin` appears.
-9. Select the add icon in that row. Close the window. The user is in the list of the unit.
+8. Search for `Liquio`. The user `Liquio Admin` appears. The search matches only the start of a name.
+9. Select the add icon in the row of `Liquio Admin`. Close the window. The user is in the list of the unit.
 10. Select the tab **interface**. The settings of the cabinet menu appear.
-11. Under **Tasks**, turn **Department tasks** on. The switch is on.
-12. Select **Save**. The setting is saved.
+11. Under **Tasks**, turn **Department tasks** and **Department tasks archive** on. Both switches are on. The archive is needed for the **Tasks** menu to appear in the cabinet.
+12. Select **Save**. The settings are saved.
 
 ## Create the register key
 
@@ -281,6 +284,8 @@ The [exclusive gateway](/liquio/concepts/glossary/#gateway) takes one of its out
 4. In **Default branch**, choose **No**.
 5. Select **Save** at the top right. The button becomes inactive.
 
+   ![**Approved?** is selected. The panel on the right shows **Type** **exclusive**, one condition each for **No** and **Yes**, and **Default branch** **No**. **Save** is inactive. The **Gateway Id** is from the finished file, so yours differs.](../../../assets/tutorial-bpmn-gateway-condition.png)
+
 ### Set up the notification
 
 1. Select **Rejected notice**. In the panel, select **Event schema**. A code editor opens.
@@ -315,11 +320,11 @@ The user who is added comes from `createdBy`, which Liquio sets. Never take the 
    {
      "eventUnitType": "create",
      "name": "() => 'Book pick-up'",
-     "menuConfig": { "navigation": { "tasks": { "UnitInboxTasks": true } } }
+     "menuConfig": { "navigation": { "tasks": { "UnitInboxTasks": true, "UnitClosedTasks": true } } }
    }
    ```
 
-3. Write down the number of this event from the panel. This is `UNIT_EVENT_ID`. The group gets the **Department Tasks** menu.
+3. Write down the number of this event from the panel. This is `UNIT_EVENT_ID`. The group gets the **Tasks** menu with **Department Tasks** and **Department Task Archive**.
 4. Add an intermediate event to the right of **Create group** and choose the type **user**. Name it `Add to group`.
 5. Join **Create group** to **Add to group**.
 6. Select **Add to group**, select **Event schema**, replace all the text with this code with the numbers in place, and select **×**.
@@ -376,6 +381,8 @@ After the group exists, the process splits again. This gateway has no closing ga
    ```json
    [{ "calcPerformerUnits": "(documents, user, units, events) => events.find((e) => e.eventTemplateId === UNIT_EVENT_ID).data.result.create.unitId" }]
    ```
+
+   ![The **Performers and Signers** editor of **Confirm pick-up** holds one rule only, `calcPerformerUnits`. The number `1003002` stands in place of `UNIT_EVENT_ID`. It is from the finished file, so yours differs.](../../../assets/tutorial-bpmn-performers.png)
 
 7. Select **Save** at the top right. The button becomes inactive.
 
@@ -478,24 +485,34 @@ Both branches end at one event that removes the applicant from the group.
 6. Turn **Stop Process** off.
 7. Select **Save** at the top right. The button becomes inactive.
 
+The finished diagram looks like this. It is wider than the page: select the picture to open it at full size.
+
+<a href={diagram.src}>
+  <Image src={diagram} alt="The whole Book request process, from left to right: two checks between two parallel gateways, then Approved?, whose branch No leads down to Rejected and whose branch Yes leads to the group. After the last parallel gateway, Confirm pick-up is above and Time limit is below, and both branches end at Remove from group." />
+</a>
+
 ## Run 1: the book is picked up
 
 To change the user in the runs, select **Exit** and sign in with the other key file. `admin` uses `config/admin.p12` with the password `admin`. `demo` uses `config/demo.p12` with the password `demo`. In the admin panel, **Exit** is in the menu under the user name.
 
-`demo` sends a request. `demo` has no **Department Tasks** yet.
+`demo` sends a request. `demo` has no **Tasks** menu yet.
 
 1. Select the user name at the top right, then **Exit**. The admin panel closes.
-2. Open `http://localhost:8081` and sign in with `config/demo.p12` and the password `demo`. The [cabinet](/liquio/concepts/glossary/#cabinet) opens, without **Department Tasks** in the menu.
+2. Open `http://localhost:8081` and sign in with `config/demo.p12` and the password `demo`. The [cabinet](/liquio/concepts/glossary/#cabinet) opens, without **Tasks** in the menu.
 3. Select **Order service**, then **Book request**. The form opens.
 4. Enter `Jane Doe` in **Full name**, `jane.doe@example.com` in **Email** and `The Old Library` in **Book title**.
 5. Select **Finish**. **Your request has been sent.** appears.
-6. Select **Exit**. Sign in with `config/admin.p12` and the password `admin`. The cabinet opens, with **Department Tasks** in the menu.
-7. Open **Department Tasks**. Two tasks appear: **Check the catalogue** and **Check the budget**. They run at the same time.
+6. Select **Exit**. Sign in with `config/admin.p12` and the password `admin`. The cabinet opens, with **Tasks** in the menu.
+7. Select **Tasks** in the menu and then **Department Tasks**. Two tasks appear: **Check the catalogue** and **Check the budget**. They run at the same time.
 8. Open **Check the catalogue**, choose **Yes** and select **Finish**. The task leaves the list.
 9. Open **Check the budget**, choose **Yes** and select **Finish**. The list is empty: the closing gateway and the exclusive gateway have passed the request on, and `admin` has no **Confirm pick-up** task.
-10. Select **Exit**. Sign in as `demo`. **Department Tasks** is now in the menu. If it is not, reload the page, or sign out and in again.
-11. Open **Department Tasks**. **Confirm pick-up** is there. Open it, choose **Yes, I have it** and select **Finish**.
-12. Reload the page. **Department Tasks** is gone: the applicant was removed from the group.
+10. Select **Exit**. Sign in as `demo`. **Tasks** is now in the menu. If it is not, reload the page, or sign out and in again.
+11. If the list under **Tasks** is closed, select **Tasks**. Then select **Department Tasks**. **Confirm pick-up** is there.
+
+    ![The cabinet of `demo`: **Tasks** is open, with **Department Tasks** and **Department Task Archive**. The list has one row, **Confirm pick-up**, and its unit is **Book pick-up**. The date differs.](../../../assets/tutorial-bpmn-department-tasks.png)
+
+    Open the task, choose **Yes, I have it** and select **Finish**.
+12. Wait about 20 seconds, then reload the page. **Tasks** is gone from the menu: the applicant was removed from the group. If it is still there, wait and reload again.
 13. Select **Exit**, sign in as `admin` and open `http://localhost:8081/registry`. Select **Book requests**. The [record](/liquio/concepts/glossary/#record) with `Jane Doe` appears.
 
 ## Run 2: the book is not picked up
@@ -504,12 +521,12 @@ To change the user in the runs, select **Exit** and sign in with the other key f
 2. Sign in as `admin` and finish both checks with **Yes**.
 3. Sign in as `demo`. Open **Department Tasks** and check that **Confirm pick-up** is there. Do not open it. Select **Exit**.
 4. Open `http://localhost:8082`, sign in as `admin`, then open `http://localhost:8082/workflow/journal`. The list of [applications](/liquio/concepts/glossary/#application) appears.
-5. Open the newest **Book request**. Its log shows the steps. The delay event is waiting.
-6. In the row of the delay, select the **Skip** icon and confirm. The delay ends now, so you do not wait an hour.
+5. Open the newest **Book request**. Its log shows the steps. The row of the event **Time limit** has the **Skip** icon: the delay is waiting.
+6. In the row **Time limit**, select the **Skip** icon, then **Yes**. The delay ends now, so you do not wait an hour.
 7. The process goes on within about a minute, not at once. Wait, then reload the page until **Put the book back** appears in the log.
-8. Exit the admin panel. Sign in to the cabinet as `demo` and open **Department Tasks**. **Confirm pick-up** is gone: the **stop** event cancelled it. The menu is still there, because `demo` is still in the group.
+8. Exit the admin panel. Sign in to the cabinet as `demo` and open **Department Tasks**. **Confirm pick-up** is gone: the **stop** event cancelled it. **Tasks** is still in the menu, because `demo` is still in the group.
 9. Sign in as `admin`. Open **Department Tasks**, open **Put the book back**, choose **Yes** and select **Finish**. The process ends.
-10. Sign in as `demo` again. **Department Tasks** is gone.
+10. Sign in as `demo` again. **Tasks** is gone from the menu. If it is still there, wait about 20 seconds and reload the page.
 11. As `admin`, open `http://localhost:8081/registry` and select **Book requests**. There is still only the record of Run 1.
 
 ## Run 3: the request is rejected
@@ -517,16 +534,36 @@ To change the user in the runs, select **Exit** and sign in with the other key f
 1. Sign in as `demo` and send a third request, with the book title `The Third Book`.
 2. Sign in as `admin`. In **Department Tasks**, finish one check with **No** and the other with **Yes**.
 3. Sign in as `demo` and open `http://localhost:8081/messages`. The message **Book request rejected** is there.
-4. Check the menu. There is no **Department Tasks**: no group was made.
+4. Check the menu. **Tasks** is not there: no group was made.
 
 ## Look at the log and clean up
 
 1. Exit the cabinet. Open `http://localhost:8082`, sign in as `admin`, then open `http://localhost:8082/workflow/journal`. The three requests are in the list.
 2. Open each one. Its log shows which events ran.
+
+   ![The end of the log of the request of Run 2. **Time limit** ended about a minute after it started, not after an hour, because of **Skip**. Then **Cancel pick-up** ran, followed by **Put the book back** and **Remove from group**. The numbers are from the finished file, so yours differ, as do the dates.](../../../assets/tutorial-bpmn-process-log.png)
+
 3. Open `http://localhost:8082/users/units`. There are two units named **Book pick-up**, one for each approved request. They have no members.
 4. Tick both, select the delete icon and confirm. They disappear.
 
 The group limits only who can open and do the task in the cabinet. It does not hide the request from administrators, who still see it in the process log.
+
+## Compare with the finished service
+
+The repository has a finished copy of this service in two files. They use their own numbers (register `200`, key `201`, process `1003`), so they do not change the service built above.
+
+1. Open [register-200-201.dat](https://github.com/liquio/liquio/blob/main/examples/register-200-201.dat) and select **Download raw file**. The file is saved.
+2. Download [workflow-1003.bpmn](https://github.com/liquio/liquio/blob/main/examples/workflow-1003.bpmn) in the same way. The file is saved.
+3. Open `http://localhost:8082/registry`. If a sign-in page appears, sign in as `admin`. The list of registers appears.
+4. Select **Import** and choose `register-200-201.dat`. The **Import Registry Keys** window opens.
+5. Select **Import**. **Import successful** appears. Close the window.
+
+   Reload the page. The register **Library** with the number `200` has the key **Book requests**.
+6. Open `http://localhost:8082/workflow`. The list of processes appears.
+7. Select **Import**. A window opens.
+8. Select **Continue** and choose `workflow-1003.bpmn`. **Service import completed successfully** appears.
+
+Import the register first, because the process refers to its key. Units are not in the files. The imported process stays stopped and is only for comparing: its three tasks for the librarians have an empty list of units, where the one built above has the number of **Librarians**.
 
 ## Other elements in short
 
@@ -566,8 +603,10 @@ The condition of **Yes** was not true. Check that both checks were answered with
 
 ### Department Tasks is missing
 
-- For `admin`, check that the user is in **Librarians** and that **Department tasks** is on in the tab **interface** of the unit. Sign out and in again.
-- For `demo`, check the `menuConfig` text of **Create group** and the number `UNIT_EVENT_ID`. Also look at the log of the request: with a wrong `UNIT_EVENT_ID` in **Add to group**, that event fails and the process stops there with an error.
+- For `admin`, check that the user is in **Librarians** and that **Department tasks** and **Department tasks archive** are on in the tab **interface** of the unit. Sign out and in again.
+- For `demo`, check that `UnitInboxTasks` and `UnitClosedTasks` are both `true` in the `menuConfig` text of **Create group**. Check the number `UNIT_EVENT_ID`. Also look at the log of the request: with a wrong `UNIT_EVENT_ID` in **Add to group**, that event fails and the process stops there with an error.
+- For both users, **Tasks** can be in the menu with its list closed. Select **Tasks** to open the list.
+- To open the list of department tasks without the menu, go to `http://localhost:8081/tasks/unit-tasks`.
 
 The [process](/liquio/concepts/glossary/#process) log at `http://localhost:8082/workflow/journal` shows the steps of each request and their errors.
 

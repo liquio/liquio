@@ -1,0 +1,62 @@
+{
+  "key": {
+    "data": {},
+    "id": 201,
+    "registerId": 200,
+    "name": "Book requests",
+    "description": "",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "Full name",
+          "public": true
+        },
+        "email": {
+          "type": "string",
+          "description": "Email",
+          "public": true
+        },
+        "bookTitle": {
+          "type": "string",
+          "description": "Book title",
+          "public": true
+        }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "bookTitle"
+      ]
+    },
+    "parentId": null,
+    "meta": {
+      "isPersonal": true
+    },
+    "toString": "(record) => record.data.fullName + ' (' + record.data.bookTitle + ')';",
+    "toSearchString": "(record) => { return [record.data.fullName, record.data.email, record.data.bookTitle]; }",
+    "createdBy": "register",
+    "updatedBy": "register",
+    "accessMode": "full",
+    "isEncrypted": false,
+    "toExport": "(record) => { return null; }",
+    "createdAt": "2026-12-30T00:00:00.000Z",
+    "updatedAt": "2026-12-30T00:00:00.000Z"
+  },
+  "register": {
+    "data": {},
+    "id": 200,
+    "name": "Library",
+    "description": "Library",
+    "parentId": null,
+    "meta": {},
+    "createdBy": "register",
+    "updatedBy": "register",
+    "createdAt": "2026-12-30T00:00:00.000Z",
+    "updatedAt": "2026-12-30T00:00:00.000Z"
+  },
+  "options": {
+    "onlySchema": true
+  }
+}
