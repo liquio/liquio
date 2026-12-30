@@ -27,6 +27,15 @@ async function importRegister(page: Page, filePath: string): Promise<void> {
     { timeout: 60000 },
   );
   importStarted.catch((): null => null);
+  // The page polls the status until the import ends, even after a re-render of the list has dropped the progress dialog
+  const importFinished = page.waitForResponse(
+    async (response) =>
+      response.request().method() === 'GET' &&
+      /\/register-proxy\/admin\/import\/[^/]+\/status/.test(response.url()) &&
+      ['Imported', 'Failed'].includes((await response.json().catch((): null => null))?.data?.status),
+    { timeout: 90000 },
+  );
+  importFinished.catch((): null => null);
 
   // Nothing is submitted until the confirmation click succeeds, so a lost dialog can be reopened
   debug('importRegister: Selecting the file and confirming the import');
@@ -46,14 +55,19 @@ async function importRegister(page: Page, filePath: string): Promise<void> {
     throw new Error(`Register import was refused with status ${response.status()}.`);
   }
 
-  // The confirmation dialog has its own "Close" button, so wait until it is gone.
-  // "Close" in the progress dialog stays disabled until the import has finished.
-  await expect(confirmButton).toBeHidden({ timeout: 10000 });
-  const closeButton = dialog.getByRole('button', { name: 'Close', exact: true });
-  await expect(closeButton).toBeEnabled({ timeout: 60000 });
+  await importFinished;
   debug('importRegister: Import finished, closing the progress dialog');
-  await closeButton.click();
-  await expect(dialog).toBeHidden({ timeout: 10000 });
+
+  // The confirmation dialog has its own "Close" button, so wait until it is gone
+  await expect(confirmButton).toBeHidden({ timeout: 10000 });
+  // The progress dialog may already be gone; if it is still open, "Close" gets enabled once the page has the result
+  const closeButton = dialog.getByRole('button', { name: 'Close', exact: true });
+  await expect(async () => {
+    if (await dialog.isVisible()) {
+      await closeButton.click({ timeout: 2000 });
+    }
+    await expect(dialog).toBeHidden({ timeout: 2000 });
+  }).toPass({ timeout: 10000 });
   debug('importRegister: Modal closed');
 }
 
