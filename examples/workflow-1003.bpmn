@@ -442,12 +442,13 @@
                 "menuConfig": {
                     "navigation": {
                         "tasks": {
-                            "UnitInboxTasks": true
+                            "UnitInboxTasks": true,
+                            "UnitClosedTasks": true
                         }
                     }
                 }
             },
-            "jsonSchemaRaw": "{\n  \"eventUnitType\": \"create\",\n  \"name\": \"() => 'Book pick-up'\",\n  \"menuConfig\": { \"navigation\": { \"tasks\": { \"UnitInboxTasks\": true } } }\n}",
+            "jsonSchemaRaw": "{\n  \"eventUnitType\": \"create\",\n  \"name\": \"() => 'Book pick-up'\",\n  \"menuConfig\": { \"navigation\": { \"tasks\": { \"UnitInboxTasks\": true, \"UnitClosedTasks\": true } } }\n}",
             "htmlTemplate": "",
             "createdAt": "2026-12-30T00:00:00.000Z",
             "updatedAt": "2026-12-30T00:00:00.000Z"
