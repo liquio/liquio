@@ -70,6 +70,17 @@ describe('Main proxy', () => {
       });
   });
 
+  it('answers 404 without reaching task for an internal route called with a Bearer token', async () => {
+    await ctx.app
+      .request()
+      .get('/unit-access')
+      .set('Authorization', 'Bearer test-token')
+      .expect(404)
+      .expect((response: SupertestResponse) => {
+        expect(response.body).toEqual({ error: { message: 'Not found' } });
+      });
+  });
+
   it('answers 404 for a path outside of the allow-list', async () => {
     await ctx.app.request().get('/some/unknown/path').expect(404);
   });

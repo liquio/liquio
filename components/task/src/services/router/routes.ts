@@ -142,6 +142,7 @@ export const routes = {
     },
     basicAuth: true,
     basicAuthOnly: true, // Bearer must not be exchangeable for a fresh Bearer.
+    allowBasicAuthWithoutRule: true, // Every Basic login may request a token, unless a rule limits the route.
   },
   'GET /redirect/auth': {
     groups: [GROUPS.PUBLIC, GROUPS.AUTH],

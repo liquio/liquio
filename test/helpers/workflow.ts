@@ -17,7 +17,7 @@ async function importWorkflow(page: Page, filePath: string, isTest = false, isOv
   });
   await page.goto(url);
   await listLoaded;
-  await page.waitForLoadState('networkidle');
+  await page.waitForLoadState('networkidle', { timeout: 30000 });
   debug('importWorkflow: At workflows page');
 
   const importButton = page.locator('button:has(img[alt="import workflow icon"])');
@@ -69,10 +69,6 @@ async function importWorkflow(page: Page, filePath: string, isTest = false, isOv
 
   await importAccepted;
   debug('importWorkflow: Import accepted by the server');
-
-  // Wait for network to be idle to ensure import/overwrite is complete
-  await page.waitForLoadState('networkidle');
-  debug('importWorkflow: Import complete');
 }
 
 export { importWorkflow };
