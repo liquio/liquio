@@ -1,8 +1,10 @@
 import { getIdApiClient } from '@liquio/back-core';
+import jsonwebtoken from 'jsonwebtoken';
 
 import { UnitRulesModel } from '../src/models/unit_rules';
 import { TestApp } from './test-app';
 import { addUnit, userRequest } from './helpers/scenario';
+import { allowBasicUser } from './helpers/scoping';
 import { getConfig } from '../src/lib/context';
 import { expectAuthRequired } from './helpers/auth_guard';
 
@@ -23,6 +25,8 @@ describe('Unit members', () => {
   const basic = (method: string, path: string) => ctx.app.request()[method](path).set('Authorization', `Basic ${BASIC_RAW}`);
   const unitRow = async (id: number) => (await ctx.app.model('unit').findByPk(id)).get({ plain: true });
 
+  allowBasicUser('units', ['GET /units/:id']);
+
   beforeAll(async () => {
     getConfig().basic_auth.tokens.push(BASIC_RAW);
     const common = { heads_ipn: [], members_ipn: [], requested_members: [], based_on: [] };
@@ -31,8 +35,11 @@ describe('Unit members', () => {
     await addUnit(ctx.app, { id: OTHER_UNIT, name: 'Other unit', heads: [], members: [], ...common });
   });
 
+  const onTestEnd: (() => void)[] = [];
+
   afterEach(async () => {
     jest.restoreAllMocks();
+    onTestEnd.splice(0).forEach((restore) => restore());
   });
 
   describe('reading', () => {
@@ -76,8 +83,10 @@ describe('Unit members', () => {
 
     it('lists participants of a unit for the integration by head id', async () => {
       jest.spyOn(idApi(), 'getUsersByIds').mockResolvedValue([{ userId: HEAD, ipn: IPN }, { userId: MEMBER }]);
-      const config = getConfig();
-      config.basic_auth.protectedRoutes = [{ route: '/units/participants-as-head', method: 'POST', basicAuthUsers: ['units'] }];
+      const { basic_auth: basicAuth } = getConfig();
+      const shippedRoutes = basicAuth.protectedRoutes;
+      onTestEnd.push(() => (basicAuth.protectedRoutes = shippedRoutes));
+      basicAuth.protectedRoutes = [{ route: '/units/participants-as-head', method: 'POST', basicAuthUsers: ['units'] }];
       const ok = await basic('post', '/units/participants-as-head').send({ unitId: UNIT, userId: HEAD });
       expect(ok.status).toBe(200);
       expect(ok.body.data.find((v) => v.userId === HEAD).isHead).toBe(true);
@@ -223,6 +232,40 @@ describe('UnitAccess Controller', () => {
   describe('GET /unit-access', () => {
     it('requires basic auth credentials', async () => {
       await ctx.app.request().get('/unit-access').expect(401);
+    });
+  });
+
+  describe('GET /unit-access with a Bearer token', () => {
+    const BASIC_RAW = 'dW5pdHM6dW5pdHM='; // fake "units:units"
+    const read = (bearer: string) => ctx.app.request().get('/unit-access').set('Authorization', `Bearer ${bearer}`);
+
+    allowBasicUser('units', ['GET /unit-access']);
+
+    beforeAll(() => {
+      getConfig().basic_auth.tokens.push(BASIC_RAW);
+    });
+
+    it.each([
+      ['a user token', () => ctx.app.generateUserToken('unit-member').jwt],
+      ['a sign challenge', () => jsonwebtoken.sign({ typ: 'sign-challenge', timestamp: Date.now(), random: 'abc' }, getConfig().auth.jwtSecret)],
+    ])('rejects %s', async (_name, makeToken) => {
+      const response = await read(makeToken());
+
+      expect(response.status).toBe(401);
+      expect(response.body.error.message).toBe('Wrong bearer token type.');
+    });
+
+    it('accepts the token issued to a Basic login', async () => {
+      const issued = await ctx.app.request().post('/auth/bearer').set('Authorization', `Basic ${BASIC_RAW}`).expect(200);
+
+      expect(jsonwebtoken.decode(issued.body.data.access_token)).toMatchObject({ typ: 'service' });
+      await read(issued.body.data.access_token).expect(200);
+    });
+
+    it('does not accept the service token as a user session', async () => {
+      const issued = await ctx.app.request().post('/auth/bearer').set('Authorization', `Basic ${BASIC_RAW}`).expect(200);
+
+      await ctx.app.request().get('/auth/me').set('token', issued.body.data.access_token).expect(401);
     });
   });
 

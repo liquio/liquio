@@ -238,6 +238,36 @@ describe('Router custom APIs', () => {
       expect(received).toEqual([]);
     });
 
+    it.each([
+      ['POST', '/unit-access'],
+      ['DELETE', '/register/cache'],
+      ['POST', '/payment/cancelOrder'],
+      ['POST', '/workflows/elastic-filtered'],
+      ['GET', '/units/1'],
+    ])('does not proxy the internal route %s %s', async (method, path) => {
+      const { server, base } = await startMain();
+      received.length = 0;
+      try {
+        const res = await fetch(`${base}${path}`, { method, headers: { authorization: 'Bearer client' } });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: { message: 'Not found' } });
+      } finally {
+        await stop(server);
+      }
+      expect(received).toEqual([]);
+    });
+
+    it('proxies POST /units/participants-as-head', async () => {
+      const { server, base } = await startMain();
+      received.length = 0;
+      try {
+        expect((await fetch(`${base}/units/participants-as-head`, { method: 'POST', body: '{}' })).status).toBe(200);
+      } finally {
+        await stop(server);
+      }
+      expect(received).toEqual(['/units/participants-as-head']);
+    });
+
     it('keeps cabinet front routes (including external_reader and captcha) reachable', async () => {
       const { server, base } = await startMain();
       received.length = 0;

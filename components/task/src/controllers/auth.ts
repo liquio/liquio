@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { getIdApiClient, IdApiClient } from '@liquio/back-core';
 
 import { Controller } from './controller';
-import { Token } from '../lib/token';
+import { isServiceTokenPayload, Token } from '../lib/token';
 import { UserAccess } from '../lib/user_access';
 import { UnitModel } from '../models/unit';
 import { LdapUnitSync } from '../services/ldap_unit_sync';
@@ -698,11 +698,15 @@ export class AuthController extends Controller {
    */
   async handleBearerAuthToken(token, req, res, next) {
     // Parse token.
-    let tokenData;
+    let tokenData: unknown;
     try {
       tokenData = this.token.decrypt(token);
     } catch (error) {
       return this.responseError(res, error, 401);
+    }
+
+    if (!isServiceTokenPayload(tokenData)) {
+      return this.responseError(res, 'Wrong bearer token type.', 401);
     }
 
     // Check revocation. Tokens issued before `jti` was introduced have no id and stay valid until they expire.
@@ -837,16 +841,7 @@ export class AuthController extends Controller {
    * @param {object} next Next request handler.
    */
   async checkProtectedBasicAuth(req, res, next) {
-    const routePattern = req.route?.path;
-    const method = String(req.method || '').toUpperCase();
-    const protectedRoutes = this.config.basic_auth.protectedRoutes || [];
-    const matchedRules = protectedRoutes.filter((item) => {
-      if (item.route !== routePattern) {
-        return false;
-      }
-      const methods = [].concat(item.methods || item.method || []).map((m) => String(m).toUpperCase());
-      return methods.length === 0 || methods.includes(method);
-    });
+    const matchedRules = this.getBasicAuthRules(req);
     if (matchedRules.length === 0) {
       return this.responseError(res, 'Protected route. Must define access rule in config.', 403);
     }
@@ -858,13 +853,35 @@ export class AuthController extends Controller {
   }
 
   /**
+   * Get the `basic_auth.protectedRoutes` rules configured for the route and method of the request.
+   * @param {object} req HTTP request.
+   * @return {object[]}
+   */
+  private getBasicAuthRules(req) {
+    const routePattern = req.route?.path;
+    const method = String(req.method || '').toUpperCase();
+    const protectedRoutes = this.config.basic_auth.protectedRoutes || [];
+    return protectedRoutes.filter((item) => {
+      if (item.route !== routePattern) {
+        return false;
+      }
+      const methods = [].concat(item.methods || item.method || []).map((m) => String(m).toUpperCase());
+      return methods.length === 0 || methods.includes(method);
+    });
+  }
+
+  /**
    * Per-integration scoping for every basicAuth route. Opt-in via `basic_auth.scopedRoutes: true`; when it is off this is a no-op.
    * @param {object} req HTTP request.
    * @param {object} res HTTP response.
    * @param {object} next Next request handler.
+   * @param {boolean} [allowWithoutRule] Let every Basic user through when no rule is configured for the route.
    */
-  async checkScopedBasicAuth(req, res, next) {
+  async checkScopedBasicAuth(req, res, next, allowWithoutRule = false) {
     if (this.config.basic_auth?.scopedRoutes !== true) {
+      return next();
+    }
+    if (allowWithoutRule && this.getBasicAuthRules(req).length === 0) {
       return next();
     }
     return this.checkProtectedBasicAuth(req, res, next);

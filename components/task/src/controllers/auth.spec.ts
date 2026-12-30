@@ -1,3 +1,5 @@
+import jsonwebtoken from 'jsonwebtoken';
+
 import { AuthController } from './auth';
 import { Token } from '../lib/token';
 import { routes } from '../services/router/routes';
@@ -125,6 +127,8 @@ describe('AuthController', () => {
     it('should issue Bearer with jti and a fixed expiry', () => {
       const payload: any = token.decrypt(token.generateBearer('admin-api'));
 
+      expect(payload.typ).toBe('service');
+      expect(payload.user).toBe('admin-api');
       expect(payload.jti).toEqual(expect.any(String));
       expect(payload.iat).toEqual(expect.any(Number));
       expect(payload.exp - payload.iat).toBe(86400);
@@ -168,6 +172,113 @@ describe('AuthController', () => {
 
       expect(redis.get).not.toHaveBeenCalled();
       expect(next).toHaveBeenCalled();
+    });
+
+    describe('token type', () => {
+      const sign = (payload: object) => jsonwebtoken.sign(payload, 's3cret', { expiresIn: '1d' });
+
+      const expectWrongType = async (bearer: string) => {
+        const next = jest.fn();
+        const req: any = {};
+
+        await controller.handleBearerAuthToken(bearer, req, {}, next);
+
+        expect(controller.responseError).toHaveBeenCalledWith({}, 'Wrong bearer token type.', 401);
+        expect(next).not.toHaveBeenCalled();
+        expect(req).not.toHaveProperty('basicAuthUser');
+        expect(req).not.toHaveProperty('isBearerAuth');
+      };
+
+      it.each([
+        ['without typ and jti', { user: 'admin-api' }],
+        ['without typ', { user: 'admin-api', jti: 'jti-1' }],
+        ['with typ service', { user: 'admin-api', typ: 'service' }],
+      ])('accepts a service token %s', async (_name, payload) => {
+        const next = jest.fn();
+        const req: any = {};
+
+        await controller.handleBearerAuthToken(sign(payload), req, {}, next);
+
+        expect(req).toEqual({ basicAuthUser: 'admin-api', isBearerAuth: true });
+        expect(next).toHaveBeenCalled();
+      });
+
+      it('rejects a user token', async () => {
+        const userToken = token.generate({ authUserInfo: { userId: 'user-1' }, authTokens: { accessToken: 'a', refreshToken: 'r' } });
+
+        await expectWrongType(userToken);
+      });
+
+      it.each([
+        ['a sign challenge', { typ: 'sign-challenge', timestamp: 1, random: 'abc' }],
+        ['a download token', { fileId: 'file-1', userId: 'user-1' }],
+        ['a token without user', {}],
+        ['an empty user', { user: '' }],
+        ['a numeric user', { user: 1 }],
+        ['an object user', { user: { name: 'admin-api' } }],
+        ['an array user', { user: ['admin-api'] }],
+        ['a user together with userId', { user: 'admin-api', userId: 'user-1' }],
+        ['a user together with a null userId', { user: 'admin-api', userId: null }],
+        ['a user together with authTokens', { user: 'admin-api', authTokens: {} }],
+      ])('rejects %s', async (_name, payload) => {
+        await expectWrongType(sign(payload));
+      });
+
+      it.each([
+        ['sign-challenge', 'sign-challenge'],
+        ['in another case', 'Service'],
+        ['empty', ''],
+        ['null', null],
+        ['a number', 1],
+      ])('rejects a user with typ %s', async (_name, typ) => {
+        await expectWrongType(sign({ user: 'admin-api', typ }));
+      });
+
+      it.each([
+        ['without user', {}],
+        ['together with userId', { user: 'admin-api', userId: 'user-1' }],
+        ['together with authTokens', { user: 'admin-api', authTokens: {} }],
+      ])('rejects typ service %s', async (_name, payload) => {
+        await expectWrongType(sign({ ...payload, typ: 'service' }));
+      });
+
+      it('does not issue user tokens with typ service', () => {
+        const userToken = token.generate({ authUserInfo: { userId: 'user-1' }, authTokens: { accessToken: 'a', refreshToken: 'r' } });
+
+        expect(token.decrypt(userToken)).not.toHaveProperty('typ');
+      });
+
+      it.each([
+        ['a text payload', 'admin-api'],
+        ['a null payload', 'null'],
+      ])('rejects %s', async (_name, payload) => {
+        await expectWrongType(jsonwebtoken.sign(payload, 's3cret'));
+      });
+
+      it('does not look up revocation for a rejected token', async () => {
+        await expectWrongType(sign({ userId: 'user-1', jti: 'jti-1' }));
+
+        expect(redis.get).not.toHaveBeenCalled();
+      });
+
+      it('keeps the payload of a rejected user token out of the log', async () => {
+        const save = jest.fn();
+        setAppContext({ log: { save } as any, config: {} as any });
+        jest.mocked(controller.responseError).mockRestore();
+        const res: any = { req: { originalUrl: '/unit-access', method: 'GET' }, status: jest.fn(), send: jest.fn(), set: jest.fn() };
+        res.status.mockReturnValue(res);
+        const authTokens = { accessToken: 'made-up-access-token', refreshToken: 'made-up-refresh-token' };
+        const userToken = token.generate({ authUserInfo: { userId: 'user-1' }, authTokens });
+
+        await controller.handleBearerAuthToken(userToken, { headers: {} }, res, jest.fn());
+
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(save).toHaveBeenCalled();
+        const logged = JSON.stringify(save.mock.calls);
+        for (const secret of [userToken, authTokens.accessToken, authTokens.refreshToken]) {
+          expect(logged).not.toContain(secret);
+        }
+      });
     });
   });
 
@@ -228,6 +339,18 @@ describe('AuthController', () => {
       expect(responseError).not.toHaveBeenCalled();
     });
 
+    it('lets a user through a route that needs no rule, unless a rule limits it', async () => {
+      (controller as any).config = { basic_auth: { tokens: [], scopedRoutes: true, protectedRoutes } };
+      const next = jest.fn();
+      await controller.checkScopedBasicAuth(makeReq('/auth/bearer', 'POST', 'anyone'), {}, next, true);
+      expect(next).toHaveBeenCalledTimes(1);
+
+      const nextDenied = jest.fn();
+      await controller.checkScopedBasicAuth(makeReq('/tasks/by-other-system', 'POST', 'anyone'), {}, nextDenied, true);
+      expect(nextDenied).not.toHaveBeenCalled();
+      expect(responseError).toHaveBeenCalledWith({}, 'Protected route. Not allowed for this user.', 403);
+    });
+
     it('should enforce the rules on every basicAuth route when scopedRoutes is on', async () => {
       (controller as any).config = { basic_auth: { tokens: [], scopedRoutes: true, protectedRoutes } };
       const next = jest.fn();
@@ -262,17 +385,18 @@ describe('AuthController', () => {
     };
     const check = async (user, method, path) => {
       const next = jest.fn();
-      await controller.checkScopedBasicAuth({ route: { path }, method, basicAuthUser: user } as any, {}, next);
+      const { allowBasicAuthWithoutRule } = (routes as any)[`${method} ${path}`] || {};
+      await controller.checkScopedBasicAuth({ route: { path }, method, basicAuthUser: user } as any, {}, next, allowBasicAuthWithoutRule);
       return next.mock.calls.length === 1;
     };
 
     beforeEach(() => {
-      (controller as any).config = { basic_auth: { ...shippedBasicAuth, scopedRoutes: true } };
+      (controller as any).config = { basic_auth: shippedBasicAuth };
       responseError = jest.spyOn(controller, 'responseError').mockImplementation(() => undefined as any);
     });
 
-    it('should ship with scopedRoutes off', () => {
-      expect(shippedBasicAuth.scopedRoutes).toBe(false);
+    it('should ship with scopedRoutes on', () => {
+      expect(shippedBasicAuth.scopedRoutes).toBe(true);
     });
 
     it('should only name real basicAuth routes and methods of routes.ts', () => {
@@ -295,7 +419,7 @@ describe('AuthController', () => {
       expect(responseError).not.toHaveBeenCalled();
     });
 
-    it('should deny admin-api and event on each other routes, and on any other basicAuth route', async () => {
+    it('should deny admin-api and event on each other routes, and on any other basicAuth route but POST /auth/bearer', async () => {
       expect(await check('admin-api', 'POST', '/tasks/by-other-system')).toBe(false);
       expect(await check('event', 'DELETE', '/register/cache')).toBe(false);
       expect(await check('event', 'GET', '/unit-access')).toBe(false);
@@ -310,7 +434,7 @@ describe('AuthController', () => {
         }
         const [method, path] = key.split(' ');
         for (const user of Object.keys(callerRoutes)) {
-          expect(await check(user, method, path)).toBe(false);
+          expect([key, await check(user, method, path)]).toEqual([key, key === 'POST /auth/bearer']);
         }
       }
     });

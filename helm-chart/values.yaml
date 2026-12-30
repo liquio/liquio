@@ -665,12 +665,13 @@ config:
       #         isEnabled: true
       #         intervalMinutes: 15
 
-  # Task per-integration Basic route scoping (off by default). When true, every Basic-auth route of task needs a rule
-  # naming the caller, else 403. The chart ships rules for `admin-api` and `event` (see task.configmap.yaml). Callers
-  # outside the chart (other external_bpmn systems, /auth/bearer users) have no rule, so check them first.
+  # Task per-integration route scoping (on by default). Every Basic or Bearer caller of task service routes needs a
+  # rule naming its user, else 403; POST /auth/bearer needs none unless one is configured. The chart ships rules for
+  # `admin-api` and `event` (see task.configmap.yaml); other callers need their own rule (see "Upgrading" in the chart
+  # README). To turn scoping off:
   # task:
   #   basic_auth:
-  #     scopedRoutes: true
+  #     scopedRoutes: false
 
 # Opt-in TLS between Liquio services and the notification / sign-tool backends (SE-3930, ID-27c). Off by default:
 # the rendered manifests are then unchanged and notification and sign-tool serve plain HTTP, protected only by the

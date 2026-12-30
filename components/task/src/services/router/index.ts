@@ -201,7 +201,8 @@ export class RouterService {
         basicAuthDescription && protectedBasicAuth
           ? this.controllers.auth.checkProtectedBasicAuth.bind(this.controllers.auth)
           : basicAuthDescription
-            ? this.controllers.auth.checkScopedBasicAuth.bind(this.controllers.auth) // No-op unless `basic_auth.scopedRoutes` is enabled.
+            ? // No-op unless `basic_auth.scopedRoutes` is enabled.
+              (req, res, next) => this.controllers.auth.checkScopedBasicAuth(req, res, next, routeDescription.allowBasicAuthWithoutRule)
             : (res, req, next) => next();
 
       const externalIdHeaderAuth =

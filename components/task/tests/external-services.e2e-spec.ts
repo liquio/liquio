@@ -1,6 +1,7 @@
 import { TestApp } from './test-app';
 import { getBusinesses, getConfig, getMessageBus, getModels } from '../src/lib/context';
 import { WORKFLOW_FIXTURES } from './fixtures';
+import { allowBasicUser } from './helpers/scoping';
 
 const ctx = TestApp.use();
 
@@ -172,6 +173,8 @@ describe('External services business', () => {
 
 describe('External Services', () => {
   const token = 'Basic dGVzdDp0ZXN0IC1uCg==';
+
+  allowBasicUser('test', ['POST /external-services/workflow/:workflow_id/task-template/:task_template_id']);
 
   beforeAll(async () => {
     getConfig().basic_auth.tokens.push(token);
