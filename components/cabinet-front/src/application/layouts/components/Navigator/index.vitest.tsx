@@ -61,6 +61,12 @@ const link = (name: string) => screen.queryByRole('link', { name });
 const category = (name: string, access: unknown, children: unknown[]) =>
   item(name, access, { id: name, children });
 
+const pathlessCategory = (name: string, children: unknown[]) => ({
+  name,
+  translations: { en: name },
+  children
+});
+
 describe('Navigator', () => {
   it.each([
     ['empty', {}],
@@ -105,5 +111,74 @@ describe('Navigator', () => {
 
     expect(screen.queryByText('parent')).not.toBeInTheDocument();
     expect(screen.queryByText('child')).not.toBeInTheDocument();
+  });
+
+  it('shows the only child of a category without a page instead of the heading', () => {
+    renderMenu([pathlessCategory('parent', [item('child')])]);
+
+    expect(link('child')).toBeVisible();
+    expect(link('child')).toHaveAttribute('href', '/child');
+    expect(screen.queryByText('parent')).not.toBeInTheDocument();
+  });
+
+  it('shows the only allowed child without a heading', () => {
+    renderMenu([
+      pathlessCategory('parent', [item('child'), item('refused', { userHasUnit: [7] })])
+    ]);
+
+    expect(link('child')).toBeVisible();
+    expect(screen.queryByText('parent')).not.toBeInTheDocument();
+    expect(screen.queryByText('refused')).not.toBeInTheDocument();
+  });
+
+  it('shows the only child when the category is saved as expanded', () => {
+    localStorage.setItem('expandedCategories', 'parent');
+
+    renderMenu([pathlessCategory('parent', [item('child')])]);
+
+    expect(link('child')).toBeVisible();
+    expect(screen.queryByText('parent')).not.toBeInTheDocument();
+  });
+
+  it('keeps the heading of a category with its own page and one child', () => {
+    renderMenu([category('parent', undefined, [item('child')])]);
+
+    expect(link('parent')).toHaveAttribute('href', '/parent');
+    expect(screen.getByText('parent')).toBeVisible();
+    expect(link('child')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('parent'));
+
+    expect(link('child')).toBeVisible();
+    expect(link('child')).toHaveAttribute('href', '/child');
+  });
+
+  it('toggles the children of a category with several allowed items', () => {
+    renderMenu([pathlessCategory('parent', [item('first'), item('second')])]);
+    expect(screen.getByText('parent')).toBeVisible();
+    expect(link('first')).not.toBeInTheDocument();
+    expect(link('second')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('parent'));
+    expect(link('first')).toBeVisible();
+    expect(link('second')).toBeVisible();
+
+    fireEvent.click(screen.getByText('parent'));
+    expect(link('first')).not.toBeInTheDocument();
+    expect(link('second')).not.toBeInTheDocument();
+  });
+
+  it('shows the only child group without a heading and opens its items', () => {
+    renderMenu([
+      pathlessCategory('parent', [item('group', undefined, { children: [item('third')] })])
+    ]);
+
+    expect(screen.queryByText('parent')).not.toBeInTheDocument();
+    expect(screen.getByText('group')).toBeVisible();
+    expect(link('third')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('group'));
+
+    expect(link('third')).toBeVisible();
   });
 });

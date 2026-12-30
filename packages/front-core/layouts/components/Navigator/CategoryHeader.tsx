@@ -105,7 +105,12 @@ interface CategoryHeaderProps {
   title?: string;
   icon?: React.ReactNode;
   badge?: number;
+  /**
+   * The category has exactly one allowed child. Unless it has its own `path`, the heading is
+   * omitted and the child is always visible.
+   */
   oneChild?: boolean;
+  path?: string;
   children?: React.ReactNode;
   expanded: string[];
   expandedCategory: (id: string) => void;
@@ -124,6 +129,7 @@ const CategoryHeader = ({
   icon,
   badge,
   oneChild,
+  path,
   children,
   expanded,
   expandedCategory,
@@ -132,6 +138,8 @@ const CategoryHeader = ({
   onRedirectCallback,
 }: CategoryHeaderProps) => {
   const label = name || t(title || id);
+  // A category with its own page keeps the heading, which is the only link to that page.
+  const headless = oneChild && !path;
 
   return (
     <div
@@ -139,7 +147,7 @@ const CategoryHeader = ({
         [classes.categoryWrapper]: true,
       })}
     >
-      {oneChild ? null : (
+      {headless ? null : (
         <ListItem
           tabIndex={tabIndex && !isParent ? tabIndex : 0}
           component={'div'}
@@ -192,7 +200,7 @@ const CategoryHeader = ({
       <div
         className={classNames({
           [classes.childWrapper]: true,
-          [classes.hidden]: !expanded.includes(id),
+          [classes.hidden]: !headless && !expanded.includes(id),
         })}
       >
         {children}
@@ -230,7 +238,6 @@ const isExternal = (url: string) => {
 };
 
 interface CategoryHeaderContainerProps extends Omit<CategoryHeaderProps, 'pathname'> {
-  path?: string;
   handleDrawerToggle?: (event: unknown) => void;
   pathname?: string;
 }
