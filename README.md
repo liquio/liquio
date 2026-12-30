@@ -30,7 +30,7 @@ The platform is developed and supported by Kitsoft, a leading GovTech company. F
 
 # **Get started**
 
-Read the [documentation](https://liquio.github.io/liquio/): start with the [Quick start](https://liquio.github.io/liquio/start/quick-start/), build [your first service](https://liquio.github.io/liquio/start/first-service/), or follow the [Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/).
+Read the [documentation](https://liquio.github.io/liquio/): start with the [Quick start](https://liquio.github.io/liquio/start/quick-start/), build [your first service](https://liquio.github.io/liquio/tutorials/first-service/), or follow the [Deployment guide](https://liquio.github.io/liquio/deploy/kubernetes/).
 
 # **Architecture**
 
