@@ -4,6 +4,8 @@ import { ensureAtLoginPage, loginWithPersonalKey, importWorkflow, setupLogging, 
 
 test.describe('Workflow 1001 (Notification Event)', () => {
   test('import, run from cabinet, and verify workflow journal', async ({ page }) => {
+    // Leaves room for the journal step to wait for the process to complete
+    test.setTimeout(180000);
     await setupLogging(page);
     page.setDefaultTimeout(5000);
 
@@ -95,41 +97,55 @@ test.describe('Workflow 1001 (Notification Event)', () => {
 
     // 6) Navigate to admin workflow logs.
     log('Navigating to admin workflow journal for resolved workflow ID');
-    await page.goto(`http://localhost:8082/workflow/journal/${workflowId}`);
+    const journalUrl = `http://localhost:8082/workflow/journal/${workflowId}`;
 
-    if (page.url().includes('localhost:8080')) {
-      log('Journal page redirected to login, logging in as admin again');
-      await ensureAtLoginPage(page);
-      await loginWithPersonalKey(page, '../config/admin.p12', 'admin');
-      await page.goto(`http://localhost:8082/workflow/journal/${workflowId}`);
-    }
-
-    await page.waitForLoadState('networkidle');
-
-    // 7) Observe results.
     const processNotCompletedChip = page
       .locator('div')
       .filter({ hasText: /^Process not completed$/ })
       .first();
-    await expect(processNotCompletedChip, 'Workflow journal is marked with Process not completed').not.toBeVisible();
-
     const processCompleteChip = page
       .locator('div')
       .filter({ hasText: /^Process complete$/ })
       .first();
-    await expect(processCompleteChip, 'Workflow journal is marked with Process complete').toBeVisible();
-
     const unresolvedErrorChip = page
       .locator('div')
       .filter({ hasText: /^Unresolved error$/ })
       .first();
+    // One of the two is shown as soon as the process data is on the page
+    const processStateChip = processCompleteChip.or(processNotCompletedChip).first();
+
+    // A slow load is left to the visibility waits below, not to the 5 s default timeout
+    const journalGoto = { waitUntil: 'commit', timeout: 30000 } as const;
+
+    // The journal loads the process once, so reload it until the process is final or has failed
+    await expect(async () => {
+      await page.goto(journalUrl, journalGoto);
+
+      const adminLogin = page.getByRole('button', { name: 'Personal key' });
+      await expect(processStateChip.or(adminLogin).first(), 'Workflow journal did not open').toBeVisible({ timeout: 15000 });
+
+      if (page.url().includes('localhost:8080')) {
+        log('Journal page redirected to login, logging in as admin again');
+        await ensureAtLoginPage(page);
+        await loginWithPersonalKey(page, '../config/admin.p12', 'admin');
+        await page.goto(journalUrl, journalGoto);
+      }
+
+      await expect(processStateChip, 'Workflow journal did not show the process state').toBeVisible({ timeout: 15000 });
+      expect(await processCompleteChip.or(unresolvedErrorChip).first().isVisible(), 'Workflow journal is not marked with Process complete').toBe(
+        true,
+      );
+    }).toPass({ timeout: 60000, intervals: [1000, 2000, 5000] });
+
+    // 7) Observe results.
     await expect(unresolvedErrorChip, 'Workflow journal is marked with Unresolved error').not.toBeVisible();
+    await expect(processNotCompletedChip, 'Workflow journal is marked with Process not completed').not.toBeVisible();
+    await expect(processCompleteChip, 'Workflow journal is marked with Process complete').toBeVisible();
 
+    // The log table is loaded separately: check its rows only after the event row is there
     const rows = page.locator('table tbody tr');
-    await rows.first().waitFor({ timeout: 15000 });
-
     const eventRow = rows.filter({ hasText: /Send Notification Event|Event 1001001/i }).first();
-    await expect(eventRow).toBeVisible();
+    await expect(eventRow, 'Workflow journal has no notification event row').toBeVisible({ timeout: 15000 });
 
     const errorRow = rows.filter({ hasText: /\bError\b|AxiosError|status code 401/i }).first();
     await expect(errorRow, 'Workflow journal contains an error entry for notification event').not.toBeVisible();
@@ -143,7 +159,7 @@ test.describe('Workflow 1001 (Notification Event)', () => {
       await detailsByAria.click();
     }
 
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog'), 'Workflow journal event details dialog did not open').toBeVisible();
     log('Workflow journal event details dialog is visible');
   });
 });
